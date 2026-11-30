@@ -8,18 +8,19 @@ classes Benutzer, Zugriffsprotokolleintrag and Änderungseintrag of the
 data model.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 
 from sqlalchemy import DDL, Enum, ForeignKey, Index, String, Text, event
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from praxisrecall.domain.audit import AccessAction
+from praxisrecall.domain.patients import ContactChannel, InsuranceType, Sex
 from praxisrecall.domain.roles import Role
 from praxisrecall.persistence.versioning import VersionedMixin
 
 #: Version of the database schema; increased with every schema change.
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 
 def _enum_column(enum_class: type[StrEnum]) -> Enum:
@@ -130,6 +131,78 @@ class AccessLogEntry(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
     action: Mapped[AccessAction] = mapped_column(_enum_column(AccessAction))
     patient_id: Mapped[int | None]
+
+
+class Patient(VersionedMixin, Base):
+    """
+    Person treated in the practice (Patient, US-02, GR-01 to GR-05).
+
+    The age is not stored but computed (GR-03). The column search_name
+    holds the folded name for the search (US-04).
+
+    attributes:
+    - id: primary key
+    - first_name, last_name: names
+    - birth_date: date of birth
+    - sex: sex
+    - insurance_type: kind of insurance
+    - insurance_number: insurance number, unique in the practice (GR-05)
+    - address, phone, email, emergency_contact: optional details
+    - search_name: folded "last name first name" for the search
+    - created_at: point in time of the creation (UTC)
+    - consents: consents to be contacted (US-03)
+    - version: version for the optimistic lock (GR-08)
+    """
+
+    __tablename__ = "patient"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    first_name: Mapped[str] = mapped_column(String(60))
+    last_name: Mapped[str] = mapped_column(String(60))
+    birth_date: Mapped[date] = mapped_column(index=True)
+    sex: Mapped[Sex] = mapped_column(_enum_column(Sex))
+    insurance_type: Mapped[InsuranceType] = mapped_column(
+        _enum_column(InsuranceType)
+    )
+    insurance_number: Mapped[str] = mapped_column(String(20), unique=True)
+    address: Mapped[str | None] = mapped_column(String(200))
+    phone: Mapped[str | None] = mapped_column(String(20))
+    email: Mapped[str | None] = mapped_column(String(200))
+    emergency_contact: Mapped[str | None] = mapped_column(String(200))
+    search_name: Mapped[str] = mapped_column(String(130), index=True)
+    created_at: Mapped[datetime]
+    consents: Mapped[list["Consent"]] = relationship(
+        back_populates="patient", order_by="Consent.id"
+    )
+
+
+class Consent(VersionedMixin, Base):
+    """
+    Consent to be contacted by e-mail or SMS (Einwilligung, US-03).
+
+    A revoked consent stays stored; a new consent creates a new entry.
+
+    attributes:
+    - id: primary key
+    - patient_id: patient who gave the consent
+    - channel: contact channel
+    - granted_on: day of the consent
+    - revoked_on: day of the revocation, or None
+    - version: version for the optimistic lock (GR-08)
+    """
+
+    __tablename__ = "consent"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(
+        ForeignKey("patient.id"), index=True
+    )
+    channel: Mapped[ContactChannel] = mapped_column(
+        _enum_column(ContactChannel)
+    )
+    granted_on: Mapped[date]
+    revoked_on: Mapped[date | None]
+    patient: Mapped[Patient] = relationship(back_populates="consents")
 
 
 class ChangeRecord(Base):

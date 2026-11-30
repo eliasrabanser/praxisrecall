@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}{{ patient.last_name }}, {{ patient.first_name }}{% endblock %}
+
+{% block content %}
+<header class="record-header">
+  <p class="breadcrumb"><a href="{{ url_for('patients.search') }}">Patient:innen</a> › {{ patient.last_name }}, {{ patient.first_name }}</p>
+  <div class="page-header-actions">
+    <div>
+      <h1 class="page-title">{{ patient.last_name }}, {{ patient.first_name }}</h1>
+      <p class="record-meta">
+        {{ patient.age }} Jahre, {{ patient.sex.label }}<span class="dot" aria-hidden="true">·</span>geb. <span class="mono">{{ patient.birth_date | date_de }}</span><span class="dot" aria-hidden="true">·</span>{{ patient.insurance_type.label }} <span class="mono">{{ patient.insurance_number }}</span>{% if patient.phone %}<span class="dot" aria-hidden="true">·</span>Tel. <span class="mono">{{ patient.phone }}</span>{% endif %}
+      </p>
+    </div>
+    <a class="button button-secondary" href="{{ url_for('patients.edit', patient_id=patient.id) }}">Stammdaten bearbeiten</a>
+  </div>
+</header>
+
+<div class="record-grid">
+  <section class="panel" aria-labelledby="titel-stammdaten">
+    <h2 class="panel-title" id="titel-stammdaten">Stammdaten</h2>
+    <dl class="facts">
+      <dt>Geburtsdatum</dt><dd class="mono">{{ patient.birth_date | date_de }}</dd>
+      <dt>Alter</dt><dd>{{ patient.age }} Jahre</dd>
+      <dt>Geschlecht</dt><dd>{{ patient.sex.label }}</dd>
+      <dt>Versicherung</dt><dd>{{ patient.insurance_type.label }}, <span class="mono">{{ patient.insurance_number }}</span></dd>
+      <dt>Adresse</dt><dd>{{ patient.address or "–" }}</dd>
+      <dt>Telefon</dt><dd>{{ patient.phone or "–" }}</dd>
+      <dt>E-Mail</dt><dd>{{ patient.email or "–" }}</dd>
+      <dt>Notfallkontakt</dt><dd>{{ patient.emergency_contact or "–" }}</dd>
+    </dl>
+  </section>
+
+  <section class="panel" aria-labelledby="titel-einwilligungen">
+    <h2 class="panel-title" id="titel-einwilligungen">Einwilligungen zur Kontaktaufnahme</h2>
+    {% for item in patient.consents %}
+    {% set field = "consent_" ~ item.channel.value %}
+    <form class="consent-row" method="post" action="{{ url_for('patients.consent', patient_id=patient.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="kanal" value="{{ item.channel.value }}">
+      <input type="hidden" name="aktion" value="{{ 'widerrufen' if item.active else 'erteilen' }}">
+      <div class="consent-state">
+        <span class="consent-channel">{{ item.channel.label }}</span>
+        {% if item.active %}
+        <span class="badge">erteilt am {{ item.granted_on | date_de }}</span>
+        {% elif item.revoked_on %}
+        <span class="badge badge-muted">widerrufen am {{ item.revoked_on | date_de }}</span>
+        {% else %}
+        <span class="badge badge-muted">keine Einwilligung</span>
+        {% endif %}
+      </div>
+      <div class="field{% if consent_errors.get(field) %} has-error{% endif %}">
+        <label for="{{ field }}">{{ "Widerrufen am" if item.active else "Erteilt am" }}</label>
+        <div class="search-row">
+          <input id="{{ field }}" name="datum" type="text" value="{{ today | date_de }}" maxlength="10" placeholder="TT.MM.JJJJ" inputmode="numeric" required{% if consent_errors.get(field) %} aria-invalid="true" aria-describedby="{{ field }}-fehler"{% endif %}>
+          <button class="button button-secondary" type="submit">{{ "Widerruf erfassen" if item.active else "Einwilligung erfassen" }}</button>
+        </div>
+        {% if consent_errors.get(field) %}<p class="field-error" id="{{ field }}-fehler">{{ consent_errors[field] }}</p>{% endif %}
+      </div>
+    </form>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}

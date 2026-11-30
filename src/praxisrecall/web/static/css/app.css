@@ -628,6 +628,117 @@ a {
   border-color: var(--color-error);
 }
 
+/* Patient search, record and master data (D03, D04, D05, D10) */
+
+.section-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.125rem;
+}
+
+.quick-search {
+  margin-bottom: 1.25rem;
+}
+
+.search-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.search-row input {
+  flex: 1 1 16rem;
+  min-width: 0;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius);
+  background: #ffffff;
+  color: var(--color-ink);
+  font: inherit;
+}
+
+.record-header {
+  margin-bottom: 1.5rem;
+}
+
+.record-meta {
+  margin: 0.25rem 0 0;
+  color: var(--color-muted);
+}
+
+.dot {
+  margin: 0 0.5rem;
+  color: #9a9385;
+}
+
+.record-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--color-muted);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.consent-row {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.consent-row:first-of-type {
+  border-top: 0;
+}
+
+.consent-state {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.consent-channel {
+  min-width: 3.5rem;
+  font-weight: 600;
+}
+
+.form-wide {
+  max-width: 52rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1rem 1.25rem;
+}
+
+.message-warning {
+  border-color: #c9a227;
+  background: #f6e6b8;
+  color: #4a3400;
+}
+
+.message-warning p {
+  margin: 0 0 0.5rem;
+}
+
+.duplicate-list {
+  margin: 0 0 0.5rem;
+  padding-left: 1.25rem;
+}
+
 /* Tiles of the administration start page */
 
 .tile {

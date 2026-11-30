@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Patient:innen{% endblock %}
+
+{% block content %}
+<header class="page-header page-header-actions">
+  <div>
+    <h1 class="page-title">Patient:innen</h1>
+    <p class="lead">Suche nach Name, Geburtsdatum oder Versichertennummer.</p>
+  </div>
+  <a class="button" href="{{ url_for('patients.create') }}">Patient:in anlegen</a>
+</header>
+
+<form class="panel quick-search" method="get" action="{{ url_for('patients.search') }}" role="search">
+  <label class="field-static-label" for="suche">Suchbegriff</label>
+  <div class="search-row">
+    <input id="suche" name="q" type="search" value="{{ term }}" placeholder="z. B. Berger, 12.04.1968 oder A123456789" maxlength="200" autofocus>
+    <button class="button" type="submit">Suchen</button>
+  </div>
+</form>
+
+{% if term %}
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th scope="col">Name</th>
+        <th scope="col">Geburtsdatum</th>
+        <th scope="col">Alter</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for hit in hits %}
+      <tr>
+        <td><a href="{{ url_for('patients.record', patient_id=hit.id) }}">{{ hit.last_name }}, {{ hit.first_name }}</a></td>
+        <td class="mono">{{ hit.birth_date | date_de }}</td>
+        <td>{{ hit.age }} Jahre</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td class="empty-state" colspan="3">Keine Treffer für „{{ term }}“.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if truncated %}
+<p class="panel-text">Es werden die ersten 100 Treffer angezeigt. Bitte den Suchbegriff eingrenzen.</p>
+{% endif %}
+{% else %}
+<p class="panel-text">{{ total }} Patient:innen in der Praxis.</p>
+{% endif %}
+{% endblock %}

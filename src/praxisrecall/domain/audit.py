@@ -18,6 +18,10 @@ class AccessAction(StrEnum):
     SESSION_EXPIRED = "session_expired"
     # Name of an action, not a secret.
     PASSWORD_CHANGED = "password_changed"  # noqa: S105
+    PATIENT_VIEWED = "patient_viewed"
+    PATIENT_CREATED = "patient_created"
+    PATIENT_UPDATED = "patient_updated"
+    CONSENT_CHANGED = "consent_changed"
 
     @property
     def label(self) -> str:
@@ -32,4 +36,8 @@ _LABELS = {
     AccessAction.LOGOUT: "Abmeldung",
     AccessAction.SESSION_EXPIRED: "Sitzung abgelaufen",
     AccessAction.PASSWORD_CHANGED: "Passwort geändert",
+    AccessAction.PATIENT_VIEWED: "Akte geöffnet",
+    AccessAction.PATIENT_CREATED: "Patient:in angelegt",
+    AccessAction.PATIENT_UPDATED: "Stammdaten geändert",
+    AccessAction.CONSENT_CHANGED: "Einwilligung geändert",
 }

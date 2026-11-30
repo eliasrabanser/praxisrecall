@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_forms.html" import input_field, select_field %}
+
+{% block title %}{{ "Patient:in anlegen" if creating else "Stammdaten bearbeiten" }}{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <p class="breadcrumb">
+    <a href="{{ url_for('patients.search') }}">Patient:innen</a>
+    {% if not creating %} › <a href="{{ url_for('patients.record', patient_id=patient.id) }}">{{ patient.last_name }}, {{ patient.first_name }}</a>{% endif %}
+  </p>
+  <h1 class="page-title">{{ "Patient:in anlegen" if creating else "Stammdaten bearbeiten" }}</h1>
+</header>
+
+{% if error %}
+<p class="message message-error" role="alert">{{ error }}</p>
+{% endif %}
+
+<form class="form panel form-wide" method="post" action="{{ url_for('patients.create') if creating else url_for('patients.edit', patient_id=patient.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if not creating %}<input type="hidden" name="version" value="{{ version }}">{% endif %}
+
+  {% if duplicates %}
+  <div class="message message-warning" role="alert">
+    <p><strong>Möglicherweise ist diese Person bereits erfasst.</strong> Es gibt bereits eine Akte mit gleichem Namen und Geburtsdatum:</p>
+    <ul class="duplicate-list">
+      {% for match in duplicates %}
+      <li><a href="{{ url_for('patients.record', patient_id=match.id) }}">{{ match.last_name }}, {{ match.first_name }}</a>, geb. <span class="mono">{{ match.birth_date | date_de }}</span>, Versichertennummer <span class="mono">{{ match.insurance_number }}</span></li>
+      {% endfor %}
+    </ul>
+    <p>Handelt es sich um eine andere Person, kann die Akte trotzdem angelegt werden.</p>
+    <input type="hidden" name="dublette_bestaetigt" value="1">
+  </div>
+  {% endif %}
+
+  <div class="form-grid">
+    {{ input_field("first_name", "Vorname", form.first_name, errors, maxlength=60, autocomplete="off") }}
+    {{ input_field("last_name", "Nachname", form.last_name, errors, maxlength=60, autocomplete="off") }}
+    {{ input_field("birth_date", "Geburtsdatum", form.birth_date, errors, maxlength=10, placeholder="TT.MM.JJJJ", inputmode="numeric", autocomplete="off") }}
+    {{ select_field("sex", "Geschlecht", sexes, form.sex, errors) }}
+    {{ select_field("insurance_type", "Versicherungsart", insurance_types, form.insurance_type, errors) }}
+    {{ input_field("insurance_number", "Versichertennummer", form.insurance_number, errors, maxlength=20, autocomplete="off", hint="Gesetzlich: ein Buchstabe und neun Ziffern, z. B. A123456789; privat: 1–20 Zeichen") }}
+    {{ input_field("phone", "Telefon", form.phone, errors, required=false, maxlength=20, inputmode="tel", autocomplete="off") }}
+    {{ input_field("email", "E-Mail", form.email, errors, required=false, type="email", autocomplete="off") }}
+    {{ input_field("address", "Adresse", form.address, errors, required=false, autocomplete="off") }}
+    {{ input_field("emergency_contact", "Notfallkontakt", form.emergency_contact, errors, required=false, autocomplete="off") }}
+  </div>
+
+  <div class="form-actions">
+    <button class="button" type="submit">{% if duplicates %}Trotzdem anlegen{% elif creating %}Patient:in anlegen{% else %}Änderungen speichern{% endif %}</button>
+    <a class="button button-secondary" href="{{ url_for('patients.search') if creating else url_for('patients.record', patient_id=patient.id) }}">Abbrechen</a>
+  </div>
+</form>
+{% endblock %}

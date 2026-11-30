@@ -15,6 +15,7 @@ from praxisrecall.config import Settings
 from praxisrecall.persistence.database import Database
 from praxisrecall.services.account_service import AccountService
 from praxisrecall.services.audit_service import AuditService
+from praxisrecall.services.patient_service import PatientService
 from praxisrecall.services.system_service import SystemService
 from praxisrecall.services.user_admin_service import (
     UserAdministrationService,
@@ -37,6 +38,7 @@ class AppServices:
     - accounts: service for user accounts and login
     - audit: service for the access protocol
     - users: service for the user administration
+    - patients: service for patient master data and search
     """
 
     settings: Settings
@@ -46,6 +48,7 @@ class AppServices:
     accounts: AccountService
     audit: AuditService
     users: UserAdministrationService
+    patients: PatientService
 
 
 def services() -> AppServices:

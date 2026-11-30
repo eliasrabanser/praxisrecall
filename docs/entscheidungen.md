@@ -21,6 +21,7 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 | AE-15 | Generische Änderungshistorie in einer Tabelle | 30.11.2026 | angenommen | GR-07, NFA-04, US-17, US-18 |
 | AE-16 | Neutrale Meldung auch während einer Sperre | 30.11.2026 | angenommen | US-01, NFA-05, Ä-01 |
 | AE-17 | Passwortregel nach D11, angelehnt an NIST | 30.11.2026 | angenommen | NFA-01, D11 |
+| AE-18 | Patientensuche über eine normalisierte Namensspalte | 30.11.2026 | angenommen | US-04 |
 
 ## AE-01 Schichtenarchitektur mit vier Paketen
 
@@ -171,3 +172,13 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 **Entscheidung.** Neue Passwörter haben mindestens 12 und höchstens 200 Zeichen und entsprechen nicht dem Benutzernamen. Alle Zeichen sind erlaubt, sodass auch Passphrasen mit Leerzeichen und Umlauten möglich sind. Zusammensetzungsregeln gibt es keine; NIST SP 800-63B-4 (Abschnitt 3.1.1.2) untersagt sie, weil sie zu vorhersehbaren Mustern führen.
 
 **Abweichungen von NIST SP 800-63B-4.** Die Mindestlänge beträgt 12 statt 15 Zeichen, wie in der Spezifikation festgelegt; die Sperre nach fünf Fehlversuchen begrenzt das Raten von Passwörtern stark. Eine Sperrliste häufiger Passwörter gibt es noch nicht; sie lässt sich nachrüsten. Passwörter werden über HTTP übertragen, aber nur über 127.0.0.1 und damit nicht über ein Netzwerk (NFA-07); für den Betrieb im Praxisnetz ist HTTPS vorgesehen (NFA-20).
+
+## AE-18 Patientensuche über eine normalisierte Namensspalte
+
+**Kontext.** US-04 verlangt die Suche nach Teilen des Namens ohne Unterscheidung von Groß- und Kleinschreibung, einschließlich der Umlaute, und Ergebnisse innerhalb einer Sekunde bei 1.000 Datensätzen. Die SQLite-Funktionen `LOWER` und `LIKE` behandeln Groß- und Kleinschreibung nur für ASCII-Zeichen.
+
+**Entscheidung.** Jede Akte speichert zusätzlich den Namen in normalisierter Form (Python `str.casefold`, z. B. „müller jürgen“; „ß“ wird zu „ss“). Der Suchbegriff wird genauso normalisiert; jedes seiner Wörter muss im Namen vorkommen, unabhängig von der Reihenfolge von Vor- und Nachname. Ein Suchbegriff im Format TT.MM.JJJJ findet zusätzlich das Geburtsdatum, eine Versichertennummer wird exakt verglichen. Die Spalte wird bei jeder Änderung der Stammdaten neu berechnet.
+
+**Verworfen.** Volltextsuche mit SQLite FTS5: findet Wortanfänge, aber keine beliebigen Teilbegriffe, und braucht eine zweite Tabelle. Normalisierung in der Datenbank über eine eigene SQL-Funktion: an die Verbindung gebunden und schwerer zu testen.
+
+**Folgen.** Ein Test mit 1.000 Datensätzen prüft die Antwortzeit (US-04 AK 3).

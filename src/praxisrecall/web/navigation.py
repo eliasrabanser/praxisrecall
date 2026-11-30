@@ -11,7 +11,6 @@ from flask import Flask, g
 
 from praxisrecall.domain.accounts import SessionUser
 from praxisrecall.domain.permissions import Permission, has_permission
-from praxisrecall.domain.roles import Role
 
 
 @dataclass(frozen=True)
@@ -62,9 +61,14 @@ def navigation_for(user: SessionUser | None) -> list[NavItem]:
     """
     if user is None:
         return []
-    start = "Verwaltung" if user.role is Role.ADMINISTRATION else "Heute"
     items = [
-        NavItem(start, "main.index"),
+        NavItem("Heute", "main.index"),
+        NavItem(
+            "Patient:innen",
+            "patients.search",
+            Permission.PATIENT_READ,
+            prefix="patients.",
+        ),
         NavItem(
             "Benutzer",
             "admin.users",
@@ -73,9 +77,6 @@ def navigation_for(user: SessionUser | None) -> list[NavItem]:
         ),
         NavItem(
             "Zugriffsprotokoll", "admin.access_log", Permission.ACCESS_LOG_READ
-        ),
-        NavItem(
-            "Systemstatus", "main.system_status", Permission.SYSTEM_STATUS
         ),
     ]
     return [

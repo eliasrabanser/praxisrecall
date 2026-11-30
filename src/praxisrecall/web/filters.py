@@ -5,7 +5,7 @@ Dates are shown as DD.MM.YYYY and times with "Uhr", as specified for
 the input fields in the specification (section 6.3).
 """
 
-from datetime import datetime
+from datetime import date, datetime
 
 from flask import Flask
 
@@ -40,6 +40,20 @@ def format_local_timestamp(timestamp: datetime) -> str:
     Text such as "29.11.2026, 14:05:09 Uhr"
     """
     return to_local(timestamp).strftime("%d.%m.%Y, %H:%M:%S Uhr")
+
+
+def format_date(day: date) -> str:
+    """
+    Format a calendar day as TT.MM.JJJJ (specification, table 6).
+
+    input arguments:
+    - day: calendar day
+    dependencies:
+    - none
+    output arguments:
+    Text such as "12.04.1968"
+    """
+    return day.strftime("%d.%m.%Y")
 
 
 _WEEKDAYS = (
@@ -90,10 +104,12 @@ def register_filters(app: Flask) -> None:
     input arguments:
     - app: Flask application
     dependencies:
-    - format_local_datetime, format_long_date, format_local_timestamp
+    - format_local_datetime, format_long_date, format_local_timestamp,
+      format_date
     output arguments:
     none
     """
     app.add_template_filter(format_local_datetime, "local_datetime")
     app.add_template_filter(format_long_date, "long_date")
     app.add_template_filter(format_local_timestamp, "local_timestamp")
+    app.add_template_filter(format_date, "date_de")

@@ -15,7 +15,11 @@ from sqlalchemy.orm import Session
 from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.clock import utc_now
 from praxisrecall.persistence.database import Database
-from praxisrecall.persistence.models import AccessLogEntry, UserAccount
+from praxisrecall.persistence.models import (
+    AccessLogEntry,
+    Patient,
+    UserAccount,
+)
 
 #: Entries per page of the access protocol (D13).
 PAGE_SIZE = 50
@@ -34,6 +38,7 @@ class AccessLogView:
     - username: user name of that person
     - action: recorded action
     - patient_id: affected patient record, or None
+    - patient_label: name and date of birth of that patient, or None
     """
 
     occurred_at: datetime
@@ -41,6 +46,24 @@ class AccessLogView:
     username: str
     action: AccessAction
     patient_id: int | None
+    patient_label: str | None = None
+
+
+def _patient_label(patient: Patient | None) -> str | None:
+    """
+    Name the affected record without medical content (US-19 AK 1).
+
+    input arguments:
+    - patient: affected patient, or None
+    dependencies:
+    - none
+    output arguments:
+    Text such as "Berger, Anna (geb. 12.04.1968)", or None
+    """
+    if patient is None:
+        return None
+    born = patient.birth_date.strftime("%d.%m.%Y")
+    return f"{patient.last_name}, {patient.first_name} (geb. {born})"
 
 
 @dataclass(frozen=True)
@@ -154,8 +177,10 @@ class AuditService:
         Page of the protocol (AccessLogPage)
         """
         page = max(page, 1)
-        query = select(AccessLogEntry, UserAccount).join(
-            UserAccount, AccessLogEntry.user_id == UserAccount.id
+        query = (
+            select(AccessLogEntry, UserAccount, Patient)
+            .join(UserAccount, AccessLogEntry.user_id == UserAccount.id)
+            .outerjoin(Patient, AccessLogEntry.patient_id == Patient.id)
         )
         if user_id is not None:
             query = query.where(AccessLogEntry.user_id == user_id)
@@ -179,8 +204,9 @@ class AuditService:
                 username=account.username,
                 action=entry.action,
                 patient_id=entry.patient_id,
+                patient_label=_patient_label(patient),
             )
-            for entry, account in rows[:PAGE_SIZE]
+            for entry, account, patient in rows[:PAGE_SIZE]
         ]
         return AccessLogPage(
             entries=entries, page=page, has_next=len(rows) > PAGE_SIZE

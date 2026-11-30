@@ -1,0 +1,309 @@
+"""
+Patient dialogs: search (D03), record (D04), master data (D05, D10).
+
+Doctors and medical assistants may use all of them; the administration
+has no access to patient data (requirements document, table 7).
+"""
+
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    g,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
+from werkzeug.wrappers import Response
+
+from praxisrecall.domain.errors import (
+    ConcurrentModificationError,
+    ConflictError,
+    NotFoundError,
+    ValidationError,
+)
+from praxisrecall.domain.patients import (
+    ContactChannel,
+    InsuranceType,
+    PatientInput,
+    Sex,
+)
+from praxisrecall.domain.permissions import Permission
+from praxisrecall.services.patient_service import (
+    MAX_HITS,
+    PatientView,
+    PossibleDuplicateError,
+)
+from praxisrecall.web.access import requires
+from praxisrecall.web.context import services
+
+bp = Blueprint("patients", __name__, url_prefix="/patienten")
+
+#: Form fields of the master data in the order of the form.
+FIELDS = (
+    "first_name",
+    "last_name",
+    "birth_date",
+    "sex",
+    "insurance_type",
+    "insurance_number",
+    "address",
+    "phone",
+    "email",
+    "emergency_contact",
+)
+
+
+def _options(enum_type) -> list[tuple[str, str]]:
+    """
+    List the values of an enumeration for a selection field.
+
+    input arguments:
+    - enum_type: enumeration with German labels
+    dependencies:
+    - none
+    output arguments:
+    Pairs of stored value and German label (list)
+    """
+    return [(member.value, member.label) for member in enum_type]
+
+
+def _form_from_request() -> dict[str, str]:
+    """
+    Read the master data fields of the submitted form.
+
+    input arguments:
+    - none (form of the current request)
+    dependencies:
+    - FIELDS
+    output arguments:
+    Submitted values per field (dict)
+    """
+    return {field: request.form.get(field, "") for field in FIELDS}
+
+
+def _form_of(patient: PatientView) -> dict[str, str]:
+    """
+    Fill the master data form with stored values.
+
+    input arguments:
+    - patient: record view
+    dependencies:
+    - none
+    output arguments:
+    Values per field (dict)
+    """
+    return {
+        "first_name": patient.first_name,
+        "last_name": patient.last_name,
+        "birth_date": patient.birth_date.strftime("%d.%m.%Y"),
+        "sex": patient.sex.value,
+        "insurance_type": patient.insurance_type.value,
+        "insurance_number": patient.insurance_number,
+        "address": patient.address or "",
+        "phone": patient.phone or "",
+        "email": patient.email or "",
+        "emergency_contact": patient.emergency_contact or "",
+    }
+
+
+def _render_form(form, errors=None, **context) -> str:
+    """
+    Render the master data form for creating or editing.
+
+    input arguments:
+    - form: values per field
+    - errors: German message per invalid field
+    - context: further template values (patient, duplicates, error)
+    dependencies:
+    - template patient_form.html
+    output arguments:
+    The rendered page (HTML)
+    """
+    return render_template(
+        "patient_form.html",
+        form=form,
+        errors=errors or {},
+        sexes=_options(Sex),
+        insurance_types=_options(InsuranceType),
+        **context,
+    )
+
+
+def _open_record(patient_id: int) -> PatientView:
+    """
+    Load a record for the current person or answer "not found".
+
+    input arguments:
+    - patient_id: primary key of the patient
+    dependencies:
+    - PatientService.patient (records the access, NFA-03)
+    output arguments:
+    Record view; aborts with HTTP 404
+    """
+    try:
+        return services().patients.patient(g.user.id, patient_id)
+    except NotFoundError:
+        abort(404)
+
+
+@bp.get("/")
+@requires(Permission.PATIENT_READ)
+def search() -> str:
+    """
+    Search patients by name, date of birth or insurance number (D03).
+
+    input arguments:
+    - none (query parameter q)
+    dependencies:
+    - PatientService.search
+    output arguments:
+    The rendered search page (HTML)
+    """
+    term = request.args.get("q", "").strip()
+    patients = services().patients
+    hits = patients.search(term) if term else []
+    return render_template(
+        "patients.html",
+        term=term,
+        hits=hits,
+        truncated=len(hits) >= MAX_HITS,
+        total=patients.count(),
+    )
+
+
+@bp.route("/neu", methods=["GET", "POST"])
+@requires(Permission.PATIENT_WRITE)
+def create() -> str | Response:
+    """
+    Create a patient with master data (D10, US-02, GR-04).
+
+    input arguments:
+    - none (form fields of the master data, dublette_bestaetigt)
+    dependencies:
+    - PatientService.create
+    output arguments:
+    The form, or a redirect to the new record
+    """
+    if request.method == "GET":
+        return _render_form({field: "" for field in FIELDS}, creating=True)
+    form = _form_from_request()
+    try:
+        patient_id = services().patients.create(
+            g.user.id,
+            PatientInput(**form),
+            confirm_duplicate=request.form.get("dublette_bestaetigt") == "1",
+        )
+    except ValidationError as failure:
+        return _render_form(form, failure.field_errors, creating=True)
+    except PossibleDuplicateError as warning:
+        return _render_form(form, creating=True, duplicates=warning.matches)
+    flash("Die Patientin bzw. der Patient wurde angelegt.", "info")
+    return redirect(url_for("patients.record", patient_id=patient_id))
+
+
+@bp.get("/<int:patient_id>")
+@requires(Permission.PATIENT_READ)
+def record(patient_id: int) -> str:
+    """
+    Show the record with master data and consents (D04).
+
+    input arguments:
+    - patient_id: primary key of the patient
+    dependencies:
+    - PatientService.patient (records the access, NFA-03)
+    output arguments:
+    The rendered record (HTML)
+    """
+    return render_template(
+        "patient.html",
+        patient=_open_record(patient_id),
+        today=services().patients.today(),
+        consent_errors={},
+    )
+
+
+@bp.route("/<int:patient_id>/stammdaten", methods=["GET", "POST"])
+@requires(Permission.PATIENT_WRITE)
+def edit(patient_id: int) -> str | Response:
+    """
+    Change the master data of a patient (D05, US-03, GR-08).
+
+    input arguments:
+    - patient_id: primary key of the patient (form fields of the
+      master data and version)
+    dependencies:
+    - PatientService.update
+    output arguments:
+    The form, or a redirect to the record after saving
+    """
+    patient = _open_record(patient_id)
+    if request.method == "GET":
+        return _render_form(
+            _form_of(patient), patient=patient, version=patient.version
+        )
+    form = _form_from_request()
+    version = request.form.get("version", "")
+    try:
+        services().patients.update(
+            g.user.id,
+            patient_id,
+            int(version) if version.isdigit() else -1,
+            PatientInput(**form),
+        )
+    except ValidationError as failure:
+        return _render_form(
+            form, failure.field_errors, patient=patient, version=version
+        )
+    except ConcurrentModificationError as failure:
+        return _render_form(
+            _form_of(patient),
+            patient=patient,
+            version=patient.version,
+            error=failure.message,
+        )
+    flash("Die Stammdaten wurden gespeichert.", "info")
+    return redirect(url_for("patients.record", patient_id=patient_id))
+
+
+@bp.post("/<int:patient_id>/einwilligungen")
+@requires(Permission.PATIENT_WRITE)
+def consent(patient_id: int) -> str | Response:
+    """
+    Record or revoke a consent to be contacted (US-03).
+
+    input arguments:
+    - patient_id: primary key of the patient (form fields kanal,
+      aktion "erteilen" or "widerrufen", datum)
+    dependencies:
+    - PatientService.grant_consent, PatientService.revoke_consent
+    output arguments:
+    The record with messages, or a redirect to it after saving
+    """
+    try:
+        channel = ContactChannel(request.form.get("kanal", ""))
+    except ValueError:
+        abort(400)
+    patients = services().patients
+    change = (
+        patients.grant_consent
+        if request.form.get("aktion") == "erteilen"
+        else patients.revoke_consent
+    )
+    try:
+        change(g.user.id, patient_id, channel, request.form.get("datum", ""))
+    except NotFoundError:
+        abort(404)
+    except ValidationError as failure:
+        return render_template(
+            "patient.html",
+            patient=_open_record(patient_id),
+            today=patients.today(),
+            consent_errors=failure.field_errors,
+        )
+    except ConflictError as failure:
+        flash(failure.message, "error")
+    else:
+        flash("Die Einwilligung wurde gespeichert.", "info")
+    return redirect(url_for("patients.record", patient_id=patient_id))

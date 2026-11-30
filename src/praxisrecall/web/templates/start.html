@@ -1,14 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}{{ "Verwaltung" if administration else "Heute" }}{% endblock %}
+{% block title %}Heute{% endblock %}
 
 {% block content %}
 <header class="page-header">
-  <h1 class="page-title">{{ "Verwaltung" if administration else "Heute" }}</h1>
+  <h1 class="page-title">Heute</h1>
   <p class="lead">{{ today | long_date }}</p>
 </header>
 
 {% if administration %}
+<h2 class="section-title">Verwaltung</h2>
 <div class="panel-grid">
   <a class="panel tile" href="{{ url_for('admin.users') }}">
     <span class="tile-title">Benutzerverwaltung</span>
@@ -24,6 +25,13 @@
   </a>
 </div>
 {% else %}
+<form class="panel quick-search" method="get" action="{{ url_for('patients.search') }}" role="search">
+  <label class="panel-title" for="schnellsuche">Schnellsuche</label>
+  <div class="search-row">
+    <input id="schnellsuche" name="q" type="search" placeholder="Name, Geburtsdatum oder Versichertennummer" maxlength="200">
+    <button class="button" type="submit">Suchen</button>
+  </div>
+</form>
 <div class="panel-grid">
   <section class="panel" aria-labelledby="titel-termine">
     <h2 class="panel-title" id="titel-termine">Termine heute</h2>

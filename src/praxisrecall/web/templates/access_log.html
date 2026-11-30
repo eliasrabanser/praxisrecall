@@ -50,7 +50,7 @@
         <td class="mono">{{ entry.occurred_at | local_timestamp }}</td>
         <td>{{ entry.user_name }} <span class="cell-note mono">{{ entry.username }}</span></td>
         <td>{{ entry.action.label }}</td>
-        <td>{{ "–" if entry.patient_id is none else entry.patient_id }}</td>
+        <td>{{ entry.patient_label or "–" }}</td>
       </tr>
       {% else %}
       <tr>

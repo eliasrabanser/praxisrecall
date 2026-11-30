@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Anmeldung{% endblock %}
+
+{% block layout %}
+<main class="login" id="inhalt">
+  <section class="login-card" aria-labelledby="titel-anmeldung">
+    <p class="login-brand">
+      <span class="brand-mark brand-mark-dark" aria-hidden="true">P</span>
+      <span>PraxisRecall</span>
+    </p>
+    <h1 class="login-title" id="titel-anmeldung">Anmeldung</h1>
+    {% include "_messages.html" %}
+    {% if error %}
+    <p class="message message-error" role="alert">{{ error }}</p>
+    {% endif %}
+    <form class="form" method="post" action="{{ url_for('auth.login') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="username">Benutzername <span class="required" aria-hidden="true">*</span></label>
+        <input id="username" name="username" type="text" value="{{ username }}" autocomplete="username" maxlength="60" required autofocus>
+      </div>
+      <div class="field">
+        <label for="password">Passwort <span class="required" aria-hidden="true">*</span></label>
+        <input id="password" name="password" type="password" autocomplete="current-password" maxlength="200" required>
+      </div>
+      <button class="button button-wide" type="submit">Anmelden</button>
+    </form>
+    <p class="login-note">
+      Nach fünf Fehlversuchen ist ein Konto für 15 Minuten gesperrt.
+      Prototyp mit synthetischen Testdaten.
+    </p>
+  </section>
+</main>
+{% endblock %}

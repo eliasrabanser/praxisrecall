@@ -28,6 +28,47 @@ def format_local_datetime(timestamp: datetime | None) -> str:
     return to_local(timestamp).strftime("%d.%m.%Y, %H:%M Uhr")
 
 
+_WEEKDAYS = (
+    "Montag",
+    "Dienstag",
+    "Mittwoch",
+    "Donnerstag",
+    "Freitag",
+    "Samstag",
+    "Sonntag",
+)
+_MONTHS = (
+    "Januar",
+    "Februar",
+    "März",
+    "April",
+    "Mai",
+    "Juni",
+    "Juli",
+    "August",
+    "September",
+    "Oktober",
+    "November",
+    "Dezember",
+)
+
+
+def format_long_date(timestamp: datetime) -> str:
+    """
+    Format a stored UTC point in time as long German date.
+
+    input arguments:
+    - timestamp: point in time in UTC without time zone
+    dependencies:
+    - to_local
+    output arguments:
+    Text such as "Montag, 30. November 2026"
+    """
+    local = to_local(timestamp)
+    weekday = _WEEKDAYS[local.weekday()]
+    return f"{weekday}, {local.day}. {_MONTHS[local.month - 1]} {local.year}"
+
+
 def register_filters(app: Flask) -> None:
     """
     Register the template filters of PraxisRecall.
@@ -35,8 +76,9 @@ def register_filters(app: Flask) -> None:
     input arguments:
     - app: Flask application
     dependencies:
-    - format_local_datetime
+    - format_local_datetime, format_long_date
     output arguments:
     none
     """
     app.add_template_filter(format_local_datetime, "local_datetime")
+    app.add_template_filter(format_long_date, "long_date")

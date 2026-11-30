@@ -65,6 +65,7 @@ def handle_http_error(error: HTTPException) -> tuple[str, int]:
         original = getattr(error, "original_exception", None)
         logger.error("Interner Fehler", exc_info=original or error)
     title, message = _ERRORS.get(code, _DEFAULT_ERROR)
+    message = getattr(error, "german_message", None) or message
     page = render_template(
         "error.html", code=code, title=title, message=message
     )

@@ -13,6 +13,11 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 | AE-07 | Start mit Einzelinstanz-Prüfung | 29.11.2026 | angenommen | NFA-19 |
 | AE-08 | Qualitätswerkzeuge pytest und Ruff, CI unter Windows | 29.11.2026 | angenommen | NFA-06, NFA-22, NFA-23 |
 | AE-09 | Exakt versionierte Abhängigkeiten | 29.11.2026 | angenommen | NFA-09 |
+| AE-10 | CSRF-Schutz mit eigenem Synchronizer-Token | 30.11.2026 | angenommen | NFA-06, NFA-09 |
+| AE-11 | Passwort-Hashes mit scrypt über Werkzeug | 30.11.2026 | angenommen | NFA-01 |
+| AE-12 | Zugriffskontrolle mit Deklaration je View (secure by default) | 30.11.2026 | angenommen | NFA-02 |
+| AE-13 | Testzugänge je Rolle mit dokumentiertem Passwort | 30.11.2026 | angenommen | US-17, US-21 |
+| AE-14 | Zugriffsprotokoll auch für An- und Abmeldungen | 30.11.2026 | angenommen | NFA-03, US-19 |
 
 ## AE-01 Schichtenarchitektur mit vier Paketen
 
@@ -97,3 +102,43 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 **Entscheidung.** Alle direkten und indirekten Abhängigkeiten stehen mit exakter Version in `requirements.txt` und `requirements-dev.txt`. Übernommen werden nur Versionen, die mindestens 14 Tage veröffentlicht sind. Vor jeder Abgabe folgt eine Prüfung mit einem Schwachstellenscanner.
 
 **Folgen.** Aktualisierungen sind bewusste Schritte mit Eintrag in diesem Log.
+
+## AE-10 CSRF-Schutz mit eigenem Synchronizer-Token
+
+**Kontext.** Ändernde Anfragen müssen gegen Cross-Site Request Forgery geschützt sein (NFA-06); die Zahl der Abhängigkeiten soll klein bleiben (NFA-09).
+
+**Entscheidung.** Jede Sitzung erhält ein zufälliges Token (`secrets.token_urlsafe`). Jedes Formular sendet es als verstecktes Feld; vor jeder View vergleicht der Server es bei POST-Anfragen zeitkonstant mit `hmac.compare_digest`. Nach der Anmeldung wird es erneuert.
+
+**Verworfen.** Flask-WTF: zwei zusätzliche Bibliotheken, deren Formularfunktionen PraxisRecall nicht benötigt.
+
+**Folgen.** Fehlt das Token oder ist es falsch, erscheint eine deutsche Fehlerseite (HTTP 400). Tests prüfen beide Fälle.
+
+## AE-11 Passwort-Hashes mit scrypt über Werkzeug
+
+**Kontext.** Passwörter dürfen nur als gesalzene Hashwerte eines adaptiven Verfahrens gespeichert werden (NFA-01).
+
+**Entscheidung.** `werkzeug.security.generate_password_hash` mit der Voreinstellung scrypt. Für unbekannte, gesperrte oder deaktivierte Konten wird ein Vergleichshash geprüft, damit die Antwortzeit nicht verrät, ob ein Benutzername existiert.
+
+**Verworfen.** bcrypt oder Argon2 als zusätzliche Bibliothek; Werkzeug ist bereits als Abhängigkeit von Flask vorhanden.
+
+## AE-12 Zugriffskontrolle mit Deklaration je View (secure by default)
+
+**Kontext.** Der Server prüft jeden Zugriff nach der Rechtematrix (NFA-02); ein direkter Aufruf geschützter Adressen mit falscher Rolle muss scheitern.
+
+**Entscheidung.** Die Rechtematrix steht als Daten in `domain/permissions.py`. Jede View deklariert ihren Zugriff mit `@public`, `@login_required` oder `@requires(Permission…)`; eine zentrale Prüfung vor jeder Anfrage wertet die Deklaration aus. Views ohne Deklaration sind gesperrt (HTTP 403). Ein Test stellt sicher, dass jede Route eine Deklaration hat.
+
+**Verworfen.** Prüfung einzeln in jeder View: Eine vergessene Prüfung würde einen Bereich öffnen.
+
+## AE-13 Testzugänge je Rolle mit dokumentiertem Passwort
+
+**Kontext.** Für die Abnahme braucht jede Rolle einen Testzugang (US-21); Testzugänge sind von der Pflicht zur Passwortänderung ausgenommen (US-17).
+
+**Entscheidung.** Existiert beim Start noch kein Konto, legt PraxisRecall drei Testzugänge nach den Personas an (`keller`, `weber`, `brandt`) mit dem in der README dokumentierten Passwort `PraxisRecall-Test`.
+
+**Folgen.** Vertretbar nur im Prototyp mit synthetischen Daten (NFA-08), der ausschließlich auf 127.0.0.1 läuft (NFA-07). Für einen Echtbetrieb wären die Testzugänge zu entfernen.
+
+## AE-14 Zugriffsprotokoll auch für An- und Abmeldungen
+
+**Kontext.** Jeder Zugriff auf eine Akte wird protokolliert (NFA-03); die Administration soll unberechtigte Zugriffe erkennen können (US-19).
+
+**Entscheidung.** Neben den Aktenzugriffen protokolliert PraxisRecall Anmeldung, fehlgeschlagene Anmeldung bekannter Konten, Kontosperre, Abmeldung, Sitzungsablauf und Passwortänderung. Einträge sind unveränderlich; Trigger in der Datenbank weisen UPDATE und DELETE zurück (GR-26).

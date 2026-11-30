@@ -62,5 +62,5 @@ convention = "pep257"
 classmethod-decorators = ["sqlalchemy.orm.declared_attr.directive"]
 
 [tool.ruff.lint.per-file-ignores]
-# Tests use plain assert statements.
-"tests/**" = ["S101"]
+# Tests use plain assert statements and documented test passwords.
+"tests/**" = ["S101", "S105", "S106"]

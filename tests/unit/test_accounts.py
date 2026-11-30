@@ -1,0 +1,63 @@
+"""Tests of the account and session rules (US-01, NFA-05, D11)."""
+
+from datetime import datetime, timedelta
+
+from praxisrecall.domain.accounts import (
+    LOCK_DURATION,
+    is_locked,
+    normalize_username,
+    password_problems,
+    register_failed_attempt,
+    session_expired,
+)
+
+NOW = datetime(2026, 12, 1, 8, 0)
+
+
+def test_four_failed_attempts_do_not_lock():
+    """The account stays open below five failed attempts."""
+    assert register_failed_attempt(3, NOW) == (4, None)
+
+
+def test_fifth_failed_attempt_locks_for_15_minutes():
+    """The fifth failure locks the account and resets the counter."""
+    assert register_failed_attempt(4, NOW) == (0, NOW + LOCK_DURATION)
+
+
+def test_lock_ends_after_15_minutes():
+    """A lock lasts until its end and not longer."""
+    locked_until = NOW + timedelta(minutes=15)
+    assert is_locked(locked_until, NOW + timedelta(minutes=14, seconds=59))
+    assert not is_locked(locked_until, locked_until)
+    assert not is_locked(None, NOW)
+
+
+def test_session_ends_after_15_minutes_of_inactivity():
+    """Sessions expire after exactly 15 minutes without activity."""
+    assert not session_expired(NOW, NOW + timedelta(minutes=14, seconds=59))
+    assert session_expired(NOW, NOW + timedelta(minutes=15))
+
+
+def test_password_needs_12_characters():
+    """Short passwords are rejected with the message of table 6."""
+    assert password_problems("kurz", "weber") == [
+        "Das Passwort muss mindestens 12 Zeichen lang sein."
+    ]
+
+
+def test_password_must_differ_from_user_name():
+    """A password equal to the user name is rejected."""
+    problems = password_problems("Lange-Benutzerin", "lange-benutzerin")
+    assert problems == [
+        "Das Passwort darf nicht dem Benutzernamen entsprechen."
+    ]
+
+
+def test_valid_password_has_no_problems():
+    """A long password that differs from the user name is accepted."""
+    assert password_problems("Sicheres-Passwort-1", "weber") == []
+
+
+def test_user_names_are_compared_without_case_and_spaces():
+    """User names are stored trimmed and in lower case."""
+    assert normalize_username("  Keller ") == "keller"

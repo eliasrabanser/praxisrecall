@@ -1,0 +1,35 @@
+"""
+Actions recorded in the access protocol (NFA-03, US-19).
+
+Besides every access to a patient record, the protocol records logins
+and logouts, so that unauthorized access attempts become visible.
+"""
+
+from enum import StrEnum
+
+
+class AccessAction(StrEnum):
+    """Recorded action; the label is shown in the access protocol."""
+
+    LOGIN = "login"
+    LOGIN_FAILED = "login_failed"
+    ACCOUNT_LOCKED = "account_locked"
+    LOGOUT = "logout"
+    SESSION_EXPIRED = "session_expired"
+    # Name of an action, not a secret.
+    PASSWORD_CHANGED = "password_changed"  # noqa: S105
+
+    @property
+    def label(self) -> str:
+        """Return the German name of the action."""
+        return _LABELS[self]
+
+
+_LABELS = {
+    AccessAction.LOGIN: "Anmeldung",
+    AccessAction.LOGIN_FAILED: "Anmeldung fehlgeschlagen",
+    AccessAction.ACCOUNT_LOCKED: "Konto gesperrt",
+    AccessAction.LOGOUT: "Abmeldung",
+    AccessAction.SESSION_EXPIRED: "Sitzung abgelaufen",
+    AccessAction.PASSWORD_CHANGED: "Passwort geändert",
+}

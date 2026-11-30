@@ -17,6 +17,8 @@ PraxisRecall ist ein Prototyp für das Portfolio DLMCSPSE01_D (IU): webbasierte 
 - Versionierte Klassen erben von `VersionedMixin`; Formulare übertragen die Version, Services prüfen sie mit `ensure_version` (AE-05, GR-08).
 - Akteneinträge, Termine und Benutzerkonten werden nie gelöscht (GR-06, GR-17, GR-25); Änderungen erzeugen Änderungseinträge (GR-07).
 - Verstöße gegen Geschäftsregeln als Unterklassen von `DomainError` mit deutscher Meldung (NFA-12).
+- Jede View deklariert ihren Zugriff mit `@public`, `@login_required` oder `@requires(Permission.…)` aus `web/access.py`; ohne Deklaration ist sie gesperrt (AE-12). Die Rechte stehen in `domain/permissions.py` (Tabelle 7).
+- Jedes Formular enthält `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">` (AE-10).
 
 ## Code-Konventionen (NFA-23)
 
@@ -43,7 +45,7 @@ def add_months(start: date, months: int) -> date:
 
 ## Arbeitsweise
 
-- Tests begleitend schreiben: Unit-Tests ohne Datenbank, Integrationstests mit den Fixtures `database`, `app` oder `client`.
+- Tests begleitend schreiben: Unit-Tests ohne Datenbank, Integrationstests mit den Fixtures `database`, `app`, `client` oder `web`. `web.login("keller")` meldet einen Testzugang an, `web.post(url, daten)` sendet Formulare mit Token, `clock.advance(minutes=15)` steuert die Zeit.
 - Commit-Nachrichten: `<US- oder AP-Kennung>: <Beschreibung>`, z. B. `US-12: Konfliktprüfung bei der Terminvergabe`.
 - Neue Abhängigkeiten nur mit Eintrag im Entscheidungslog und exakter Version in den requirements-Dateien (AE-09).
 - Keine IU-Unterlagen (Aufgabenstellung, Leitfäden, Skripte) ins Repository.

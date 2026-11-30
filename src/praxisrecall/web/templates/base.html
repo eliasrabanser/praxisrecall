@@ -9,20 +9,42 @@
 </head>
 <body>
   <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
+  {% block layout %}
   <div class="layout">
     <header class="sidebar">
       <a class="brand" href="{{ url_for('main.index') }}">
         <span class="brand-mark" aria-hidden="true">P</span>
         <span>PraxisRecall</span>
       </a>
+      {% if g.get('user') %}
       <nav class="sidebar-nav" aria-label="Hauptnavigation">
-        {% block navigation %}{% endblock %}
+        <ul class="nav-list">
+          {% for item in navigation %}
+          {% set current = request.endpoint == item.endpoint %}
+          <li>
+            <a class="nav-link{% if current %} is-active{% endif %}" href="{{ url_for(item.endpoint) }}"{% if current %} aria-current="page"{% endif %}>{{ item.label }}</a>
+          </li>
+          {% endfor %}
+        </ul>
       </nav>
-      <p class="sidebar-note">Prototyp mit synthetischen Testdaten</p>
+      <div class="user-box">
+        <p class="user-name">{{ g.user.display_name }}</p>
+        <p class="user-role">{{ g.user.role.label }}</p>
+        <div class="user-actions">
+          <a class="user-link" href="{{ url_for('auth.change_password') }}">Passwort ändern</a>
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="user-link link-button" type="submit">Abmelden</button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
     </header>
     <main class="content" id="inhalt">
+      {% include "_messages.html" %}
       {% block content %}{% endblock %}
     </main>
   </div>
+  {% endblock %}
 </body>
 </html>

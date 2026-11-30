@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}{{ "Verwaltung" if administration else "Heute" }}{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <h1 class="page-title">{{ "Verwaltung" if administration else "Heute" }}</h1>
+  <p class="lead">{{ today | long_date }}</p>
+</header>
+
+{% if administration %}
+<div class="panel-grid">
+  <a class="panel tile" href="{{ url_for('main.system_status') }}">
+    <span class="tile-title">Systemstatus</span>
+    <span class="tile-text">Version, Datenverzeichnis und Starts der Installation</span>
+  </a>
+</div>
+{% else %}
+<div class="panel-grid">
+  <section class="panel" aria-labelledby="titel-termine">
+    <h2 class="panel-title" id="titel-termine">Termine heute</h2>
+    <p class="empty-state">Für heute sind keine Termine eingetragen.</p>
+  </section>
+  <section class="panel" aria-labelledby="titel-faelligkeiten">
+    <h2 class="panel-title" id="titel-faelligkeiten">Fällige Maßnahmen</h2>
+    <p class="empty-state">Keine fälligen Maßnahmen.</p>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

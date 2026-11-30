@@ -6,30 +6,42 @@ views, templates and security settings and returns the Flask
 application that the server runs.
 """
 
+from collections.abc import Callable
+from datetime import datetime
+
 from flask import Flask
 
 from praxisrecall.config import Settings, load_or_create_secret_key
+from praxisrecall.domain.clock import utc_now
 from praxisrecall.persistence.database import Database
+from praxisrecall.services.account_service import AccountService
+from praxisrecall.services.audit_service import AuditService
 from praxisrecall.services.system_service import SystemService
-from praxisrecall.web import views
+from praxisrecall.web import auth, views
+from praxisrecall.web.access import register_access
 from praxisrecall.web.context import EXTENSION_KEY, AppServices
+from praxisrecall.web.csrf import register_csrf
 from praxisrecall.web.errors import register_error_handlers
 from praxisrecall.web.filters import register_filters
+from praxisrecall.web.navigation import register_navigation
 from praxisrecall.web.security import register_security
 
 
-def create_app(settings: Settings | None = None) -> Flask:
+def create_app(
+    settings: Settings | None = None,
+    clock: Callable[[], datetime] = utc_now,
+) -> Flask:
     """
     Create and configure the Flask application (application factory).
 
-    Creates missing directories and tables and counts the start of the
-    application.
+    Creates missing directories and tables, counts the start of the
+    application and creates the test accounts on the first start.
 
     input arguments:
     - settings: settings to use; read from the environment if None
+    - clock: function that returns the current time in UTC
     dependencies:
-    - Database, SystemService, register_security, register_filters,
-      register_error_handlers, views
+    - Database, services, registration functions of the web layer
     output arguments:
     The configured Flask application
     """
@@ -37,18 +49,30 @@ def create_app(settings: Settings | None = None) -> Flask:
     settings.ensure_directories()
     database = Database(settings.database_path)
     database.create_schema()
-    system = SystemService(database, settings)
+    system = SystemService(database, settings, clock)
     system.register_start()
+    accounts = AccountService(database, clock)
+    accounts.ensure_test_accounts()
 
     app = Flask(__name__)
     app.config["SECRET_KEY"] = load_or_create_secret_key(
         settings.secret_key_path
     )
+    app.config["SESSION_COOKIE_NAME"] = "praxisrecall_session"
     app.extensions[EXTENSION_KEY] = AppServices(
-        settings=settings, database=database, system=system
+        settings=settings,
+        database=database,
+        clock=clock,
+        system=system,
+        accounts=accounts,
+        audit=AuditService(database, clock),
     )
     register_security(app)
+    register_csrf(app)
+    register_access(app)
+    register_navigation(app)
     register_filters(app)
     register_error_handlers(app)
+    app.register_blueprint(auth.bp)
     app.register_blueprint(views.bp)
     return app

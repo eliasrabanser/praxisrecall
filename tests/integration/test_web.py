@@ -5,13 +5,13 @@ from praxisrecall.web import create_app
 from praxisrecall.web.context import EXTENSION_KEY
 
 
-def test_start_page_shows_status_in_german(client):
-    """The start page answers in German and shows the data location."""
-    response = client.get("/")
+def test_system_status_shows_data_location_in_german(web):
+    """The status page answers in German and shows the data location."""
+    web.login("brandt")
+    response = web.client.get("/system")
     page = response.get_data(as_text=True)
     assert response.status_code == 200
     assert '<html lang="de">' in page
-    assert "PraxisRecall ist bereit" in page
     assert "praxisrecall.db" in page
 
 
@@ -24,7 +24,7 @@ def test_health_check_identifies_praxisrecall(client):
 
 def test_security_headers_are_set(client):
     """Every page carries the security headers (NFA-06)."""
-    headers = client.get("/").headers
+    headers = client.get("/anmelden").headers
     assert "default-src 'self'" in headers["Content-Security-Policy"]
     assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]
     assert headers["X-Content-Type-Options"] == "nosniff"

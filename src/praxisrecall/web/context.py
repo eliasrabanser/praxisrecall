@@ -5,12 +5,16 @@ create_app() builds all services once and stores them in the Flask
 application (composition root). Views fetch them with services().
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 
 from flask import current_app
 
 from praxisrecall.config import Settings
 from praxisrecall.persistence.database import Database
+from praxisrecall.services.account_service import AccountService
+from praxisrecall.services.audit_service import AuditService
 from praxisrecall.services.system_service import SystemService
 
 #: Key under which the services are stored in Flask's extensions.
@@ -25,12 +29,18 @@ class AppServices:
     attributes:
     - settings: settings of the application
     - database: practice database
+    - clock: function that returns the current time in UTC
     - system: service for technical information
+    - accounts: service for user accounts and login
+    - audit: service for the access protocol
     """
 
     settings: Settings
     database: Database
+    clock: Callable[[], datetime]
     system: SystemService
+    accounts: AccountService
+    audit: AuditService
 
 
 def services() -> AppServices:

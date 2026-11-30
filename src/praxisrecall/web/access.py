@@ -1,0 +1,217 @@
+"""
+Sessions and access control of the web layer (NFA-02, NFA-05, AE-12).
+
+Every view declares who may call it: everybody (public), every
+logged-in person (login_required) or persons whose role has a certain
+permission (requires). A view without declaration cannot be called at
+all, so a forgotten check never opens an area (secure by default).
+"""
+
+from collections.abc import Callable
+from datetime import datetime
+
+from flask import (
+    Flask,
+    abort,
+    current_app,
+    flash,
+    g,
+    redirect,
+    request,
+    session,
+    url_for,
+)
+
+from praxisrecall.domain.accounts import session_expired
+from praxisrecall.domain.audit import AccessAction
+from praxisrecall.domain.permissions import Permission, has_permission
+from praxisrecall.web.context import services
+
+PUBLIC = "public"
+LOGIN = "login"
+USER_KEY = "user_id"
+ACTIVITY_KEY = "last_activity"
+_ACCESS_ATTRIBUTE = "praxisrecall_access"
+_PASSIVE_ATTRIBUTE = "praxisrecall_passive"
+#: Endpoints usable while the initial password has to be changed.
+_PASSWORD_CHANGE_ENDPOINTS = frozenset({"auth.change_password", "auth.logout"})
+
+
+def public(view: Callable) -> Callable:
+    """
+    Declare a view as accessible without login.
+
+    input arguments:
+    - view: view function
+    dependencies:
+    - none
+    output arguments:
+    The same view function
+    """
+    setattr(view, _ACCESS_ATTRIBUTE, PUBLIC)
+    return view
+
+
+def login_required(view: Callable) -> Callable:
+    """
+    Declare a view as accessible for every logged-in person.
+
+    input arguments:
+    - view: view function
+    dependencies:
+    - none
+    output arguments:
+    The same view function
+    """
+    setattr(view, _ACCESS_ATTRIBUTE, LOGIN)
+    return view
+
+
+def requires(permission: Permission) -> Callable[[Callable], Callable]:
+    """
+    Declare the permission a view requires (NFA-02).
+
+    input arguments:
+    - permission: permission according to the permission matrix
+    dependencies:
+    - none
+    output arguments:
+    Decorator that marks the view function
+    """
+
+    def mark(view: Callable) -> Callable:
+        """Store the required permission at the view function."""
+        setattr(view, _ACCESS_ATTRIBUTE, permission)
+        return view
+
+    return mark
+
+
+def passive(view: Callable) -> Callable:
+    """
+    Declare that calling a view does not count as activity (US-13).
+
+    input arguments:
+    - view: view function, e.g. the automatic calendar update
+    dependencies:
+    - none
+    output arguments:
+    The same view function
+    """
+    setattr(view, _PASSIVE_ATTRIBUTE, True)
+    return view
+
+
+def declared_access(view: Callable | None) -> str | Permission | None:
+    """
+    Return the access declaration of a view function.
+
+    input arguments:
+    - view: view function, or None
+    dependencies:
+    - none
+    output arguments:
+    PUBLIC, LOGIN, a Permission, or None if nothing is declared
+    """
+    return getattr(view, _ACCESS_ATTRIBUTE, None)
+
+
+def _parse_time(value: str | None) -> datetime | None:
+    """
+    Read a point in time stored in the session.
+
+    input arguments:
+    - value: ISO formatted point in time, or None
+    dependencies:
+    - none
+    output arguments:
+    Point in time (datetime), or None if missing or invalid
+    """
+    try:
+        return datetime.fromisoformat(value) if value else None
+    except ValueError:
+        return None
+
+
+def _load_user() -> None:
+    """
+    Load the logged-in person and end inactive sessions (NFA-05).
+
+    input arguments:
+    - none
+    dependencies:
+    - AccountService, AuditService, session_expired
+    output arguments:
+    none; sets g.user to the person or None
+    """
+    g.user = None
+    user_id = session.get(USER_KEY)
+    if user_id is None:
+        return
+    now = services().clock()
+    last_activity = _parse_time(session.get(ACTIVITY_KEY))
+    if last_activity is None or session_expired(last_activity, now):
+        services().audit.record(user_id, AccessAction.SESSION_EXPIRED)
+        session.clear()
+        flash(
+            "Die Sitzung wurde nach 15 Minuten ohne Aktivität beendet. "
+            "Bitte erneut anmelden.",
+            "info",
+        )
+        return
+    g.user = services().accounts.session_user(user_id)
+    if g.user is None:
+        session.clear()
+        return
+    view = current_app.view_functions.get(request.endpoint)
+    if not getattr(view, _PASSIVE_ATTRIBUTE, False):
+        session[ACTIVITY_KEY] = now.isoformat()
+
+
+def check_access():
+    """
+    Load the session and check the access to the requested view.
+
+    input arguments:
+    - none
+    dependencies:
+    - _load_user, declared_access, has_permission
+    output arguments:
+    None to continue, a redirect, or an HTTP error (403)
+    """
+    _load_user()
+    endpoint = request.endpoint
+    if endpoint is None:
+        return None
+    if endpoint == "static":
+        return None
+    access = declared_access(current_app.view_functions.get(endpoint))
+    if access == PUBLIC:
+        return None
+    if g.user is None:
+        return redirect(url_for("auth.login"))
+    if (
+        g.user.must_change_password
+        and endpoint not in _PASSWORD_CHANGE_ENDPOINTS
+    ):
+        flash("Bitte zuerst ein eigenes Passwort festlegen.", "info")
+        return redirect(url_for("auth.change_password"))
+    if access == LOGIN:
+        return None
+    if isinstance(access, Permission) and has_permission(g.user.role, access):
+        return None
+    abort(403)
+
+
+def register_access(app: Flask) -> None:
+    """
+    Register the session and access check for every request.
+
+    input arguments:
+    - app: Flask application
+    dependencies:
+    - check_access
+    output arguments:
+    none
+    """
+    app.before_request(check_access)

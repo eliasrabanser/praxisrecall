@@ -102,6 +102,8 @@ class SystemService:
             else:
                 info.start_count += 1
                 info.last_start_at = now
+                # New tables are created on start; record the update.
+                info.schema_version = max(info.schema_version, SCHEMA_VERSION)
 
     def status(self) -> SystemStatus:
         """

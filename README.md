@@ -2,7 +2,7 @@
 
 Webbasierte Praxisverwaltung mit regelbasiertem Recall-System für kleine Hausarztpraxen. Prototyp im Rahmen des Portfolios DLMCSPSE01_D „Projekt: Software Engineering“ (IU Internationale Hochschule). Die Anwendung arbeitet ausschließlich mit synthetischen Testdaten und ist nicht für den klinischen Einsatz bestimmt.
 
-**Stand:** Phase 2, Arbeitspaket 2.3 – Projektgerüst mit Server, Datenbank, Transaktionssteuerung und Windows-Auslieferung. Die fachlichen Funktionen folgen in den Iterationen 1 und 2.
+**Stand:** Phase 2, Iteration 1 – Anmeldung mit Rollen, Sitzungsablauf, Kontosperre, Rechteprüfung nach der Rechtematrix, CSRF-Schutz und Zugriffsprotokoll. Weitere fachliche Funktionen folgen in den Iterationen 1 und 2.
 
 ## Programmpaket starten
 
@@ -11,6 +11,18 @@ Webbasierte Praxisverwaltung mit regelbasiertem Recall-System für kleine Hausar
 3. Zum Beenden das Konsolenfenster schließen.
 
 Die Daten liegen unter `%LOCALAPPDATA%\PraxisRecall`, außerhalb des Programmordners. Ein neues Programmpaket kann den alten Programmordner daher ersetzen, ohne dass Daten verloren gehen. Weil die Programmdatei nicht signiert ist, kann Windows SmartScreen beim ersten Start warnen; „Weitere Informationen“ und „Trotzdem ausführen“ starten das Programm.
+
+## Testzugänge
+
+Beim ersten Start legt PraxisRecall je Rolle einen Testzugang an (US-21). Alle verwenden das Passwort `PraxisRecall-Test`.
+
+| Benutzername | Person | Rolle |
+|---|---|---|
+| `keller` | Dr. Sabine Keller | Ärzt:in |
+| `weber` | Laura Weber | MFA |
+| `brandt` | Thomas Brandt | Administration |
+
+Testzugänge müssen ihr Passwort nicht ändern (US-17). Nach fünf Fehlversuchen ist ein Konto für 15 Minuten gesperrt, nach 15 Minuten ohne Aktivität endet die Sitzung (US-01, NFA-05).
 
 ## Entwicklung
 

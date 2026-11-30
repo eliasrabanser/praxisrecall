@@ -1,36 +1,59 @@
 """
-Views of the start area.
+Start page, system status and health check (D02).
 
-In the skeleton the start page shows the technical status of the
-installation. It is replaced by the role-based start page (D02) in
-iteration 1; the status information then moves to the administration.
+The start page depends on the role: doctors and medical assistants see
+the day, the administration sees the administration functions (D02).
 """
 
-from flask import Blueprint, Response, jsonify, render_template
+from flask import Blueprint, Response, g, jsonify, render_template
 
 from praxisrecall import APP_NAME, __version__
+from praxisrecall.domain.permissions import Permission
+from praxisrecall.domain.roles import Role
+from praxisrecall.web.access import login_required, public, requires
 from praxisrecall.web.context import services
 
 bp = Blueprint("main", __name__)
 
 
 @bp.get("/")
+@login_required
 def index() -> str:
     """
-    Show the status page of the installation.
+    Show the role-dependent start page (D02).
 
     input arguments:
     - none
     dependencies:
-    - SystemService.status, template index.html
+    - template start.html
     output arguments:
     The rendered start page (HTML)
     """
-    status = services().system.status()
-    return render_template("index.html", status=status)
+    return render_template(
+        "start.html",
+        administration=g.user.role is Role.ADMINISTRATION,
+        today=services().clock(),
+    )
+
+
+@bp.get("/system")
+@requires(Permission.SYSTEM_STATUS)
+def system_status() -> str:
+    """
+    Show the technical status of the installation.
+
+    input arguments:
+    - none
+    dependencies:
+    - SystemService.status, template system.html
+    output arguments:
+    The rendered status page (HTML)
+    """
+    return render_template("system.html", status=services().system.status())
 
 
 @bp.get("/health")
+@public
 def health() -> Response:
     """
     Report that PraxisRecall is running (used by the launcher, AE-07).

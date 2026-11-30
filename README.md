@@ -22,7 +22,7 @@ Beim ersten Start legt PraxisRecall je Rolle einen Testzugang an (US-21). Alle v
 | `weber` | Laura Weber | MFA |
 | `brandt` | Thomas Brandt | Administration |
 
-Testzugänge müssen ihr Passwort nicht ändern (US-17). Nach fünf Fehlversuchen ist ein Konto für 15 Minuten gesperrt, nach 15 Minuten ohne Aktivität endet die Sitzung (US-01, NFA-05).
+Testzugänge müssen ihr Passwort nicht ändern (US-17). Nach fünf Fehlversuchen ist die Anmeldung für 15 Minuten gesperrt; die Administration kann die Sperre in der Benutzerverwaltung vorzeitig aufheben. Nach 15 Minuten ohne Aktivität endet die Sitzung (US-01, NFA-05). Neue Passwörter brauchen mindestens 12 Zeichen und dürfen nicht dem Benutzernamen entsprechen; Passphrasen mit Leerzeichen sind erlaubt.
 
 ## Entwicklung
 

@@ -608,6 +608,26 @@ a {
   color: var(--color-navy);
 }
 
+.inline-form {
+  display: inline;
+  margin-right: 0.75rem;
+}
+
+.cell-action .link-button {
+  color: var(--color-navy);
+}
+
+.lock-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 28rem;
+  margin-bottom: 1.25rem;
+  border-color: var(--color-error);
+}
+
 /* Tiles of the administration start page */
 
 .tile {

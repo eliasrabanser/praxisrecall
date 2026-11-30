@@ -17,6 +17,12 @@ NEUTRAL = "Anmeldung nicht möglich. Bitte Eingaben prüfen."
 LAST_ADMIN = "Mindestens ein aktives Konto mit der Rolle Administration"
 
 
+def lock(web, username):
+    """Lock an account with five failed logins."""
+    for _ in range(5):
+        web.login(username, "falsches-Passwort")
+
+
 def account(services, username):
     """Load a stored account by user name."""
     with services.database.unit_of_work() as uow:
@@ -229,3 +235,42 @@ def test_change_history_is_immutable(web, services):
         with pytest.raises(Exception, match="unveränderlich"):
             with services.database.unit_of_work(write=True) as uow:
                 uow.session.execute(text(statement))
+
+
+def test_administration_lifts_a_lock(web, services):
+    """A locked account can log in at once after unlocking (Ä-03)."""
+    lock(web, "weber")
+    web.login("brandt")
+    weber = account(services, "weber")
+    page = web.client.get("/verwaltung/benutzer").get_data(as_text=True)
+    assert "Sperre aufheben" in page
+    edit_page = web.client.get(f"/verwaltung/benutzer/{weber.id}")
+    assert "Konto gesperrt" in edit_page.get_data(as_text=True)
+    response = web.post(
+        f"/verwaltung/benutzer/{weber.id}/entsperren", {"ziel": "liste"}
+    )
+    assert response.headers["Location"].endswith("/verwaltung/benutzer")
+    record = changes(services, weber.id)[-1]
+    assert json.loads(record.old_content)["locked_until"] is not None
+    assert json.loads(record.new_content)["locked_until"] is None
+    web.post("/abmelden")
+    assert web.login("weber").status_code == 302
+
+
+def test_unlocking_an_open_account_changes_nothing(web, services):
+    """Unlocking an account without lock records no change."""
+    web.login("brandt")
+    keller = account(services, "keller")
+    before = len(changes(services, keller.id))
+    response = web.post(f"/verwaltung/benutzer/{keller.id}/entsperren")
+    assert response.status_code == 302
+    assert len(changes(services, keller.id)) == before
+
+
+def test_medical_roles_cannot_unlock(web, services):
+    """Only the administration lifts locks (table 7)."""
+    lock(web, "weber")
+    web.login("keller")
+    weber = account(services, "weber")
+    response = web.post(f"/verwaltung/benutzer/{weber.id}/entsperren")
+    assert response.status_code == 403

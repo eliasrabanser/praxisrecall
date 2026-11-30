@@ -43,14 +43,20 @@ def test_session_ends_after_15_minutes_of_inactivity():
 
 def test_password_needs_12_characters():
     """Short passwords are rejected with the message of table 6."""
-    assert password_problems("kurz", "weber") == [
+    assert password_problems("Kurz-1", "weber") == [
         "Das Passwort muss mindestens 12 Zeichen lang sein."
     ]
 
 
+def test_passphrases_with_spaces_and_umlauts_are_valid():
+    """Long passphrases need no special character classes (AE-17)."""
+    assert password_problems("kaffee am morgen in der praxis", "weber") == []
+    assert password_problems("Grüße aus der Praxis", "weber") == []
+
+
 def test_password_must_differ_from_user_name():
     """A password equal to the user name is rejected."""
-    problems = password_problems("Lange-Benutzerin", "lange-benutzerin")
+    problems = password_problems("Lange-Benutzerin-1", "lange-benutzerin-1")
     assert problems == [
         "Das Passwort darf nicht dem Benutzernamen entsprechen."
     ]

@@ -56,6 +56,7 @@ class AccountView:
     - role: role of the account
     - active: False for deactivated accounts
     - locked: True while a lock after failed logins lasts
+    - locked_until: end of the current lock (UTC), or None
     - is_test_account: True for the test accounts of US-21
     - must_change_password: True until the initial password is changed
     - version: version for the optimistic lock (GR-08)
@@ -67,6 +68,7 @@ class AccountView:
     role: Role
     active: bool
     locked: bool
+    locked_until: datetime | None
     is_test_account: bool
     must_change_password: bool
     version: int
@@ -144,13 +146,15 @@ class UserAdministrationService:
         output arguments:
         View of the account (AccountView)
         """
+        locked = is_locked(account.locked_until, self._clock())
         return AccountView(
             id=account.id,
             username=account.username,
             display_name=account.display_name,
             role=account.role,
             active=account.active,
-            locked=is_locked(account.locked_until, self._clock()),
+            locked=locked,
+            locked_until=account.locked_until if locked else None,
             is_test_account=account.is_test_account,
             must_change_password=account.must_change_password,
             version=account.version,
@@ -354,3 +358,40 @@ class UserAdministrationService:
                 {**_snapshot(account), "password_reset": True},
                 self._clock(),
             )
+
+    def unlock_account(self, admin_id: int, user_id: int) -> bool:
+        """
+        Lift a lock after failed logins before it expires (change Ä-01).
+
+        input arguments:
+        - admin_id: administrator lifting the lock
+        - user_id: primary key of the account
+        dependencies:
+        - is_locked, record_change
+        output arguments:
+        True if a lock was lifted, False if the account was not locked;
+        raises NotFoundError
+        """
+        now = self._clock()
+        with self._database.unit_of_work(write=True) as uow:
+            account = uow.session.get(UserAccount, user_id)
+            if account is None:
+                raise NotFoundError()
+            if not is_locked(account.locked_until, now):
+                return False
+            before = {
+                **_snapshot(account),
+                "locked_until": account.locked_until.isoformat(),
+            }
+            account.failed_attempts = 0
+            account.locked_until = None
+            record_change(
+                uow.session,
+                admin_id,
+                ENTITY_TYPE,
+                account.id,
+                before,
+                {**_snapshot(account), "locked_until": None},
+                now,
+            )
+            return True

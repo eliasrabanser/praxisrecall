@@ -54,7 +54,7 @@ _MSG_UNCHANGED = "Das neue Passwort muss sich vom bisherigen unterscheiden."
 
 
 class AuthenticationError(DomainError):
-    """A login failed; the message never says why (US-01)."""
+    """A login failed; the message never says why (US-01, AE-16)."""
 
     default_message = LOGIN_FAILED_MESSAGE
 
@@ -139,7 +139,8 @@ class AccountService:
         Log a person in (US-01, NFA-05).
 
         Unknown, deactivated and locked accounts are treated like a
-        wrong password. After five failed attempts the account is
+        wrong password, so every failed login shows the same neutral
+        message (AE-16). After five failed attempts the account is
         locked for 15 minutes.
 
         input arguments:

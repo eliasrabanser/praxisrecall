@@ -14,6 +14,12 @@ NEUTRAL = "Anmeldung nicht möglich. Bitte Eingaben prüfen."
 INITIAL = "Initial-Passwort-1"
 
 
+def alert_of(response):
+    """Return the text of the error message on a page."""
+    page = response.get_data(as_text=True)
+    return page.split('role="alert">')[1].split("</p>")[0]
+
+
 def services_of(app):
     """Return the services of the application."""
     return app.extensions[EXTENSION_KEY]
@@ -104,6 +110,21 @@ def test_account_is_locked_for_15_minutes_after_5_failures(web, clock, app):
     clock.advance(minutes=1)
     assert web.login().status_code == 302
     assert AccessAction.ACCOUNT_LOCKED in recorded_actions(app)
+
+
+def test_lock_shows_the_neutral_message(web):
+    """A lock gives no hint about the account (US-01, AE-16)."""
+    for _ in range(5):
+        locked = web.login("keller", "falsches-Passwort")
+        unknown = web.login("unbekannt", "falsches-Passwort")
+    assert alert_of(locked) == NEUTRAL
+    assert alert_of(unknown) == NEUTRAL
+
+
+def test_login_page_explains_the_lock_rule(client):
+    """The login dialog names the lock rule for everybody (AE-16)."""
+    page = client.get("/anmelden").get_data(as_text=True)
+    assert "Nach fünf Fehlversuchen" in page
 
 
 def test_successful_login_resets_failed_attempts(web, app):

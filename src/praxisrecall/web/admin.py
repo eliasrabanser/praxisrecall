@@ -282,6 +282,34 @@ def user_password(user_id: int) -> str | Response:
     return redirect(url_for("admin.user_edit", user_id=user_id))
 
 
+@bp.post("/benutzer/<int:user_id>/entsperren")
+@requires(Permission.USER_ADMINISTRATION)
+def user_unlock(user_id: int) -> Response:
+    """
+    Lift the lock of an account after failed logins (change Ä-01).
+
+    input arguments:
+    - user_id: primary key of the account (form field ziel: "liste"
+      returns to the list, otherwise to the edit page)
+    dependencies:
+    - UserAdministrationService.unlock_account
+    output arguments:
+    Redirect to the list or the edit page
+    """
+    _load_account(user_id)
+    if services().users.unlock_account(g.user.id, user_id):
+        flash(
+            "Die Sperre wurde aufgehoben. Die Anmeldung ist sofort wieder "
+            "möglich.",
+            "info",
+        )
+    else:
+        flash("Das Konto ist nicht gesperrt.", "info")
+    if request.form.get("ziel") == "liste":
+        return redirect(url_for("admin.users"))
+    return redirect(url_for("admin.user_edit", user_id=user_id))
+
+
 def _parse_day(value: str, field: str, errors: dict) -> date | None:
     """
     Read a date of the filter form.

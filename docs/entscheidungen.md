@@ -19,6 +19,8 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 | AE-13 | Testzugänge je Rolle mit dokumentiertem Passwort | 30.11.2026 | angenommen | US-17, US-21 |
 | AE-14 | Zugriffsprotokoll auch für An- und Abmeldungen | 30.11.2026 | angenommen | NFA-03, US-19 |
 | AE-15 | Generische Änderungshistorie in einer Tabelle | 30.11.2026 | angenommen | GR-07, NFA-04, US-17, US-18 |
+| AE-16 | Neutrale Meldung auch während einer Sperre | 30.11.2026 | angenommen | US-01, NFA-05, Ä-01 |
+| AE-17 | Passwortregel nach D11, angelehnt an NIST | 30.11.2026 | angenommen | NFA-01, D11 |
 
 ## AE-01 Schichtenarchitektur mit vier Paketen
 
@@ -153,3 +155,19 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 **Verworfen.** Eine Versionstabelle je Eintragsart: viel gleichartiger Code, und eine Historie über alle Arten wäre schwer abzufragen.
 
 **Folgen.** Die Anzeige der Historie (US-18) braucht deutsche Feldbezeichnungen je Eintragsart.
+
+## AE-16 Neutrale Meldung auch während einer Sperre
+
+**Kontext.** US-01 AK (2) verlangt, dass eine fehlgeschlagene Anmeldung nicht verrät, welche Angabe falsch war. Nach fünf Fehlversuchen ist ein Konto für 15 Minuten gesperrt (NFA-05).
+
+**Entscheidung.** Auch während einer Sperre erscheint die neutrale Meldung „Anmeldung nicht möglich. Bitte Eingaben prüfen.“ Ein fester Hinweis unter dem Anmeldeformular nennt die Sperrregel für alle. Die Administration kann Sperren vorzeitig aufheben (Ä-01).
+
+**Begründung.** Ein Hinweis, der nur bei existierenden Konten auf die Sperre aufmerksam macht, würde gültige Benutzernamen verraten. Das OWASP Authentication Cheat Sheet empfiehlt eine allgemeine Fehlermeldung auch für gesperrte oder deaktivierte Konten.
+
+## AE-17 Passwortregel nach D11, angelehnt an NIST
+
+**Kontext.** Die Regel für neue Passwörter legt Dialog D11 fest; gespeichert werden sie nach NFA-01 nur als gesalzene Hashes (AE-11).
+
+**Entscheidung.** Neue Passwörter haben mindestens 12 und höchstens 200 Zeichen und entsprechen nicht dem Benutzernamen. Alle Zeichen sind erlaubt, sodass auch Passphrasen mit Leerzeichen und Umlauten möglich sind. Zusammensetzungsregeln gibt es keine; NIST SP 800-63B-4 (Abschnitt 3.1.1.2) untersagt sie, weil sie zu vorhersehbaren Mustern führen.
+
+**Abweichungen von NIST SP 800-63B-4.** Die Mindestlänge beträgt 12 statt 15 Zeichen, wie in der Spezifikation festgelegt; die Sperre nach fünf Fehlversuchen begrenzt das Raten von Passwörtern stark. Eine Sperrliste häufiger Passwörter gibt es noch nicht; sie lässt sich nachrüsten. Passwörter werden über HTTP übertragen, aber nur über 127.0.0.1 und damit nicht über ein Netzwerk (NFA-07); für den Betrieb im Praxisnetz ist HTTPS vorgesehen (NFA-20).

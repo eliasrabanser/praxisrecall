@@ -1,0 +1,545 @@
+{
+  "project": {
+    "title": "PraxisRecall",
+    "description": "Kanban-Board für PraxisRecall (Portfolio DLMCSPSE01_D): User Stories des Must-Umfangs und Arbeitspakete der Phase 2.",
+    "readme": "## Arbeitsweise\n\nDas Board setzt die Kanban-Methode aus der Projektdokumentation (Abschnitt 3.1) um und ist die einzige Quelle der Arbeit in Phase 2.\n\n**Karten:** die User Stories des Must-Umfangs als Issues (#1 bis #21 entsprechen US-01 bis US-21) und die Arbeitspakete der Phase 2 als Entwürfe.\n\n**Spalten:** Backlog → In Arbeit → Prüfung → Fertig. Die Reihenfolge im Backlog ist die geplante Umsetzungsreihenfolge; die Labels „Iteration 1“ und „Iteration 2“ ordnen die Stories den Iterationen zu.\n\n**WIP-Limit:** In der Spalte „In Arbeit“ liegen höchstens zwei Karten.\n\n**Begonnen** ist eine Karte, sobald sie nach „In Arbeit“ wandert. **Fertig** ist eine User Story, wenn\n- alle Akzeptanzkriterien im Issue abgehakt sind,\n- Tests vorhanden sind und `pytest` sowie `ruff check` ohne Befund durchlaufen,\n- die CI auf GitHub grün ist und\n- betroffene Dokumente und Diagramme aktualisiert sind.\n\n**Commits** nennen die Kennung und verweisen auf das Issue, z. B. `US-12: Konfliktprüfung bei der Terminvergabe (refs #12)`.\n",
+    "public": true
+  },
+  "labels": [
+    {
+      "name": "User Story",
+      "color": "1b2640",
+      "description": "Funktionale Anforderung aus dem Anforderungsdokument"
+    },
+    {
+      "name": "Must",
+      "color": "a3262a",
+      "description": "Priorität Must nach MoSCoW"
+    },
+    {
+      "name": "Iteration 1",
+      "color": "d4ae68",
+      "description": "Benutzer, Stammdaten, Krankenakte (AP 2.4)"
+    },
+    {
+      "name": "Iteration 2",
+      "color": "34446b",
+      "description": "Kalender, Recall-Engine, Testdaten (AP 2.5)"
+    }
+  ],
+  "work_packages": [
+    {
+      "key": "AP 2.3",
+      "title": "AP 2.3: Repository, Projektgerüst und Auslieferungstest",
+      "body": "Repository mit Grundgerüst, CI unter Windows, technischer Prototyp für Transaktionen und optimistisches Sperren, Auslieferungstest A1 bis A7 (docs/auslieferungstest.md). Erledigt am 30.11.2026."
+    },
+    {
+      "key": "AP 2.2",
+      "title": "AP 2.2: Architekturdokument",
+      "body": "Technologieübersicht, Architekturübersicht, Struktur (UML-Klassendiagramm), Verhalten (UML-Sequenzdiagramm), Aktivitätsdiagramm, querschnittliche Konzepte, Architekturentscheidungen (docs/entscheidungen.md) und Rückverfolgbarkeit. Teil A vor, Teil B nach dem Kundenfeedback."
+    },
+    {
+      "key": "AP 2.1",
+      "title": "AP 2.1: Kundenfeedback Phase 1 einarbeiten",
+      "body": "Feedback des Tutors sichten, Maßnahmen ableiten und in die P2-Fassungen der Dokumente einarbeiten; signifikante Änderungen mit Begründung im Änderungsverzeichnis festhalten."
+    },
+    {
+      "key": "AP 2.6",
+      "title": "AP 2.6: Dokumente aktualisieren und Übergabe Phase 2",
+      "body": "Diagramme auf Ist-Stand, Änderungsverzeichnis, Projektstatus zu M2 (Soll-Ist, Risikostatus), Kurzzusammenfassung (höchstens eine halbe Seite), PDF und Git-Tag für M2."
+    }
+  ],
+  "stories": [
+    {
+      "id": "US-01",
+      "title": "Anmelden mit Benutzername und Passwort",
+      "iteration": 1,
+      "story": "Als Praxismitarbeiter:in möchte ich mich mit Benutzername und Passwort anmelden, damit nur berechtigte Personen auf Patientendaten zugreifen.",
+      "criteria": [
+        "Nach erfolgreicher Anmeldung erscheint die rollenabhängige Startseite.",
+        "Bei falschen Zugangsdaten erscheint eine neutrale Meldung, die nicht verrät, welche Angabe falsch war.",
+        "Nach fünf Fehlversuchen wird das Konto für 15 Minuten gesperrt.",
+        "Nach 15 Minuten Inaktivität wird die Sitzung beendet."
+      ],
+      "use_cases": [
+        "UC-01"
+      ],
+      "rules": [],
+      "nfr": [
+        "NFA-05"
+      ],
+      "notes": []
+    },
+    {
+      "id": "US-02",
+      "title": "Patient:innen mit Stammdaten anlegen",
+      "iteration": 1,
+      "story": "Als MFA oder Ärzt:in möchte ich neue Patient:innen mit ihren Stammdaten anlegen, damit ihre Behandlung dokumentiert werden kann.",
+      "criteria": [
+        "Pflichtfelder sind Vorname, Nachname, Geburtsdatum, Geschlecht, Versicherungsart und Versichertennummer.",
+        "Das Alter wird aus dem Geburtsdatum berechnet und nicht eingegeben.",
+        "Bei gleichem Namen und Geburtsdatum erscheint ein Dublettenhinweis.",
+        "Ungültige Eingaben werden feldbezogen gemeldet."
+      ],
+      "use_cases": [
+        "UC-02"
+      ],
+      "rules": [
+        "GR-01",
+        "GR-02",
+        "GR-03",
+        "GR-04",
+        "GR-05"
+      ],
+      "nfr": [],
+      "notes": []
+    },
+    {
+      "id": "US-03",
+      "title": "Stammdaten und Einwilligungen ändern",
+      "iteration": 1,
+      "story": "Als MFA oder Ärzt:in möchte ich Stammdaten und Einwilligungen ändern, damit Kontaktdaten und Kontaktwünsche aktuell bleiben.",
+      "criteria": [
+        "Jede Änderung erzeugt einen Eintrag in der Änderungshistorie.",
+        "Einwilligungen zur Kontaktaufnahme per E-Mail oder SMS werden einzeln mit Datum erfasst."
+      ],
+      "use_cases": [
+        "UC-02"
+      ],
+      "rules": [
+        "GR-07",
+        "GR-08"
+      ],
+      "nfr": [],
+      "notes": []
+    },
+    {
+      "id": "US-04",
+      "title": "Patient:innen suchen",
+      "iteration": 1,
+      "story": "Als MFA oder Ärzt:in möchte ich Patient:innen suchen, damit ich die richtige Akte schnell finde.",
+      "criteria": [
+        "Suche nach Name (auch Teilbegriff, ohne Unterscheidung von Groß- und Kleinschreibung, einschließlich der Umlaute), Geburtsdatum oder Versichertennummer.",
+        "Die Trefferliste zeigt Name, Geburtsdatum und Alter.",
+        "Ergebnisse erscheinen bei 1.000 Datensätzen innerhalb einer Sekunde."
+      ],
+      "use_cases": [
+        "UC-03"
+      ],
+      "rules": [],
+      "nfr": [],
+      "notes": [
+        "AK (3) wird mit 1.000 Datensätzen aus dem Testdatengenerator (US-21) geprüft."
+      ]
+    },
+    {
+      "id": "US-05",
+      "title": "Krankenakte als Übersicht anzeigen",
+      "iteration": 1,
+      "story": "Als Ärzt:in möchte ich die Krankenakte in einer Übersicht sehen, damit ich mir vor der Behandlung schnell ein Bild machen kann.",
+      "criteria": [
+        "Die Übersicht zeigt Allergien hervorgehoben im Kopfbereich, aktuelle Diagnosen, aktuelle Medikation, letzte Vitalwerte und fällige Maßnahmen.",
+        "Jeder Aufruf wird im Zugriffsprotokoll erfasst.",
+        "MFA sehen dieselbe Übersicht; Diagnosen, Allergien, Medikation und Vorsorgeuntersuchungen sind für sie schreibgeschützt (Tabelle 7 des Anforderungsdokuments)."
+      ],
+      "use_cases": [
+        "UC-04",
+        "UC-11"
+      ],
+      "rules": [
+        "GR-13"
+      ],
+      "nfr": [
+        "NFA-03"
+      ],
+      "notes": [
+        "Die Anzeige fälliger Maßnahmen in AK (1) setzt die Recall-Engine aus Iteration 2 voraus und wird nach Iteration 2 abschließend geprüft."
+      ]
+    },
+    {
+      "id": "US-06",
+      "title": "Diagnosen mit ICD-10-Code dokumentieren",
+      "iteration": 1,
+      "story": "Als Ärzt:in möchte ich Diagnosen mit ICD-10-Code dokumentieren, damit Vorerkrankungen eindeutig erfasst sind.",
+      "criteria": [
+        "Der ICD-10-Code wird auf ein gültiges Format geprüft.",
+        "Diagnosen sind als akut oder chronisch markierbar.",
+        "Diagnosen werden nicht gelöscht, sondern als abgeschlossen gekennzeichnet."
+      ],
+      "use_cases": [
+        "UC-05"
+      ],
+      "rules": [
+        "GR-07",
+        "GR-08",
+        "GR-09"
+      ],
+      "nfr": [],
+      "notes": []
+    },
+    {
+      "id": "US-07",
+      "title": "Allergien und Unverträglichkeiten erfassen",
+      "iteration": 1,
+      "story": "Als Ärzt:in möchte ich Allergien und Unverträglichkeiten erfassen, damit sie bei jeder Behandlung sichtbar sind.",
+      "criteria": [
+        "Allergien erscheinen in jeder Aktenansicht im Kopfbereich mit Symbol und Text.",
+        "Ohne Eintrag zeigt die Akte „nicht erfasst“; „keine bekannt“ ist ausdrücklich auswählbar. Wird später eine Allergie erfasst, hebt die Anwendung den Eintrag „keine bekannt“ auf.",
+        "Unzutreffende Einträge werden nicht gelöscht, sondern mit Datum aufgehoben; aufgehobene Allergien erscheinen nicht mehr im Kopfbereich."
+      ],
+      "use_cases": [
+        "UC-05"
+      ],
+      "rules": [
+        "GR-07",
+        "GR-08",
+        "GR-13",
+        "GR-34"
+      ],
+      "nfr": [],
+      "notes": []
+    },
+    {
+      "id": "US-08",
+      "title": "Medikation verwalten",
+      "iteration": 1,
+      "story": "Als Ärzt:in möchte ich die Medikation verwalten, damit aktuelle und frühere Verordnungen nachvollziehbar sind.",
+      "criteria": [
+        "Erfasst werden Wirkstoff, Dosierung, Einnahmeschema, Start- und optional Enddatum sowie die verordnende Person der Praxis oder, bei einer Verordnung außerhalb der Praxis, die externe Stelle.",
+        "Absetzen setzt ein Enddatum, statt den Eintrag zu löschen.",
+        "Abgesetzte Medikamente bleiben in der Historie sichtbar.",
+        "Das Startdatum liegt nicht in der Zukunft, das Enddatum nicht vor dem Startdatum."
+      ],
+      "use_cases": [
+        "UC-05"
+      ],
+      "rules": [
+        "GR-07",
+        "GR-08",
+        "GR-10",
+        "GR-32"
+      ],
+      "nfr": [],
+      "notes": []
+    },
+    {
+      "id": "US-09",
+      "title": "Vitalwerte erfassen",
+      "iteration": 1,
+      "story": "Als MFA oder Ärzt:in möchte ich Vitalwerte erfassen, damit Veränderungen erkennbar sind.",
+      "criteria": [
+        "Erfasst werden Größe, Gewicht und Blutdruck. Jede Erfassung enthält mindestens einen dieser Werte.",
+        "Der BMI wird automatisch berechnet.",
+        "Plausibilitätsgrenzen verhindern offensichtliche Tippfehler.",
+        "Werte außerhalb der hinterlegten Referenzbereiche werden mit Symbol und Kurztext gekennzeichnet."
+      ],
+      "use_cases": [
+        "UC-06"
+      ],
+      "rules": [
+        "GR-07",
+        "GR-08",
+        "GR-11",
+        "GR-29"
+      ],
+      "nfr": [],
+      "notes": []
+    },
+    {
+      "id": "US-10",
+      "title": "Impfungen dokumentieren",
+      "iteration": 1,
+      "story": "Als MFA oder Ärzt:in möchte ich Impfungen dokumentieren, damit der Impfstatus aktuell ist.",
+      "criteria": [
+        "Erfasst werden Impfstoff, Chargennummer, Datum und impfende Person.",
+        "Das Impfdatum liegt nicht in der Zukunft.",
+        "Nach dem Speichern wird die nächste Fälligkeit neu berechnet.",
+        "Impfungen außerhalb der Praxis, etwa laut Impfpass, werden mit der externen Stelle statt einer impfenden Person der Praxis nachgetragen; die Chargennummer ist dann optional."
+      ],
+      "use_cases": [
+        "UC-06"
+      ],
+      "rules": [
+        "GR-07",
+        "GR-08",
+        "GR-12",
+        "GR-32"
+      ],
+      "nfr": [],
+      "notes": [
+        "AK (3) setzt die Recall-Engine aus Iteration 2 voraus und wird nach Iteration 2 abschließend geprüft."
+      ]
+    },
+    {
+      "id": "US-11",
+      "title": "Vorsorgeuntersuchungen dokumentieren",
+      "iteration": 1,
+      "story": "Als Ärzt:in möchte ich durchgeführte Vorsorgeuntersuchungen dokumentieren, damit das nächste Intervall korrekt berechnet wird.",
+      "criteria": [
+        "Erfasst werden Art, Datum und Ergebnis.",
+        "Nach dem Speichern wird die nächste Fälligkeit neu berechnet."
+      ],
+      "use_cases": [
+        "UC-05"
+      ],
+      "rules": [
+        "GR-07",
+        "GR-08",
+        "GR-12"
+      ],
+      "nfr": [],
+      "notes": [
+        "AK (2) setzt die Recall-Engine aus Iteration 2 voraus und wird nach Iteration 2 abschließend geprüft."
+      ]
+    },
+    {
+      "id": "US-12",
+      "title": "Termine vergeben",
+      "iteration": 2,
+      "story": "Als MFA oder Ärzt:in möchte ich Termine vergeben, damit Patient:innen zur passenden Zeit bei den richtigen Ärzt:innen sind.",
+      "criteria": [
+        "Erfasst werden Patient:in, Ärzt:in, Datum, Uhrzeit, Dauer und Terminart.",
+        "Überschneidungen von Terminen je Ärzt:in werden mit Hinweis abgelehnt.",
+        "Bei gleichzeitiger Buchung desselben Zeitraums an zwei Arbeitsplätzen wird genau eine Buchung gespeichert.",
+        "Termine liegen innerhalb der Sprechzeiten.",
+        "MFA und Ärzt:innen pflegen die Sprechzeiten. Änderungen wirken nur auf künftige Termine.",
+        "Solange für Ärzt:innen keine Sprechzeiten hinterlegt sind, lassen sich für sie keine Termine anlegen, und die Anwendung weist darauf hin.",
+        "Termine lassen sich im Kalender absagen oder als abgeschlossen kennzeichnen, aber nicht löschen; abgesagte Termine geben das Zeitfenster frei."
+      ],
+      "use_cases": [
+        "UC-07",
+        "UC-08",
+        "UC-09"
+      ],
+      "rules": [
+        "GR-14",
+        "GR-15",
+        "GR-16",
+        "GR-17",
+        "GR-18",
+        "GR-30",
+        "GR-31"
+      ],
+      "nfr": [
+        "NFA-16"
+      ],
+      "notes": [
+        "Für AK (3) ist die Transaktionssteuerung mit AE-04 vorbereitet und im technischen Prototyp getestet."
+      ]
+    },
+    {
+      "id": "US-13",
+      "title": "Kalender in Tages- und Wochenansicht",
+      "iteration": 2,
+      "story": "Als MFA oder Ärzt:in möchte ich den Kalender in Tages- und Wochenansicht sehen, damit ich die Auslastung überblicke.",
+      "criteria": [
+        "Der Kalender ist nach Ärzt:in filterbar.",
+        "Terminarten sind durch Farbe und Text unterscheidbar.",
+        "Änderungen anderer Arbeitsplätze erscheinen spätestens nach 30 Sekunden ohne manuelles Neuladen.",
+        "Die automatische Aktualisierung zählt nicht als Aktivität und verlängert die Sitzung nicht (NFA-05)."
+      ],
+      "use_cases": [
+        "UC-09"
+      ],
+      "rules": [],
+      "nfr": [
+        "NFA-05"
+      ],
+      "notes": []
+    },
+    {
+      "id": "US-14",
+      "title": "Übersicht fälliger Maßnahmen",
+      "iteration": 2,
+      "story": "Als Ärzt:in oder MFA möchte ich eine Übersicht aller fälligen Maßnahmen sehen, damit keine Vorsorge übersehen wird.",
+      "criteria": [
+        "Filter „überfällig“, „diese Woche“ und „diesen Monat“ sind verfügbar. „Diese Woche“ zeigt offene Hinweise, die bis einschließlich Sonntag der laufenden Woche fällig werden, „diesen Monat“ solche bis zum Monatsende; überfällige Hinweise erscheinen nur unter „überfällig“.",
+        "Jeder Hinweis nennt Patient:in, Maßnahme, Fälligkeitsdatum und Begründung (Regel und zugrunde liegendes Datum).",
+        "Fehlen erforderliche Daten, erscheint der Hinweis „Daten unvollständig“ statt einer Fälligkeit.",
+        "Bereits eingeplante Maßnahmen sind gekennzeichnet.",
+        "Zu fälligen und überfälligen Hinweisen wird der Abstand zum Stichtag angezeigt; die Navigation zeigt die Zahl überfälliger Hinweise."
+      ],
+      "use_cases": [
+        "UC-10",
+        "UC-11"
+      ],
+      "rules": [
+        "GR-19",
+        "GR-20",
+        "GR-21",
+        "GR-22",
+        "GR-27",
+        "GR-28",
+        "GR-33"
+      ],
+      "nfr": [],
+      "notes": []
+    },
+    {
+      "id": "US-15",
+      "title": "Termin aus Fälligkeitshinweis anlegen",
+      "iteration": 2,
+      "story": "Als MFA oder Ärzt:in möchte ich aus einem Fälligkeitshinweis direkt einen Termin anlegen, damit ich Daten nicht erneut eingeben muss.",
+      "criteria": [
+        "Patient:in und Terminart sind vorbelegt.",
+        "Nach der Buchung erhält der Hinweis den Status „eingeplant“.",
+        "Es gilt dieselbe Konfliktprüfung wie bei US-12."
+      ],
+      "use_cases": [
+        "UC-12"
+      ],
+      "rules": [
+        "GR-18",
+        "GR-23"
+      ],
+      "nfr": [],
+      "notes": []
+    },
+    {
+      "id": "US-16",
+      "title": "Recall-Regeln anlegen und ändern",
+      "iteration": 2,
+      "story": "Als Administrator:in möchte ich Recall-Regeln anlegen und ändern, damit geänderte Empfehlungen ohne Programmänderung umgesetzt werden.",
+      "criteria": [
+        "Eine Regel umfasst Bezeichnung, Maßnahmen-Code, Altersgrenzen, Geschlecht, optional eine Diagnose (ICD-10-Präfix), Intervall in Monaten und Terminart sowie die Angaben, ob die Maßnahme einmalig ist und ob sie ohne Vorereignis fällig wird.",
+        "Regeln sind aktivierbar und deaktivierbar.",
+        "Änderungen wirken bei der nächsten Prüfung.",
+        "Regeländerungen werden protokolliert."
+      ],
+      "use_cases": [
+        "UC-16"
+      ],
+      "rules": [
+        "GR-19",
+        "GR-24"
+      ],
+      "nfr": [],
+      "notes": []
+    },
+    {
+      "id": "US-17",
+      "title": "Benutzerkonten verwalten",
+      "iteration": 1,
+      "story": "Als Administrator:in möchte ich Benutzerkonten verwalten, damit nur aktuelle Mitarbeitende Zugriff haben.",
+      "criteria": [
+        "Konten können angelegt, einer Rolle zugewiesen und deaktiviert, aber nicht gelöscht werden.",
+        "Das Initialpasswort muss bei der ersten Anmeldung geändert werden. Ausgenommen sind die Testzugänge nach US-21.",
+        "Die Administration hat keinen Zugriff auf medizinische Inhalte."
+      ],
+      "use_cases": [
+        "UC-15"
+      ],
+      "rules": [
+        "GR-25"
+      ],
+      "nfr": [],
+      "notes": []
+    },
+    {
+      "id": "US-18",
+      "title": "Änderungshistorie einsehen",
+      "iteration": 1,
+      "story": "Als Ärzt:in möchte ich die Änderungshistorie eines Eintrags einsehen, damit Änderungen nach § 630f Abs. 1 S. 2 und 3 BGB nachvollziehbar sind.",
+      "criteria": [
+        "Alle Versionen werden mit Zeitpunkt und ändernder Person angezeigt.",
+        "Der ursprüngliche Inhalt bleibt erhalten.",
+        "Es gibt keine Funktion zum Löschen der Historie."
+      ],
+      "use_cases": [
+        "UC-13"
+      ],
+      "rules": [
+        "GR-07",
+        "GR-26"
+      ],
+      "nfr": [
+        "NFA-04"
+      ],
+      "notes": []
+    },
+    {
+      "id": "US-19",
+      "title": "Zugriffsprotokoll einsehen",
+      "iteration": 1,
+      "story": "Als Administrator:in möchte ich das Zugriffsprotokoll einsehen, damit unberechtigte Zugriffe erkennbar sind.",
+      "criteria": [
+        "Angezeigt werden Zeitpunkt, Benutzer:in, Aktion und betroffene Akte, jedoch keine medizinischen Inhalte.",
+        "Das Protokoll ist nach Zeitraum und Benutzer:in filterbar.",
+        "Einträge sind nicht änderbar."
+      ],
+      "use_cases": [
+        "UC-17"
+      ],
+      "rules": [
+        "GR-26"
+      ],
+      "nfr": [
+        "NFA-03"
+      ],
+      "notes": []
+    },
+    {
+      "id": "US-20",
+      "title": "Akte als JSON-Datei exportieren",
+      "iteration": 1,
+      "story": "Als Ärzt:in möchte ich die Akte einer Person als Datei exportieren, damit Auskunftsersuchen nach Art. 15 Abs. 1 und 3 DSGVO beantwortet werden können.",
+      "criteria": [
+        "Der Export enthält die Stammdaten, alle medizinischen Einträge und die Termine der Person.",
+        "Das Format ist JSON in UTF-8 gemäß Spezifikationsdokument.",
+        "Jeder Export wird protokolliert."
+      ],
+      "use_cases": [
+        "UC-14"
+      ],
+      "rules": [],
+      "nfr": [],
+      "notes": [
+        "Die Termine in AK (1) entstehen erst mit US-12 in Iteration 2; der Export wird danach abschließend geprüft."
+      ]
+    },
+    {
+      "id": "US-21",
+      "title": "Realistische Testdaten beim ersten Start",
+      "iteration": 2,
+      "story": "Als Praxisinhaber:in möchte ich die Anwendung bei der Abnahme mit realistischen Testdaten vorfinden, damit ich den Nutzen ohne Vorbereitung beurteilen kann.",
+      "criteria": [
+        "Mindestens 50 fiktive Patient:innen unterschiedlichen Alters mit Diagnosen, Impfungen und Vorsorgen sind vorhanden.",
+        "Für die aktuelle und die folgende Woche sind Termine angelegt.",
+        "Mehrere fällige und überfällige Maßnahmen sind vorhanden.",
+        "Für jede Rolle existiert ein Testzugang.",
+        "Die Testdaten werden beim ersten Start relativ zum aktuellen Datum erzeugt, sodass Termine und Fälligkeiten auch bei einem späteren Start zutreffen."
+      ],
+      "use_cases": [],
+      "rules": [],
+      "nfr": [],
+      "notes": []
+    }
+  ],
+  "order": [
+    "AP 2.3",
+    "AP 2.2",
+    "AP 2.1",
+    "US-01",
+    "US-17",
+    "US-02",
+    "US-04",
+    "US-03",
+    "US-05",
+    "US-07",
+    "US-06",
+    "US-08",
+    "US-09",
+    "US-10",
+    "US-11",
+    "US-18",
+    "US-19",
+    "US-20",
+    "US-16",
+    "US-12",
+    "US-13",
+    "US-14",
+    "US-15",
+    "US-21",
+    "AP 2.6"
+  ]
+}

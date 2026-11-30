@@ -3,14 +3,15 @@ Persistent classes of PraxisRecall.
 
 The business objects of the specification (data model, chapter 2) are
 added iteration by iteration. SystemInfo holds technical data of the
-installation, UserAccount and AccessLogEntry implement the classes
-Benutzer and Zugriffsprotokolleintrag of the data model.
+installation. UserAccount, AccessLogEntry and ChangeRecord implement the
+classes Benutzer, Zugriffsprotokolleintrag and Änderungseintrag of the
+data model.
 """
 
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import DDL, Enum, ForeignKey, String, event
+from sqlalchemy import DDL, Enum, ForeignKey, Index, String, Text, event
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from praxisrecall.domain.audit import AccessAction
@@ -18,7 +19,7 @@ from praxisrecall.domain.roles import Role
 from praxisrecall.persistence.versioning import VersionedMixin
 
 #: Version of the database schema; increased with every schema change.
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 def _enum_column(enum_class: type[StrEnum]) -> Enum:
@@ -131,14 +132,64 @@ class AccessLogEntry(Base):
     patient_id: Mapped[int | None]
 
 
-_IMMUTABLE_MESSAGE = "Protokolleinträge sind unveränderlich (GR-26)."
-for _operation in ("UPDATE", "DELETE"):
-    event.listen(
-        AccessLogEntry.__table__,
-        "after_create",
-        DDL(
-            f"CREATE TRIGGER access_log_no_{_operation.lower()} "
-            f"BEFORE {_operation} ON access_log "
-            f"BEGIN SELECT RAISE(ABORT, '{_IMMUTABLE_MESSAGE}'); END"
-        ),
+class ChangeRecord(Base):
+    """
+    Entry of the change history (Änderungseintrag, GR-07, NFA-04).
+
+    Every creation and change of a tracked entry stores the old and the
+    new content as JSON, the point in time and the changing person. The
+    history is generic, so all kinds of entries share one table.
+    Entries are immutable (GR-26).
+
+    attributes:
+    - id: primary key
+    - changed_at: point in time of the change (UTC)
+    - user_id: user account that made the change
+    - entity_type: kind of the changed entry, e.g. "user_account"
+    - entity_id: primary key of the changed entry
+    - old_content: content before the change as JSON, None at creation
+    - new_content: content after the change as JSON
+    """
+
+    __tablename__ = "change_record"
+    __table_args__ = (
+        Index("ix_change_record_entity", "entity_type", "entity_id"),
     )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    changed_at: Mapped[datetime]
+    user_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
+    entity_type: Mapped[str] = mapped_column(String(40))
+    entity_id: Mapped[int]
+    old_content: Mapped[str | None] = mapped_column(Text)
+    new_content: Mapped[str] = mapped_column(Text)
+
+
+_IMMUTABLE_MESSAGE = "Protokolleinträge sind unveränderlich (GR-26)."
+
+
+def _make_immutable(table) -> None:
+    """
+    Add triggers that reject every UPDATE and DELETE on a table (GR-26).
+
+    input arguments:
+    - table: SQLAlchemy table of a protocol
+    dependencies:
+    - none
+    output arguments:
+    none
+    """
+    for operation in ("UPDATE", "DELETE"):
+        event.listen(
+            table,
+            "after_create",
+            DDL(
+                f"CREATE TRIGGER {table.name}_no_{operation.lower()} "
+                f"BEFORE {operation} ON {table.name} "
+                f"BEGIN SELECT RAISE(ABORT, '{_IMMUTABLE_MESSAGE}'); END"
+            ),
+        )
+
+
+_make_immutable(AccessLogEntry.__table__)
+_make_immutable(ChangeRecord.__table__)

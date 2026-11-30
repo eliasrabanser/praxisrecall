@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Zugriffsprotokoll{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <h1 class="page-title">Zugriffsprotokoll</h1>
+  <p class="lead">Wer wann welche Aktion ausgeführt hat. Medizinische Inhalte erscheinen hier nicht, und Einträge lassen sich nicht ändern.</p>
+</header>
+
+<form class="filter-bar panel" method="get" action="{{ url_for('admin.access_log') }}">
+  <div class="field{% if errors.get('von') %} has-error{% endif %}">
+    <label for="von">Von</label>
+    <input id="von" name="von" type="date" value="{{ filters.von }}"{% if errors.get('von') %} aria-invalid="true" aria-describedby="von-fehler"{% endif %}>
+    {% if errors.get('von') %}<p class="field-error" id="von-fehler">{{ errors.von }}</p>{% endif %}
+  </div>
+  <div class="field{% if errors.get('bis') %} has-error{% endif %}">
+    <label for="bis">Bis</label>
+    <input id="bis" name="bis" type="date" value="{{ filters.bis }}"{% if errors.get('bis') %} aria-invalid="true" aria-describedby="bis-fehler"{% endif %}>
+    {% if errors.get('bis') %}<p class="field-error" id="bis-fehler">{{ errors.bis }}</p>{% endif %}
+  </div>
+  <div class="field">
+    <label for="benutzer">Benutzer:in</label>
+    <select id="benutzer" name="benutzer">
+      <option value="">Alle</option>
+      {% for account in accounts %}
+      <option value="{{ account.id }}"{% if filters.benutzer == account.id | string %} selected{% endif %}>{{ account.display_name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-actions">
+    <button class="button" type="submit">Filtern</button>
+    <a class="button button-secondary" href="{{ url_for('admin.access_log') }}">Zurücksetzen</a>
+  </div>
+</form>
+
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th scope="col">Zeitpunkt</th>
+        <th scope="col">Benutzer:in</th>
+        <th scope="col">Aktion</th>
+        <th scope="col">Akte</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for entry in page.entries %}
+      <tr>
+        <td class="mono">{{ entry.occurred_at | local_timestamp }}</td>
+        <td>{{ entry.user_name }} <span class="cell-note mono">{{ entry.username }}</span></td>
+        <td>{{ entry.action.label }}</td>
+        <td>{{ "–" if entry.patient_id is none else entry.patient_id }}</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td class="empty-state" colspan="4">Keine Einträge für diese Auswahl.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page.page > 1 or page.has_next %}
+<nav class="pagination" aria-label="Seiten des Protokolls">
+  {% if page.page > 1 %}<a href="{{ url_for('admin.access_log', seite=page.page - 1, **query) }}">Neuere Einträge</a>{% else %}<span></span>{% endif %}
+  <span class="pagination-page">Seite {{ page.page }}</span>
+  {% if page.has_next %}<a href="{{ url_for('admin.access_log', seite=page.page + 1, **query) }}">Ältere Einträge</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

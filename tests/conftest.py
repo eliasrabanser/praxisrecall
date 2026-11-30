@@ -91,6 +91,12 @@ def app(settings, clock):
 
 
 @pytest.fixture
+def services(app):
+    """Provide the services of the application."""
+    return app.extensions[EXTENSION_KEY]
+
+
+@pytest.fixture
 def client(app):
     """Provide a test client of the application."""
     return app.test_client()

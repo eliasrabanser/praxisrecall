@@ -44,3 +44,18 @@ def test_navigation_shows_only_permitted_areas(web):
     web.post("/abmelden")
     web.login("brandt")
     assert "/system" in web.client.get("/").get_data(as_text=True)
+
+
+def test_administration_navigation_lists_its_areas(web):
+    """The administration reaches all its dialogs via the navigation."""
+    web.login("brandt")
+    page = web.client.get("/").get_data(as_text=True)
+    for link in ("/verwaltung/benutzer", "/verwaltung/zugriffsprotokoll"):
+        assert f'href="{link}"' in page
+
+
+def test_navigation_marks_the_current_area(web):
+    """Subpages of an area highlight the area in the navigation."""
+    web.login("brandt")
+    page = web.client.get("/verwaltung/benutzer/neu").get_data(as_text=True)
+    assert 'href="/verwaltung/benutzer" aria-current="page"' in page

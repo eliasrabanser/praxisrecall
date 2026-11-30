@@ -28,6 +28,20 @@ def format_local_datetime(timestamp: datetime | None) -> str:
     return to_local(timestamp).strftime("%d.%m.%Y, %H:%M Uhr")
 
 
+def format_local_timestamp(timestamp: datetime) -> str:
+    """
+    Format a stored UTC point in time with seconds (access protocol).
+
+    input arguments:
+    - timestamp: point in time in UTC without time zone
+    dependencies:
+    - to_local
+    output arguments:
+    Text such as "29.11.2026, 14:05:09 Uhr"
+    """
+    return to_local(timestamp).strftime("%d.%m.%Y, %H:%M:%S Uhr")
+
+
 _WEEKDAYS = (
     "Montag",
     "Dienstag",
@@ -76,9 +90,10 @@ def register_filters(app: Flask) -> None:
     input arguments:
     - app: Flask application
     dependencies:
-    - format_local_datetime, format_long_date
+    - format_local_datetime, format_long_date, format_local_timestamp
     output arguments:
     none
     """
     app.add_template_filter(format_local_datetime, "local_datetime")
     app.add_template_filter(format_long_date, "long_date")
+    app.add_template_filter(format_local_timestamp, "local_timestamp")

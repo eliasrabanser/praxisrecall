@@ -445,6 +445,169 @@ a {
   font-size: 0.875rem;
 }
 
+/* Tables (user administration, access protocol) */
+
+.page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.breadcrumb {
+  margin: 0 0 0.25rem;
+  font-size: 0.9375rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table th {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.data-table td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--color-line);
+  vertical-align: top;
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.cell-action {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cell-note {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.badge {
+  display: inline-block;
+  margin: 0 0.25rem 0.25rem 0;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  background: #e4e7ef;
+  color: var(--color-navy);
+  font-size: 0.8125rem;
+}
+
+.badge-muted {
+  background: var(--color-cream);
+  color: var(--color-muted);
+}
+
+.badge-error {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+.badge-info {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+.filter-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  align-items: end;
+  margin-bottom: 1.25rem;
+}
+
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1rem;
+}
+
+.pagination-page {
+  color: var(--color-muted);
+}
+
+.form-stack {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.field select {
+  width: 100%;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius);
+  background: #ffffff;
+  color: var(--color-ink);
+  font: inherit;
+}
+
+.field-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.field-check input {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.field-hint,
+.panel-text {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.field-static {
+  margin: 0;
+}
+
+.field-static-label {
+  display: block;
+  font-weight: 500;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.button.button-secondary {
+  background: transparent;
+  color: var(--color-navy);
+}
+
 /* Tiles of the administration start page */
 
 .tile {

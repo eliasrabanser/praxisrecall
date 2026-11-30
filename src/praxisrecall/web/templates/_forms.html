@@ -1,0 +1,29 @@
+{# Form fields with label, hint and error below the field (specification 6.3). #}
+{% macro input_field(name, label, value="", errors={}, type="text", required=true, autocomplete=none, maxlength=200, hint=none) %}
+{% set error = errors.get(name) %}
+<div class="field{% if error %} has-error{% endif %}">
+  <label for="{{ name }}">{{ label }}{% if required %} <span class="required" aria-hidden="true">*</span>{% endif %}</label>
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}"{% if type != "password" %} value="{{ value }}"{% endif %}{% if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %} maxlength="{{ maxlength }}"{% if required %} required{% endif %}{% if error %} aria-invalid="true" aria-describedby="{{ name }}-fehler"{% elif hint %} aria-describedby="{{ name }}-hinweis"{% endif %}>
+  {% if error %}
+  <p class="field-error" id="{{ name }}-fehler">{{ error }}</p>
+  {% elif hint %}
+  <p class="field-hint" id="{{ name }}-hinweis">{{ hint }}</p>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro select_field(name, label, options, selected="", errors={}) %}
+{% set error = errors.get(name) %}
+<div class="field{% if error %} has-error{% endif %}">
+  <label for="{{ name }}">{{ label }} <span class="required" aria-hidden="true">*</span></label>
+  <select id="{{ name }}" name="{{ name }}" required{% if error %} aria-invalid="true" aria-describedby="{{ name }}-fehler"{% endif %}>
+    <option value="">Bitte auswählen</option>
+    {% for value, text in options %}
+    <option value="{{ value }}"{% if value == selected %} selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+  {% if error %}
+  <p class="field-error" id="{{ name }}-fehler">{{ error }}</p>
+  {% endif %}
+</div>
+{% endmacro %}

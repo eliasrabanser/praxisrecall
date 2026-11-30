@@ -20,7 +20,7 @@
       <nav class="sidebar-nav" aria-label="Hauptnavigation">
         <ul class="nav-list">
           {% for item in navigation %}
-          {% set current = request.endpoint == item.endpoint %}
+          {% set current = item.matches(request.endpoint) %}
           <li>
             <a class="nav-link{% if current %} is-active{% endif %}" href="{{ url_for(item.endpoint) }}"{% if current %} aria-current="page"{% endif %}>{{ item.label }}</a>
           </li>

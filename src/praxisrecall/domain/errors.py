@@ -80,3 +80,9 @@ class ConcurrentModificationError(DomainError):
         "geändert. Bitte den aktuellen Stand prüfen und die Änderung "
         "erneut speichern."
     )
+
+
+class NotFoundError(DomainError):
+    """A requested entry does not exist."""
+
+    default_message = "Der Eintrag wurde nicht gefunden."

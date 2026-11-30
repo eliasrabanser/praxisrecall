@@ -15,7 +15,7 @@ PraxisRecall ist ein Prototyp für das Portfolio DLMCSPSE01_D (IU): webbasierte 
 - Jede fachliche Operation läuft in genau einer Unit of Work: `with database.unit_of_work(write=True) as uow:` für Änderungen, ohne `write` zum Lesen (AE-04).
 - Services liefern vollständig geladene Daten; Templates lösen keine Datenbankzugriffe aus.
 - Versionierte Klassen erben von `VersionedMixin`; Formulare übertragen die Version, Services prüfen sie mit `ensure_version` (AE-05, GR-08).
-- Akteneinträge, Termine und Benutzerkonten werden nie gelöscht (GR-06, GR-17, GR-25); Änderungen erzeugen Änderungseinträge (GR-07).
+- Akteneinträge, Termine und Benutzerkonten werden nie gelöscht (GR-06, GR-17, GR-25); jede Anlage und Änderung erzeugt mit `record_change` aus `services/history_service.py` einen Änderungseintrag in derselben Unit of Work (GR-07, AE-15).
 - Verstöße gegen Geschäftsregeln als Unterklassen von `DomainError` mit deutscher Meldung (NFA-12).
 - Jede View deklariert ihren Zugriff mit `@public`, `@login_required` oder `@requires(Permission.…)` aus `web/access.py`; ohne Deklaration ist sie gesperrt (AE-12). Die Rechte stehen in `domain/permissions.py` (Tabelle 7).
 - Jedes Formular enthält `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">` (AE-10).

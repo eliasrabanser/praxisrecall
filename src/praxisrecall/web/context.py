@@ -16,6 +16,9 @@ from praxisrecall.persistence.database import Database
 from praxisrecall.services.account_service import AccountService
 from praxisrecall.services.audit_service import AuditService
 from praxisrecall.services.system_service import SystemService
+from praxisrecall.services.user_admin_service import (
+    UserAdministrationService,
+)
 
 #: Key under which the services are stored in Flask's extensions.
 EXTENSION_KEY = "praxisrecall"
@@ -33,6 +36,7 @@ class AppServices:
     - system: service for technical information
     - accounts: service for user accounts and login
     - audit: service for the access protocol
+    - users: service for the user administration
     """
 
     settings: Settings
@@ -41,6 +45,7 @@ class AppServices:
     system: SystemService
     accounts: AccountService
     audit: AuditService
+    users: UserAdministrationService
 
 
 def services() -> AppServices:

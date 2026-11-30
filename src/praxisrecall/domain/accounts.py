@@ -5,6 +5,7 @@ The functions are free of side effects; the account service applies
 them to the stored user accounts.
 """
 
+import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -20,6 +21,15 @@ SESSION_TIMEOUT = timedelta(minutes=15)
 MIN_PASSWORD_LENGTH = 12
 #: Maximum length of text fields (specification, table 6).
 MAX_TEXT_LENGTH = 200
+
+#: Allowed user names after normalization (dialog D11).
+_USERNAME_PATTERN = re.compile(r"[a-z0-9._-]{3,60}")
+
+#: Message of rule GR-25.
+LAST_ADMINISTRATOR_MESSAGE = (
+    "Mindestens ein aktives Konto mit der Rolle Administration muss "
+    "bestehen bleiben."
+)
 
 #: Neutral message for every failed login (US-01, specification D01).
 LOGIN_FAILED_MESSAGE = "Anmeldung nicht möglich. Bitte Eingaben prüfen."
@@ -134,3 +144,68 @@ def password_problems(password: str, username: str) -> list[str]:
             "Das Passwort darf nicht dem Benutzernamen entsprechen."
         )
     return problems
+
+
+def username_problems(username: str) -> list[str]:
+    """
+    Check a normalized user name for a new account (dialog D11).
+
+    input arguments:
+    - username: user name after normalize_username
+    dependencies:
+    - none
+    output arguments:
+    German messages of the violated rules (empty if valid)
+    """
+    if not username:
+        return ["Bitte dieses Feld ausfüllen."]
+    if not _USERNAME_PATTERN.fullmatch(username):
+        return [
+            "Bitte 3 bis 60 Zeichen eingeben: Buchstaben ohne Umlaute, "
+            "Ziffern, Punkt, Binde- oder Unterstrich."
+        ]
+    return []
+
+
+def display_name_problems(display_name: str) -> list[str]:
+    """
+    Check the name shown for an account (specification, table 6).
+
+    input arguments:
+    - display_name: name as entered
+    dependencies:
+    - none
+    output arguments:
+    German messages of the violated rules (empty if valid)
+    """
+    stripped = display_name.strip()
+    if not stripped:
+        return ["Bitte dieses Feld ausfüllen."]
+    if len(stripped) > MAX_TEXT_LENGTH:
+        return ["Bitte höchstens 200 Zeichen eingeben."]
+    return []
+
+
+def removes_last_administrator(
+    is_active_administrator: bool,
+    stays_active_administrator: bool,
+    other_active_administrators: int,
+) -> bool:
+    """
+    Check whether a change would remove the last administrator (GR-25).
+
+    input arguments:
+    - is_active_administrator: account is now an active administrator
+    - stays_active_administrator: account stays one after the change
+    - other_active_administrators: number of other active
+      administrator accounts
+    dependencies:
+    - none
+    output arguments:
+    True if no active administrator account would remain
+    """
+    return (
+        is_active_administrator
+        and not stays_active_administrator
+        and other_active_administrators == 0
+    )

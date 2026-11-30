@@ -6,7 +6,7 @@ display they are converted to the local time of the server, which also
 yields the correct offset for winter and summer time.
 """
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time
 
 
 def utc_now() -> datetime:
@@ -35,3 +35,18 @@ def to_local(timestamp: datetime) -> datetime:
     Local time with time zone offset (datetime)
     """
     return timestamp.replace(tzinfo=UTC).astimezone()
+
+
+def local_day_start(day: date) -> datetime:
+    """
+    Return the start of a local calendar day in the storage format.
+
+    input arguments:
+    - day: calendar day in the local time of the server
+    dependencies:
+    - none
+    output arguments:
+    Local midnight of the day as UTC without time zone (datetime)
+    """
+    local_midnight = datetime.combine(day, time.min).astimezone()
+    return local_midnight.astimezone(UTC).replace(tzinfo=None)

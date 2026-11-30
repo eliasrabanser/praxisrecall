@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_forms.html" import input_field, select_field %}
+
+{% block title %}{{ "Konto anlegen" if creating else "Konto bearbeiten" }}{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <p class="breadcrumb"><a href="{{ url_for('admin.users') }}">Benutzerverwaltung</a></p>
+  <h1 class="page-title">{{ "Konto anlegen" if creating else account.display_name }}</h1>
+</header>
+
+{% if error %}
+<p class="message message-error" role="alert">{{ error }}</p>
+{% endif %}
+
+<div class="form-stack">
+  <form class="form form-narrow panel" method="post" action="{{ url_for('admin.user_new') if creating else url_for('admin.user_edit', user_id=account.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if creating %}
+    {{ input_field("username", "Benutzername", form.username, errors, autocomplete="off", maxlength=60, hint="3 bis 60 Zeichen: Buchstaben ohne Umlaute, Ziffern, Punkt, Binde- oder Unterstrich") }}
+    {% else %}
+    <input type="hidden" name="version" value="{{ form.version }}">
+    <p class="field-static"><span class="field-static-label">Benutzername</span> <span class="mono">{{ account.username }}</span></p>
+    {% endif %}
+    {{ input_field("display_name", "Name", form.display_name, errors) }}
+    {{ select_field("role", "Rolle", roles, form.role, errors) }}
+    {% if creating %}
+    {{ input_field("initial_password", "Initialpasswort", errors=errors, type="password", autocomplete="new-password", hint="Mindestens 12 Zeichen; muss bei der ersten Anmeldung geändert werden.") }}
+    {% else %}
+    <div class="field field-check">
+      <input id="active" name="active" type="checkbox" value="1"{% if form.active %} checked{% endif %}>
+      <label for="active">Konto aktiv</label>
+    </div>
+    {% endif %}
+    <div class="form-actions">
+      <button class="button" type="submit">{{ "Konto anlegen" if creating else "Änderungen speichern" }}</button>
+      <a class="button button-secondary" href="{{ url_for('admin.users') }}">Abbrechen</a>
+    </div>
+  </form>
+
+  {% if not creating %}
+  <form class="form form-narrow panel" method="post" action="{{ url_for('admin.user_password', user_id=account.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2 class="panel-title">Initialpasswort neu setzen</h2>
+    <p class="panel-text">Bei der nächsten Anmeldung muss das Passwort geändert werden. Eine Sperre nach Fehlversuchen wird dabei aufgehoben.</p>
+    {{ input_field("initial_password", "Neues Initialpasswort", errors=reset_errors, type="password", autocomplete="new-password") }}
+    <div class="form-actions">
+      <button class="button button-secondary" type="submit">Initialpasswort setzen</button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

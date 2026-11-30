@@ -4,11 +4,14 @@ from datetime import datetime, timedelta
 
 from praxisrecall.domain.accounts import (
     LOCK_DURATION,
+    display_name_problems,
     is_locked,
     normalize_username,
     password_problems,
     register_failed_attempt,
+    removes_last_administrator,
     session_expired,
+    username_problems,
 )
 
 NOW = datetime(2026, 12, 1, 8, 0)
@@ -61,3 +64,26 @@ def test_valid_password_has_no_problems():
 def test_user_names_are_compared_without_case_and_spaces():
     """User names are stored trimmed and in lower case."""
     assert normalize_username("  Keller ") == "keller"
+
+
+def test_user_names_follow_the_rules_of_d11():
+    """User names have 3 to 60 simple characters."""
+    assert username_problems("anna.meier") == []
+    assert username_problems("") == ["Bitte dieses Feld ausfüllen."]
+    assert username_problems("ab")
+    assert username_problems("jürgen")
+
+
+def test_display_name_is_required_and_limited():
+    """The name is mandatory and has at most 200 characters."""
+    assert display_name_problems("Anna Meier") == []
+    assert display_name_problems("   ") == ["Bitte dieses Feld ausfüllen."]
+    assert display_name_problems("x" * 201)
+
+
+def test_last_active_administrator_must_remain():
+    """A change may not remove the last active administrator (GR-25)."""
+    assert removes_last_administrator(True, False, 0)
+    assert not removes_last_administrator(True, False, 1)
+    assert not removes_last_administrator(True, True, 0)
+    assert not removes_last_administrator(False, False, 0)

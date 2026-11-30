@@ -23,11 +23,30 @@ class NavItem:
     - label: German name of the area
     - endpoint: Flask endpoint of the area
     - permission: required permission, or None for every person
+    - prefix: endpoints starting with it belong to the area, or None
     """
 
     label: str
     endpoint: str
     permission: Permission | None = None
+    prefix: str | None = None
+
+    def matches(self, endpoint: str | None) -> bool:
+        """
+        Check whether a requested endpoint belongs to this area.
+
+        input arguments:
+        - endpoint: endpoint of the current request, or None
+        dependencies:
+        - none
+        output arguments:
+        True if the area is the current one
+        """
+        if endpoint is None:
+            return False
+        if endpoint == self.endpoint:
+            return True
+        return self.prefix is not None and endpoint.startswith(self.prefix)
 
 
 def navigation_for(user: SessionUser | None) -> list[NavItem]:
@@ -46,6 +65,15 @@ def navigation_for(user: SessionUser | None) -> list[NavItem]:
     start = "Verwaltung" if user.role is Role.ADMINISTRATION else "Heute"
     items = [
         NavItem(start, "main.index"),
+        NavItem(
+            "Benutzer",
+            "admin.users",
+            Permission.USER_ADMINISTRATION,
+            prefix="admin.user",
+        ),
+        NavItem(
+            "Zugriffsprotokoll", "admin.access_log", Permission.ACCESS_LOG_READ
+        ),
         NavItem(
             "Systemstatus", "main.system_status", Permission.SYSTEM_STATUS
         ),

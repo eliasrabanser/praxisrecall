@@ -10,6 +10,14 @@
 
 {% if administration %}
 <div class="panel-grid">
+  <a class="panel tile" href="{{ url_for('admin.users') }}">
+    <span class="tile-title">Benutzerverwaltung</span>
+    <span class="tile-text">Konten anlegen, Rollen zuweisen, Konten deaktivieren</span>
+  </a>
+  <a class="panel tile" href="{{ url_for('admin.access_log') }}">
+    <span class="tile-title">Zugriffsprotokoll</span>
+    <span class="tile-text">Zugriffe nach Zeitraum und Person filtern</span>
+  </a>
   <a class="panel tile" href="{{ url_for('main.system_status') }}">
     <span class="tile-title">Systemstatus</span>
     <span class="tile-text">Version, Datenverzeichnis und Starts der Installation</span>

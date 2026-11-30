@@ -18,6 +18,7 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 | AE-12 | Zugriffskontrolle mit Deklaration je View (secure by default) | 30.11.2026 | angenommen | NFA-02 |
 | AE-13 | Testzugänge je Rolle mit dokumentiertem Passwort | 30.11.2026 | angenommen | US-17, US-21 |
 | AE-14 | Zugriffsprotokoll auch für An- und Abmeldungen | 30.11.2026 | angenommen | NFA-03, US-19 |
+| AE-15 | Generische Änderungshistorie in einer Tabelle | 30.11.2026 | angenommen | GR-07, NFA-04, US-17, US-18 |
 
 ## AE-01 Schichtenarchitektur mit vier Paketen
 
@@ -142,3 +143,13 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 **Kontext.** Jeder Zugriff auf eine Akte wird protokolliert (NFA-03); die Administration soll unberechtigte Zugriffe erkennen können (US-19).
 
 **Entscheidung.** Neben den Aktenzugriffen protokolliert PraxisRecall Anmeldung, fehlgeschlagene Anmeldung bekannter Konten, Kontosperre, Abmeldung, Sitzungsablauf und Passwortänderung. Einträge sind unveränderlich; Trigger in der Datenbank weisen UPDATE und DELETE zurück (GR-26).
+
+## AE-15 Generische Änderungshistorie in einer Tabelle
+
+**Kontext.** Jede Änderung eines Eintrags muss mit altem und neuem Inhalt, Zeitpunkt und Person nachvollziehbar bleiben (GR-07, NFA-04). Das Datenmodell sieht dafür die Klasse Änderungseintrag mit Objekttyp, Objekt-ID, altem und neuem Inhalt vor.
+
+**Entscheidung.** Eine Tabelle `change_record` nimmt die Einträge aller Arten auf; alter und neuer Inhalt werden als JSON gespeichert. Services erzeugen den Eintrag mit `record_change` in derselben Unit of Work wie die Änderung. Trigger verhindern Änderungen und Löschungen (GR-26). Erste Nutzung sind die Benutzerkonten (US-17); Passwort-Hashes werden nie in die Historie geschrieben.
+
+**Verworfen.** Eine Versionstabelle je Eintragsart: viel gleichartiger Code, und eine Historie über alle Arten wäre schwer abzufragen.
+
+**Folgen.** Die Anzeige der Historie (US-18) braucht deutsche Feldbezeichnungen je Eintragsart.

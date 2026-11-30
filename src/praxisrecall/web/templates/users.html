@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Benutzerverwaltung{% endblock %}
+
+{% block content %}
+<header class="page-header page-header-actions">
+  <div>
+    <h1 class="page-title">Benutzerverwaltung</h1>
+    <p class="lead">Konten werden deaktiviert statt gelöscht. Mindestens ein aktives Konto behält die Rolle Administration.</p>
+  </div>
+  <a class="button" href="{{ url_for('admin.user_new') }}">Konto anlegen</a>
+</header>
+
+<div class="table-wrap">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th scope="col">Name</th>
+        <th scope="col">Benutzername</th>
+        <th scope="col">Rolle</th>
+        <th scope="col">Status</th>
+        <th scope="col"><span class="visually-hidden">Aktion</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for account in accounts %}
+      <tr>
+        <td>{{ account.display_name }}</td>
+        <td class="mono">{{ account.username }}</td>
+        <td>{{ account.role.label }}</td>
+        <td>
+          {% if not account.active %}<span class="badge badge-muted">deaktiviert</span>
+          {% elif account.locked %}<span class="badge badge-error">gesperrt</span>
+          {% else %}<span class="badge">aktiv</span>{% endif %}
+          {% if account.is_test_account %}<span class="badge badge-info">Testzugang</span>{% endif %}
+          {% if account.must_change_password %}<span class="badge badge-info">Passwortwechsel offen</span>{% endif %}
+        </td>
+        <td class="cell-action"><a href="{{ url_for('admin.user_edit', user_id=account.id) }}">Bearbeiten</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

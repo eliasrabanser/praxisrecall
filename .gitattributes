@@ -1,0 +1,9 @@
+# Text files with LF line endings in the repository
+* text=auto eol=lf
+
+# Binary files
+*.woff2 binary
+*.ico binary
+*.png binary
+*.pdf binary
+*.zip binary

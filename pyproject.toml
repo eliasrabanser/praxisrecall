@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "praxisrecall"
+version = "0.1.0"
+description = "Webbasierte Praxisverwaltung mit regelbasiertem Recall-System (Prototyp)"
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "Elias Rabanser" }]
+dependencies = [
+    "Flask>=3.1,<4",
+    "SQLAlchemy>=2.1,<2.2",
+    "waitress>=3.0,<4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.2",
+    "pytest-cov>=7.1",
+    "ruff>=0.17",
+    "pyinstaller>=6.22",
+]
+
+[project.scripts]
+praxisrecall = "praxisrecall.launcher:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+praxisrecall = ["web/templates/*.html", "web/static/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"
+
+[tool.coverage.run]
+source = ["praxisrecall"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.ruff]
+# PEP 8 limits lines to 79 characters (NFA-23).
+line-length = 79
+extend-exclude = ["build", "dist"]
+
+[tool.ruff.lint]
+# pycodestyle, Pyflakes, isort, pep8-naming, pydocstyle, pyupgrade,
+# flake8-bugbear and flake8-bandit (AE-08).
+select = ["E", "W", "F", "I", "N", "D", "UP", "B", "S"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+
+[tool.ruff.lint.pep8-naming]
+classmethod-decorators = ["sqlalchemy.orm.declared_attr.directive"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use plain assert statements.
+"tests/**" = ["S101"]

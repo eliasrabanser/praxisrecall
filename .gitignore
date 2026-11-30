@@ -1,0 +1,26 @@
+# Virtual environment, caches and packaging metadata
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Build output of PyInstaller
+build/
+dist/
+
+# Local data; PraxisRecall stores its data outside the repository
+*.db
+*.db-wal
+*.db-shm
+*.log
+secret.key
+
+# Editors and operating systems
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini

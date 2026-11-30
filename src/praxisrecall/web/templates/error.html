@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <p class="error-code mono">Fehler {{ code }}</p>
+  <h1 class="page-title">{{ title }}</h1>
+  <p class="lead">{{ message }}</p>
+</header>
+<p><a class="button" href="{{ url_for('main.index') }}">Zur Startseite</a></p>
+{% endblock %}

@@ -1,0 +1,99 @@
+# Entscheidungslog
+
+Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angelehnt an Architecture Decision Records. Das Log ist die Arbeitsgrundlage für das Kapitel „Architekturentscheidungen“ des Architekturdokuments und für die Kurzzusammenfassung der Phase 2. Quellen werden im Architekturdokument ergänzt.
+
+| ID | Entscheidung | Datum | Status | Bezug |
+|---|---|---|---|---|
+| AE-01 | Schichtenarchitektur mit vier Paketen | 29.11.2026 | angenommen | NFA-21, NFA-23 |
+| AE-02 | Waitress als Anwendungsserver auf 127.0.0.1 | 29.11.2026 | angenommen | NFA-07, NFA-18, NFA-19 |
+| AE-03 | SQLite im WAL-Modus im Datenverzeichnis des Benutzerkontos | 29.11.2026 | angenommen | NFA-24, R12 |
+| AE-04 | Eigene Transaktionssteuerung mit Unit of Work | 29.11.2026 | angenommen | GR-18, NFA-16, R04 |
+| AE-05 | Optimistisches Sperren über Versionszähler | 29.11.2026 | angenommen | GR-08, NFA-16 |
+| AE-06 | Auslieferung als Programmordner mit PyInstaller | 29.11.2026 | angenommen | NFA-19, R03 |
+| AE-07 | Start mit Einzelinstanz-Prüfung | 29.11.2026 | angenommen | NFA-19 |
+| AE-08 | Qualitätswerkzeuge pytest und Ruff, CI unter Windows | 29.11.2026 | angenommen | NFA-06, NFA-22, NFA-23 |
+| AE-09 | Exakt versionierte Abhängigkeiten | 29.11.2026 | angenommen | NFA-09 |
+
+## AE-01 Schichtenarchitektur mit vier Paketen
+
+**Kontext.** NFA-21 verlangt getrennte Darstellung, Geschäftslogik und Datenzugriff; die Geschäftslogik soll ohne Oberfläche testbar sein.
+
+**Entscheidung.** Vier Pakete: `web` (Flask-Views, Jinja2-Templates), `services` (Anwendungsfälle, Transaktionsgrenzen), `domain` (Geschäftsregeln, später die Recall-Engine; nur Standardbibliothek) und `persistence` (Datenbank, persistente Klassen). Abhängigkeiten: web → services → domain und persistence; persistence → domain. `domain` hängt von keinem anderen Paket ab.
+
+**Verworfen.** Logik direkt in den Flask-Views: schneller begonnen, aber Geschäftsregeln wären nur über Oberfläche und Datenbank testbar.
+
+**Folgen.** Etwas mehr Code für die Übergabe zwischen den Schichten; Recall-Engine und Geschäftsregeln lassen sich isoliert mit Unit-Tests prüfen.
+
+## AE-02 Waitress als Anwendungsserver auf 127.0.0.1
+
+**Kontext.** Der Server soll nur lokal erreichbar sein (NFA-07), mehrere Sitzungen gleichzeitig bedienen (NFA-18) und unter Windows laufen (NFA-19).
+
+**Entscheidung.** Waitress bedient die Flask-Anwendung mit acht Threads auf 127.0.0.1, bevorzugt auf Port 5000.
+
+**Verworfen.** Flask-Entwicklungsserver (laut Flask-Dokumentation nur für die Entwicklung gedacht); Gunicorn (läuft nicht unter Windows).
+
+**Folgen.** Der Betrieb im Praxisnetzwerk (NFA-20) erfordert später eine eigene Konfiguration mit HTTPS.
+
+## AE-03 SQLite im WAL-Modus im Datenverzeichnis des Benutzerkontos
+
+**Kontext.** Daten müssen Neustart, Absturz und Update überstehen (NFA-24, R12); außer der Anwendung darf nichts zu installieren sein (NFA-19).
+
+**Entscheidung.** Eine SQLite-Datei `praxisrecall.db` unter `%LOCALAPPDATA%\PraxisRecall`, außerhalb des Programmordners. Write-Ahead-Logging, `synchronous = FULL`, Fremdschlüsselprüfung aktiv. Zeitpunkte werden in UTC gespeichert und für die Anzeige in Ortszeit umgerechnet.
+
+**Verworfen.** Datenbank im Programmordner (ginge beim Austausch des Programmordners verloren); PostgreSQL (separater Datenbankserver mit Installation).
+
+**Folgen.** Lesende Sitzungen blockieren schreibende nicht (Test `test_reading_does_not_block_writing`). Schreibvorgänge laufen nacheinander, was bei wenigen Arbeitsplätzen unkritisch ist.
+
+## AE-04 Eigene Transaktionssteuerung mit Unit of Work
+
+**Kontext.** Konfliktprüfung und Speichern eines Termins müssen untrennbar sein (GR-18, NFA-16). Pythons sqlite3-Treiber beginnt eine Transaktion standardmäßig erst vor der ersten ändernden Anweisung; eine vorausgehende Konfliktprüfung läuft dann außerhalb. Der Test `test_naive_driver_transactions_allow_double_booking` weist die daraus entstehende Doppelbuchung nach.
+
+**Entscheidung.** Die Anwendung sendet BEGIN selbst. Jede fachliche Operation läuft in genau einer Unit of Work: lesende beginnen mit `BEGIN DEFERRED`, schreibende mit `BEGIN IMMEDIATE` und halten damit die Schreibsperre ab der ersten Anweisung. Eine zweite schreibende Unit of Work wartet bis zu 10 Sekunden.
+
+**Verworfen.** Sperre im Anwendungsprozess (wirkt nicht über Prozessgrenzen); Eindeutigkeitsbedingung in der Datenbank (Überschneidungen von Zeiträumen nicht abbildbar).
+
+**Folgen.** Von zwei gleichzeitigen Buchungen wird genau eine gespeichert, die andere erhält die Konfliktmeldung (Test `test_writing_units_of_work_prevent_double_booking`).
+
+## AE-05 Optimistisches Sperren über Versionszähler
+
+**Kontext.** Bearbeiten zwei Personen denselben Eintrag, darf keine Änderung unbemerkt verloren gehen (GR-08, NFA-16).
+
+**Entscheidung.** Versionierte Klassen erben von `VersionedMixin` (Spalte `version`). Formulare übertragen die Version, mit der sie geöffnet wurden; der Service vergleicht sie beim Speichern mit `ensure_version`. Zusätzlich prüft SQLAlchemy die Version in jeder UPDATE-Anweisung.
+
+**Verworfen.** Pessimistisches Sperren beim Öffnen eines Formulars: Sperren blieben bei verlassenen Browserfenstern bestehen.
+
+**Folgen.** Konflikte werden beim Speichern erkannt; die Oberfläche zeigt dann aktuellen Stand und eigene Eingaben (Spezifikation 3.3).
+
+## AE-06 Auslieferung als Programmordner mit PyInstaller
+
+**Kontext.** Start unter Windows 10/11 per Doppelklick ohne weitere Installation (NFA-19, R03).
+
+**Entscheidung.** PyInstaller im Modus „onedir“, ausgeliefert als ZIP-Archiv. `PraxisRecall.exe` öffnet ein Konsolenfenster mit Adresse und Datenpfad; Schließen des Fensters beendet den Server.
+
+**Verworfen.** Modus „onefile“ (entpackt bei jedem Start in ein temporäres Verzeichnis und startet langsamer); Programm ohne Konsolenfenster (Beenden nur über den Task-Manager oder ein zusätzliches Tray-Symbol).
+
+**Folgen.** Die Programmdatei ist nicht signiert, Windows SmartScreen kann warnen; die Benutzeranleitung beschreibt das (R03).
+
+## AE-07 Start mit Einzelinstanz-Prüfung
+
+**Kontext.** Ein zweiter Doppelklick darf keinen zweiten Server auf derselben Datenbank starten.
+
+**Entscheidung.** Ist der Port belegt und antwortet dort PraxisRecall (`/health`), öffnet der Starter nur den Browser. Ist der Port durch ein anderes Programm belegt, werden die nächsten neun Ports versucht.
+
+**Folgen.** Die Adresse kann in seltenen Fällen von 5000 abweichen; sie steht immer im Konsolenfenster.
+
+## AE-08 Qualitätswerkzeuge pytest und Ruff, CI unter Windows
+
+**Kontext.** Automatisierte Tests (NFA-22), PEP 8 und PEP 257 (NFA-23), statische Sicherheitsprüfung (NFA-06).
+
+**Entscheidung.** pytest mit pytest-cov für Unit- und Integrationstests. Ruff als Linter und Formatierer mit den Regelgruppen pycodestyle, Pyflakes, isort, pep8-naming, pydocstyle (Konvention PEP 257), pyupgrade, flake8-bugbear und flake8-bandit. GitHub Actions führt Codeprüfung und Tests bei jedem Push unter Windows mit Python 3.14 aus.
+
+**Verworfen.** flake8, pydocstyle, black und bandit als Einzelwerkzeuge: gleiche Prüfungen, mehr Abhängigkeiten.
+
+## AE-09 Exakt versionierte Abhängigkeiten
+
+**Kontext.** Eingesetzte Bibliotheken dürfen keine bekannten schweren Schwachstellen haben (NFA-09); Fehler in der Software-Lieferkette stehen in den OWASP Top 10:2025 an dritter Stelle.
+
+**Entscheidung.** Alle direkten und indirekten Abhängigkeiten stehen mit exakter Version in `requirements.txt` und `requirements-dev.txt`. Übernommen werden nur Versionen, die mindestens 14 Tage veröffentlicht sind. Vor jeder Abgabe folgt eine Prüfung mit einem Schwachstellenscanner.
+
+**Folgen.** Aktualisierungen sind bewusste Schritte mit Eintrag in diesem Log.

@@ -1,0 +1,34 @@
+# Development dependencies (tests, code checks, Windows build) with exact
+# versions (AE-08, AE-09). Installs PraxisRecall itself in editable mode.
+# Pinned on 2026-11-29 with:
+#   uv pip compile pyproject.toml --extra dev --universal \
+#       --exclude-newer 2026-11-15
+
+altgraph==0.17.5
+blinker==1.9.0
+click==8.5.1
+colorama==0.4.6 ; sys_platform == 'win32'
+coverage==7.17.3
+flask==3.1.3
+iniconfig==2.3.1
+itsdangerous==2.2.0
+jinja2==3.1.6
+macholib==1.16.4 ; sys_platform == 'darwin'
+markupsafe==3.0.4
+packaging==26.3
+pefile==2024.8.26 ; sys_platform == 'win32'
+pluggy==1.7.0
+pygments==2.21.0
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.10
+pytest==9.2.0
+pytest-cov==7.1.0
+pywin32-ctypes==0.2.3 ; sys_platform == 'win32'
+ruff==0.17.5
+setuptools==84.2.1
+sqlalchemy==2.1.8
+typing-extensions==4.16.0
+waitress==3.0.2
+werkzeug==3.1.9
+
+-e .

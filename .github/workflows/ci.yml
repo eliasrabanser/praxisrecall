@@ -1,0 +1,23 @@
+# Code checks and tests on every push, on Windows with Python 3.14 (AE-08).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - name: Abhängigkeiten installieren
+        run: python -m pip install -r requirements-dev.txt
+      - name: Codeprüfung
+        run: python -m ruff check .
+      - name: Formatierung prüfen
+        run: python -m ruff format --check .
+      - name: Tests
+        run: python -m pytest --cov

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} – PraxisRecall</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
+  <div class="layout">
+    <header class="sidebar">
+      <a class="brand" href="{{ url_for('main.index') }}">
+        <span class="brand-mark" aria-hidden="true">P</span>
+        <span>PraxisRecall</span>
+      </a>
+      <nav class="sidebar-nav" aria-label="Hauptnavigation">
+        {% block navigation %}{% endblock %}
+      </nav>
+      <p class="sidebar-note">Prototyp mit synthetischen Testdaten</p>
+    </header>
+    <main class="content" id="inhalt">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

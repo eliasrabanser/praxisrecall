@@ -1,0 +1,70 @@
+# PraxisRecall
+
+Webbasierte Praxisverwaltung mit regelbasiertem Recall-System für kleine Hausarztpraxen. Prototyp im Rahmen des Portfolios DLMCSPSE01_D „Projekt: Software Engineering“ (IU Internationale Hochschule). Die Anwendung arbeitet ausschließlich mit synthetischen Testdaten und ist nicht für den klinischen Einsatz bestimmt.
+
+**Stand:** Phase 2, Arbeitspaket 2.3 – Projektgerüst mit Server, Datenbank, Transaktionssteuerung und Windows-Auslieferung. Die fachlichen Funktionen folgen in den Iterationen 1 und 2.
+
+## Programmpaket starten
+
+1. `PraxisRecall-windows.zip` entpacken.
+2. `PraxisRecall\PraxisRecall.exe` per Doppelklick starten. Ein Konsolenfenster zeigt Adresse und Datenpfad, der Browser öffnet die Startseite.
+3. Zum Beenden das Konsolenfenster schließen.
+
+Die Daten liegen unter `%LOCALAPPDATA%\PraxisRecall`, außerhalb des Programmordners. Ein neues Programmpaket kann den alten Programmordner daher ersetzen, ohne dass Daten verloren gehen. Weil die Programmdatei nicht signiert ist, kann Windows SmartScreen beim ersten Start warnen; „Weitere Informationen“ und „Trotzdem ausführen“ starten das Programm.
+
+## Entwicklung
+
+Voraussetzungen: Windows 10/11, Python 3.14, Git. Einrichtung in PowerShell im Projektordner:
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+```
+
+`requirements-dev.txt` installiert alle Abhängigkeiten in exakten Versionen und PraxisRecall selbst im Bearbeitungsmodus. In VS Code danach „Python: Select Interpreter“ → `.venv` wählen; Tests erscheinen in der Testansicht.
+
+| Aufgabe | Befehl |
+|---|---|
+| Anwendung starten | `.\.venv\Scripts\python.exe -m praxisrecall` |
+| Tests | `.\.venv\Scripts\python.exe -m pytest` |
+| Tests mit Abdeckung | `.\.venv\Scripts\python.exe -m pytest --cov` |
+| Codeprüfung (PEP 8, PEP 257, Sicherheit) | `.\.venv\Scripts\python.exe -m ruff check .` |
+| Formatierung | `.\.venv\Scripts\python.exe -m ruff format .` |
+| Programmpaket bauen | `.\.venv\Scripts\python.exe scripts\build_exe.py` |
+
+Das Programmpaket entsteht in `dist\PraxisRecall\` und als `dist\PraxisRecall-windows.zip`. PyInstaller baut immer für das Betriebssystem, auf dem es läuft; das Windows-Paket entsteht also unter Windows. Den Ablauf des Auslieferungstests beschreibt `docs/auslieferungstest.md`.
+
+### Umgebungsvariablen
+
+| Variable | Bedeutung |
+|---|---|
+| `PRAXISRECALL_DATA_DIR` | Anderes Datenverzeichnis, z. B. für Versuche mit leerer Datenbank |
+| `PRAXISRECALL_PORT` | Bevorzugter Port (Standard 5000) |
+| `PRAXISRECALL_NO_BROWSER` | `1` = Browser beim Start nicht öffnen |
+
+## Projektstruktur
+
+```
+src/praxisrecall/
+  web/           Darstellung: Flask-Views, Templates, Stylesheet, Schriften
+  services/      Anwendungsfälle mit Transaktionsgrenzen
+  domain/        Geschäftsregeln ohne Framework-Abhängigkeit
+  persistence/   Datenbank, Unit of Work, optimistisches Sperren
+  launcher.py    Start des Servers (Doppelklick)
+  config.py      Einstellungen und Datenverzeichnis
+tests/
+  unit/          Unit-Tests
+  integration/   Integrationstests mit echter Datenbank
+docs/            Entscheidungslog, Auslieferungstest, Projektdokumente
+scripts/         Build des Programmpakets
+packaging/       Programmsymbol
+```
+
+## Dokumentation
+
+- `docs/entscheidungen.md` – Architektur- und Technologieentscheidungen (AE-01 bis AE-09)
+- `docs/auslieferungstest.md` – Prüfprotokoll des Windows-Auslieferungstests
+- `THIRD_PARTY_NOTICES.md` – verwendete Bibliotheken, Werkzeuge, Schriften und ihre Lizenzen
+
+Konventionen nach NFA-23: Bezeichner, Kommentare und Docstrings englisch, Texte der Oberfläche deutsch.

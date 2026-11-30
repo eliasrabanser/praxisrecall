@@ -1,0 +1,15 @@
+# Runtime dependencies of PraxisRecall with exact versions (AE-09).
+# Only releases published at least 14 days before pinning are used.
+# Pinned on 2026-11-29 with:
+#   uv pip compile pyproject.toml --universal --exclude-newer 2026-11-15
+
+blinker==1.9.0
+click==8.5.1
+flask==3.1.3
+itsdangerous==2.2.0
+jinja2==3.1.6
+markupsafe==3.0.4
+sqlalchemy==2.1.8
+typing-extensions==4.16.0
+waitress==3.0.2
+werkzeug==3.1.9

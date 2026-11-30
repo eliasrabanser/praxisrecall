@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Systemstatus{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <h1 class="page-title">PraxisRecall ist bereit</h1>
+  <p class="lead">
+    Der Server läuft auf diesem Rechner. Hier steht, wo PraxisRecall die
+    Daten speichert und wie oft die Anwendung bisher gestartet wurde.
+  </p>
+</header>
+
+<div class="panel-grid">
+  <section class="panel" aria-labelledby="titel-installation">
+    <h2 class="panel-title" id="titel-installation">Installation</h2>
+    <dl class="facts">
+      <dt>Version</dt>
+      <dd class="mono">{{ status.version }}</dd>
+      <dt>Ausführung</dt>
+      <dd>{{ "Programmpaket (PyInstaller)" if status.frozen else "Python-Interpreter (Entwicklung)" }}</dd>
+      <dt>Programmordner</dt>
+      <dd class="mono">{{ status.program_dir }}</dd>
+      <dt>Datenverzeichnis</dt>
+      <dd class="mono">{{ status.data_dir }}</dd>
+      <dt>Datenbank</dt>
+      <dd class="mono">{{ status.database_path.name }}, Schema {{ status.schema_version }}</dd>
+    </dl>
+  </section>
+
+  <section class="panel" aria-labelledby="titel-starts">
+    <h2 class="panel-title" id="titel-starts">Datenbestand</h2>
+    <dl class="facts">
+      <dt>Starts bisher</dt>
+      <dd class="mono">{{ status.start_count }}</dd>
+      <dt>Erster Start</dt>
+      <dd class="mono">{{ status.first_start_at | local_datetime }}</dd>
+      <dt>Letzter Start</dt>
+      <dd class="mono">{{ status.last_start_at | local_datetime }}</dd>
+    </dl>
+    <p class="panel-note">
+      Jeder Start wird in der Datenbank gezählt. Steigt die Zahl nach
+      einem Neustart oder Update weiter, sind die Daten erhalten
+      geblieben.
+    </p>
+  </section>
+</div>
+
+<p class="notice">
+  Erreichbar nur über 127.0.0.1, also ausschließlich von diesem Rechner aus.
+  Zum Beenden das Konsolenfenster von PraxisRecall schließen.
+</p>
+{% endblock %}

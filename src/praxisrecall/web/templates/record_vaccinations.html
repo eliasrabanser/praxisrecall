@@ -8,7 +8,7 @@
 </div>
 <div class="table-wrap">
   <table class="data-table">
-    <thead><tr><th scope="col">Datum</th><th scope="col">Maßnahme</th><th scope="col">Impfstoff</th><th scope="col">Charge</th><th scope="col">Geimpft von</th>{% if writer %}<th scope="col"><span class="visually-hidden">Aktionen</span></th>{% endif %}</tr></thead>
+    <thead><tr><th scope="col">Datum</th><th scope="col">Maßnahme</th><th scope="col">Impfstoff</th><th scope="col">Charge</th><th scope="col">Impfverantwortlich</th>{% if writer %}<th scope="col"><span class="visually-hidden">Aktionen</span></th>{% endif %}</tr></thead>
     <tbody>
       {% for vaccination in register.current %}
       <tr>
@@ -16,7 +16,7 @@
         <td>{{ vaccination.measure_name }}<span class="cell-note mono">{{ vaccination.measure_code }}</span></td>
         <td>{{ vaccination.vaccine }}</td>
         <td class="mono">{{ vaccination.batch_number or "–" }}</td>
-        <td>{{ vaccination.performer }}</td>
+        <td>{{ vaccination.responsible }}</td>
         {% if writer %}<td class="cell-action"><a href="{{ url_for('measures.vaccination_edit', patient_id=record.patient.id, entry_id=vaccination.id) }}">Bearbeiten</a>{% if can(Permission.HISTORY_READ) %} <a href="{{ url_for('history.entry', patient_id=record.patient.id, slug='impfung', entry_id=vaccination.id) }}">Versionen</a>{% endif %}</td>{% endif %}
       </tr>
       {% else %}

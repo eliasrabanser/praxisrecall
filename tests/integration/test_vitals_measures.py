@@ -60,13 +60,13 @@ def stored(services, model):
 
 
 def vaccination(services, **changes):
-    """Return form values of a practice vaccination by the MFA."""
+    """Return form values of a vaccination the doctor is responsible for."""
     return {
         "measure_code": "IMPF_TETANUS",
         "vaccine": "Td-Impfstoff",
         "performed_on": "12.03.2025",
         "batch_number": "AB1234",
-        "vaccinated_by": str(account_id(services, "weber")),
+        "vaccinated_by": str(account_id(services, "keller")),
         "external_source": "",
         **changes,
     }
@@ -161,7 +161,7 @@ def test_vitals_correction_is_versioned(web, services):
 
 
 def test_mfa_documents_a_practice_vaccination(web, services):
-    """Vaccine, batch, date and person are recorded (US-10 AK 1)."""
+    """MFA document; a doctor is responsible (US-10 AK 1, AE-24)."""
     url = new_record(web, services)
     response = web.post(f"{url}/impfungen/neu", vaccination(services))
     assert response.status_code == 302
@@ -170,9 +170,40 @@ def test_mfa_documents_a_practice_vaccination(web, services):
         "Tetanus-Auffrischimpfung",
         "Td-Impfstoff",
         "AB1234",
-        "Laura Weber",
+        "Impfverantwortlich",
+        "Dr. Sabine Keller",
     ):
         assert text in register
+
+
+def test_only_doctors_can_be_responsible(web, services):
+    """The form offers doctors only; an MFA is rejected (AE-24)."""
+    url = new_record(web, services)
+    form = page(web, f"{url}/impfungen/neu")
+    assert "Impfverantwortliche Ärzt:in" in form
+    assert ">Dr. Sabine Keller</option>" in form
+    assert ">Laura Weber</option>" not in form
+    rejected = web.post(
+        f"{url}/impfungen/neu",
+        vaccination(
+            services, vaccinated_by=str(account_id(services, "weber"))
+        ),
+    )
+    assert "Bitte die externe Stelle angeben" in rejected.get_data(
+        as_text=True
+    )
+    assert stored(services, PerformedMeasure) == []
+
+
+def test_doctor_is_preselected_only_for_doctors(web, services):
+    """Doctors are preselected, MFA choose the doctor themselves."""
+    url = new_record(web, services)
+    keller = account_id(services, "keller")
+    selected = f'<option value="{keller}" selected>'
+    assert selected not in page(web, f"{url}/impfungen/neu")
+    web.post("/abmelden")
+    web.login("keller")
+    assert selected in page(web, f"{url}/impfungen/neu")
 
 
 def test_external_vaccination_from_the_vaccination_card(web, services):

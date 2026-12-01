@@ -17,6 +17,7 @@ from praxisrecall.domain.errors import (
 )
 from praxisrecall.domain.measures import suggestions
 from praxisrecall.domain.permissions import Permission
+from praxisrecall.domain.roles import Role
 from praxisrecall.web.access import requires
 from praxisrecall.web.context import services
 from praxisrecall.web.record_forms import (
@@ -71,7 +72,10 @@ def _vaccination_fields() -> list[dict]:
     output arguments:
     Field descriptions (list of dict)
     """
-    staff = [(str(key), name) for key, name in services().measures.staff()]
+    doctors = [
+        (str(key), name)
+        for key, name in services().measures.responsible_doctors()
+    ]
     return [
         _code_field(True),
         {"name": "vaccine", "label": "Impfstoff"},
@@ -85,8 +89,8 @@ def _vaccination_fields() -> list[dict]:
         },
         {
             "name": "vaccinated_by",
-            "label": "Geimpft von",
-            "options": staff,
+            "label": "Impfverantwortliche Ärzt:in",
+            "options": doctors,
             "required": False,
             "empty": "externe Stelle (unten angeben)",
         },
@@ -238,7 +242,11 @@ def vaccination_new(patient_id: int) -> str | Response:
     output arguments:
     The form, or a redirect to the register after saving
     """
-    values = {"performed_on": today_text(), "vaccinated_by": str(g.user.id)}
+    doctor = g.user.role is Role.DOCTOR
+    values = {
+        "performed_on": today_text(),
+        "vaccinated_by": str(g.user.id) if doctor else "",
+    }
     return _save(
         "vaccination",
         patient_id,

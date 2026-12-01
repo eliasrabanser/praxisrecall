@@ -16,24 +16,24 @@ from praxisrecall.domain.patients import MSG_FUTURE_DATE
 from praxisrecall.domain.record import MSG_EXTERNAL
 
 TODAY = date(2026, 12, 1)
-NURSE = 3
+DOCTOR = 3
 VACCINATION = {
     "measure_code": "impf_tetanus",
     "vaccine": "Td-Impfstoff",
     "performed_on": "12.03.2015",
     "batch_number": "AB1234",
-    "vaccinated_by": str(NURSE),
+    "vaccinated_by": str(DOCTOR),
     "external_source": "",
 }
 
 
 def test_vaccination_of_the_practice():
-    """Practice vaccinations need person and batch (US-10, GR-32)."""
-    data, errors = check_vaccination(VACCINATION, TODAY, {NURSE})
+    """Practice vaccinations need doctor and batch (US-10, GR-32)."""
+    data, errors = check_vaccination(VACCINATION, TODAY, {DOCTOR})
     assert errors == {}
     assert data.measure_code == "IMPF_TETANUS"
     _, errors = check_vaccination(
-        {**VACCINATION, "batch_number": ""}, TODAY, {NURSE}
+        {**VACCINATION, "batch_number": ""}, TODAY, {DOCTOR}
     )
     assert errors == {"batch_number": MSG_BATCH}
 
@@ -46,12 +46,12 @@ def test_external_vaccination_needs_no_batch():
         "batch_number": "",
         "external_source": "Impfpass, Praxis Dr. Huber",
     }
-    data, errors = check_vaccination(entered, TODAY, {NURSE})
+    data, errors = check_vaccination(entered, TODAY, {DOCTOR})
     assert errors == {}
     assert data.batch_number is None
     assert data.vaccinated_by_id is None
     _, errors = check_vaccination(
-        {**entered, "external_source": ""}, TODAY, {NURSE}
+        {**entered, "external_source": ""}, TODAY, {DOCTOR}
     )
     assert errors == {"external_source": MSG_EXTERNAL}
 
@@ -59,7 +59,7 @@ def test_external_vaccination_needs_no_batch():
 def test_vaccination_date_is_not_in_the_future():
     """The day of a vaccination lies in the past (GR-12)."""
     _, errors = check_vaccination(
-        {**VACCINATION, "performed_on": "02.12.2026"}, TODAY, {NURSE}
+        {**VACCINATION, "performed_on": "02.12.2026"}, TODAY, {DOCTOR}
     )
     assert errors == {"performed_on": MSG_FUTURE_DATE}
 
@@ -67,7 +67,7 @@ def test_vaccination_date_is_not_in_the_future():
 def test_codes_separate_vaccinations_and_examinations():
     """Vaccination codes start with IMPF_ (Ä-09)."""
     _, errors = check_vaccination(
-        {**VACCINATION, "measure_code": "VORS_CHECKUP"}, TODAY, {NURSE}
+        {**VACCINATION, "measure_code": "VORS_CHECKUP"}, TODAY, {DOCTOR}
     )
     assert errors == {"measure_code": MSG_VACCINATION_CODE}
     _, errors = check_exam(

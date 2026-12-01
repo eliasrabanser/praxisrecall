@@ -113,7 +113,8 @@ class VaccinationData:
     - performed_on: day of the vaccination
     - vaccine: vaccine used
     - batch_number: batch number, or None for external vaccinations
-    - vaccinated_by_id: vaccinating person of the practice, or None
+    - vaccinated_by_id: doctor responsible for the vaccination
+      (§ 22 IfSG, AE-24), or None for external vaccinations
     - external_source: place outside the practice, or None
     """
 
@@ -126,7 +127,7 @@ class VaccinationData:
 
 
 def check_vaccination(
-    entered: dict[str, str], today: date, staff_ids: set[int]
+    entered: dict[str, str], today: date, doctor_ids: set[int]
 ) -> tuple[VaccinationData | None, dict[str, str]]:
     """
     Check a vaccination against US-10, GR-12, GR-32 and table 6.
@@ -135,7 +136,9 @@ def check_vaccination(
     - entered: form values measure_code, vaccine, performed_on,
       batch_number, vaccinated_by and external_source
     - today: current day
-    - staff_ids: active persons of the practice who may vaccinate
+    - doctor_ids: doctors who may be responsible for a vaccination;
+      medical assistants may vaccinate on medical order, but the
+      responsibility stays with a doctor (AE-24)
     dependencies:
     - check_code, check_text, check_past_date, check_external_source
     output arguments:
@@ -149,7 +152,7 @@ def check_vaccination(
     )
     person = entered.get("vaccinated_by", "")
     person_id = int(person) if person.isdigit() else None
-    if person_id not in staff_ids:
+    if person_id not in doctor_ids:
         person_id = None
     external = check_external_source(
         person_id, entered.get("external_source", ""), errors

@@ -46,7 +46,7 @@ class VaccinationView:
     - id, measure_code, performed_on, vaccine, batch_number,
       vaccinated_by_id, external_source: stored values
     - measure_name: German name of the measure
-    - performer: vaccinating person or external place
+    - responsible: responsible doctor or external place
     - version: version for the optimistic lock (GR-08)
     """
 
@@ -58,7 +58,7 @@ class VaccinationView:
     batch_number: str | None
     vaccinated_by_id: int | None
     external_source: str | None
-    performer: str
+    responsible: str
     version: int
 
 
@@ -93,9 +93,9 @@ def vaccination_view(entry: Vaccination) -> VaccinationView:
     View of the vaccination (VaccinationView)
     """
     if entry.vaccinated_by is not None:
-        performer = entry.vaccinated_by.display_name
+        responsible = entry.vaccinated_by.display_name
     else:
-        performer = f"extern: {entry.external_source}"
+        responsible = f"extern: {entry.external_source}"
     return VaccinationView(
         id=entry.id,
         measure_code=entry.measure_code,
@@ -105,7 +105,7 @@ def vaccination_view(entry: Vaccination) -> VaccinationView:
         batch_number=entry.batch_number,
         vaccinated_by_id=entry.vaccinated_by_id,
         external_source=entry.external_source,
-        performer=performer,
+        responsible=responsible,
         version=entry.version,
     )
 
@@ -203,25 +203,29 @@ class MeasureService(RecordServiceBase):
                 earlier=[],
             )
 
-    def staff(self) -> list[tuple[int, str]]:
+    def responsible_doctors(self) -> list[tuple[int, str]]:
         """
-        List the active persons of the practice who may vaccinate.
+        List the doctors who may be responsible for a vaccination.
+
+        Medical assistants may give a vaccination on medical order; the
+        responsibility and the confirmation stay with a doctor
+        (§ 22 IfSG, AE-24).
 
         input arguments:
         - none
         dependencies:
-        - none
+        - _doctors
         output arguments:
-        Pairs of primary key and name of doctors and medical
-        assistants, ordered by name (list)
+        Pairs of primary key and name of active doctors, ordered by
+        name (list)
         """
         with self._database.unit_of_work() as uow:
-            return [(key, name) for key, name in self._staff(uow.session)]
+            return self._doctors(uow.session)
 
     @staticmethod
-    def _staff(session) -> list[tuple[int, str]]:
+    def _doctors(session) -> list[tuple[int, str]]:
         """
-        Query the active doctors and medical assistants.
+        Query the active doctors.
 
         input arguments:
         - session: session of the running unit of work
@@ -234,7 +238,7 @@ class MeasureService(RecordServiceBase):
             select(UserAccount.id, UserAccount.display_name)
             .where(
                 UserAccount.active.is_(True),
-                UserAccount.role.in_([Role.DOCTOR, Role.MEDICAL_ASSISTANT]),
+                UserAccount.role == Role.DOCTOR,
             )
             .order_by(UserAccount.display_name)
         )
@@ -276,22 +280,24 @@ class MeasureService(RecordServiceBase):
 
     def _checked_vaccination(self, session, entered, keep_id=None):
         """
-        Check a vaccination against the persons of the practice.
+        Check a vaccination against the responsible doctors (AE-24).
 
         input arguments:
         - session: session of the running unit of work
         - entered: form values of the vaccination
-        - keep_id: person of the stored vaccination that stays valid
-          even if the account is no longer active, or None
+        - keep_id: responsible doctor of the stored vaccination, who stays
+          valid if the account is no longer active, or None
         dependencies:
-        - check_vaccination
+        - check_vaccination, _doctors
         output arguments:
         Checked data; raises ValidationError
         """
-        staff = {key for key, _ in self._staff(session)}
+        doctors = {key for key, _ in self._doctors(session)}
         if keep_id is not None:
-            staff.add(keep_id)
-        data, errors = check_vaccination(entered, self.today(), staff)
+            kept = session.get(UserAccount, keep_id)
+            if kept is not None and kept.role is Role.DOCTOR:
+                doctors.add(keep_id)
+        data, errors = check_vaccination(entered, self.today(), doctors)
         if errors:
             raise ValidationError(errors)
         return data

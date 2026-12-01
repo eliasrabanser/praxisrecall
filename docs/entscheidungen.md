@@ -27,6 +27,7 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 | AE-21 | Eine Tabelle für durchgeführte Maßnahmen | 01.12.2026 | angenommen | US-10, US-11, US-14 |
 | AE-22 | Namenslisten nach DIN 5007 über eine SQLite-Sortierregel | 01.12.2026 | angenommen | US-04, Ä-12 |
 | AE-23 | Export als geschützter Download ohne Zwischenspeicher | 01.12.2026 | angenommen | US-20, NFA-03 |
+| AE-24 | Impfungen mit impfverantwortlicher Ärzt:in | 01.12.2026 | angenommen | US-10, GR-32, Ä-16 |
 
 ## AE-01 Schichtenarchitektur mit vier Paketen
 
@@ -237,3 +238,13 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 **Verworfen.** Export über einen Link (GET): einfacher, aber ohne Schutz vor ungewollten Aufrufen.
 
 **Folgen.** Jeder Export erzeugt genau einen Eintrag „Akte exportiert“ im Zugriffsprotokoll.
+
+## AE-24 Impfungen mit impfverantwortlicher Ärzt:in
+
+**Kontext.** Nach US-10 dokumentieren MFA und Ärzt:innen Impfungen; GR-32 ordnet jede Impfung der Praxis einer „impfenden Person der Praxis“ zu. MFA dürfen die Injektion auf ärztliche Anordnung übernehmen; Indikation, Aufklärung und Haftung bleiben ärztlich (Robert Koch-Institut, FAQ „Rechtliche Fragen zum Impfen“). § 22 Abs. 2 IfSG verlangt in der Impfdokumentation Name und Anschrift der für die Durchführung verantwortlichen Person und deren Bestätigung, die nicht an Assistenzpersonal delegiert werden kann.
+
+**Entscheidung.** Die einer Impfung zugeordnete Person ist die impfverantwortliche Ärzt:in; Formular, Register, Änderungshistorie und Export bezeichnen sie als „impfverantwortlich“. Auswählbar sind nur aktive Ärzt:innen; dokumentiert eine Ärzt:in, ist sie vorausgewählt. MFA dokumentieren weiterhin und wählen die verantwortliche Ärzt:in. Wer einen Eintrag erfasst hat, zeigt die Änderungshistorie. Die Datenbank bleibt unverändert.
+
+**Verworfen.** Ein zusätzliches Feld für die durchführende Person neben der verantwortlichen Ärzt:in: bildet die Delegation vollständig ab, braucht aber eine neue Spalte und eine Änderung des Datenmodells aus Phase 1.
+
+**Folgen.** Nicht festgehalten wird, wer die Injektion tatsächlich verabreicht hat; das ist eine bewusste Grenze des Prototyps. Termine bleiben nach US-12 einer Ärzt:in zugeordnet; eigene Impfsprechstunden von MFA sind nicht vorgesehen.

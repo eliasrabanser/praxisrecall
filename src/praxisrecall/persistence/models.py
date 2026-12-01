@@ -404,9 +404,10 @@ class Vaccination(PerformedMeasure):
     attributes:
     - vaccine: vaccine used
     - batch_number: batch number, or None for external vaccinations
-    - vaccinated_by_id: vaccinating person of the practice, or None
+    - vaccinated_by_id: doctor responsible for the vaccination
+      (§ 22 IfSG, AE-24), or None
     - external_source: place outside the practice, or None
-    - vaccinated_by: vaccinating person
+    - vaccinated_by: responsible doctor
     """
 
     __mapper_args__ = {"polymorphic_identity": "vaccination"}

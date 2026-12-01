@@ -189,7 +189,7 @@ def record_content(patient: Patient, exported_by: str, now) -> dict:
                 "impfstoff": entry.vaccine,
                 "chargennummer": entry.batch_number,
                 "datum": _day(entry.performed_on),
-                "geimpftVon": _name(entry.vaccinated_by),
+                "impfverantwortlich": _name(entry.vaccinated_by),
                 "externeStelle": entry.external_source,
             }
             for entry in patient.vaccinations

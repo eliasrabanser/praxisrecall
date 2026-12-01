@@ -119,7 +119,7 @@ FIELD_LABELS = {
         "performed_on": "Impfdatum",
         "vaccine": "Impfstoff",
         "batch_number": "Chargennummer",
-        "vaccinated_by_id": "Geimpft von",
+        "vaccinated_by_id": "Impfverantwortlich",
         "external_source": "Externe Stelle",
     },
     "exam": {

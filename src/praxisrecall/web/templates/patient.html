@@ -1,24 +1,12 @@
-{% extends "base.html" %}
+{% extends "record_base.html" %}
 
-{% block title %}{{ patient.last_name }}, {{ patient.first_name }}{% endblock %}
-
-{% block content %}
-<header class="record-header">
-  <p class="breadcrumb"><a href="{{ url_for('patients.search') }}">Patient:innen</a> › {{ patient.last_name }}, {{ patient.first_name }}</p>
-  <div class="page-header-actions">
-    <div>
-      <h1 class="page-title">{{ patient.last_name }}, {{ patient.first_name }}</h1>
-      <p class="record-meta">
-        {{ patient.age }} Jahre, {{ patient.sex.label }}<span class="dot" aria-hidden="true">·</span>geb. <span class="mono">{{ patient.birth_date | date_de }}</span><span class="dot" aria-hidden="true">·</span>{{ patient.insurance_type.label }} <span class="mono">{{ patient.insurance_number }}</span>{% if patient.phone %}<span class="dot" aria-hidden="true">·</span>Tel. <span class="mono">{{ patient.phone }}</span>{% endif %}
-      </p>
-    </div>
-    <a class="button button-secondary" href="{{ url_for('patients.edit', patient_id=patient.id) }}">Stammdaten bearbeiten</a>
-  </div>
-</header>
-
+{% block record_content %}
 <div class="record-grid">
   <section class="panel" aria-labelledby="titel-stammdaten">
-    <h2 class="panel-title" id="titel-stammdaten">Stammdaten</h2>
+    <div class="panel-head">
+      <h2 class="panel-title" id="titel-stammdaten">Stammdaten</h2>
+      {% if can(Permission.PATIENT_WRITE) %}<a href="{{ url_for('patients.edit', patient_id=patient.id) }}">Bearbeiten</a>{% endif %}
+    </div>
     <dl class="facts">
       <dt>Geburtsdatum</dt><dd class="mono">{{ patient.birth_date | date_de }}</dd>
       <dt>Alter</dt><dd>{{ patient.age }} Jahre</dd>
@@ -49,6 +37,7 @@
         <span class="badge badge-muted">keine Einwilligung</span>
         {% endif %}
       </div>
+      {% if can(Permission.PATIENT_WRITE) %}
       <div class="field{% if consent_errors.get(field) %} has-error{% endif %}">
         <label for="{{ field }}">{{ "Widerrufen am" if item.active else "Erteilt am" }}</label>
         <div class="search-row">
@@ -57,6 +46,7 @@
         </div>
         {% if consent_errors.get(field) %}<p class="field-error" id="{{ field }}-fehler">{{ consent_errors[field] }}</p>{% endif %}
       </div>
+      {% endif %}
     </form>
     {% endfor %}
   </section>

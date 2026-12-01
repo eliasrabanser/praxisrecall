@@ -16,11 +16,12 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.patients import ContactChannel, InsuranceType, Sex
+from praxisrecall.domain.record import DiagnosisKind
 from praxisrecall.domain.roles import Role
 from praxisrecall.persistence.versioning import VersionedMixin
 
 #: Version of the database schema; increased with every schema change.
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 
 def _enum_column(enum_class: type[StrEnum]) -> Enum:
@@ -151,6 +152,7 @@ class Patient(VersionedMixin, Base):
     - search_name: folded "last name first name" for the search
     - created_at: point in time of the creation (UTC)
     - consents: consents to be contacted (US-03)
+    - diagnoses, allergies, medications: entries of the record
     - version: version for the optimistic lock (GR-08)
     """
 
@@ -173,6 +175,13 @@ class Patient(VersionedMixin, Base):
     created_at: Mapped[datetime]
     consents: Mapped[list["Consent"]] = relationship(
         back_populates="patient", order_by="Consent.id"
+    )
+    diagnoses: Mapped[list["Diagnosis"]] = relationship(
+        order_by="Diagnosis.id"
+    )
+    allergies: Mapped[list["Allergy"]] = relationship(order_by="Allergy.id")
+    medications: Mapped[list["Medication"]] = relationship(
+        order_by="Medication.id"
     )
 
 
@@ -203,6 +212,97 @@ class Consent(VersionedMixin, Base):
     granted_on: Mapped[date]
     revoked_on: Mapped[date | None]
     patient: Mapped[Patient] = relationship(back_populates="consents")
+
+
+class Diagnosis(VersionedMixin, Base):
+    """
+    Diagnosis with ICD-10 code (Diagnose, US-06, GR-09).
+
+    attributes:
+    - id: primary key
+    - patient_id: patient of the record
+    - icd10_code: ICD-10 code, e.g. "E11.9"
+    - designation: name of the diagnosis
+    - kind: acute or chronic
+    - diagnosed_on: day of the diagnosis
+    - closed_on: day the diagnosis was closed, or None while open
+    - version: version for the optimistic lock (GR-08)
+    """
+
+    __tablename__ = "diagnosis"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(
+        ForeignKey("patient.id"), index=True
+    )
+    icd10_code: Mapped[str] = mapped_column(String(6), index=True)
+    designation: Mapped[str] = mapped_column(String(200))
+    kind: Mapped[DiagnosisKind] = mapped_column(_enum_column(DiagnosisKind))
+    diagnosed_on: Mapped[date]
+    closed_on: Mapped[date | None]
+
+
+class Allergy(VersionedMixin, Base):
+    """
+    Allergy or intolerance (Allergie, US-07, GR-13, GR-34).
+
+    The entry with the trigger "keine bekannt" documents that no
+    allergies are known.
+
+    attributes:
+    - id: primary key
+    - patient_id: patient of the record
+    - trigger: substance that triggers the reaction
+    - reaction: observed reaction, or None
+    - recorded_on: day of the entry
+    - lifted_on: day the entry was lifted, or None
+    - version: version for the optimistic lock (GR-08)
+    """
+
+    __tablename__ = "allergy"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(
+        ForeignKey("patient.id"), index=True
+    )
+    trigger: Mapped[str] = mapped_column(String(200))
+    reaction: Mapped[str | None] = mapped_column(String(200))
+    recorded_on: Mapped[date]
+    lifted_on: Mapped[date | None]
+
+
+class Medication(VersionedMixin, Base):
+    """
+    Medication of a patient (Medikation, US-08, GR-10, GR-32).
+
+    attributes:
+    - id: primary key
+    - patient_id: patient of the record
+    - substance, dosage, schedule: active substance, dosage, schedule
+    - start_date: first day
+    - end_date: last day, or None
+    - prescribed_by_id: prescribing doctor of the practice, or None
+    - external_source: prescribing place outside the practice, or None
+    - prescribed_by: prescribing doctor
+    - version: version for the optimistic lock (GR-08)
+    """
+
+    __tablename__ = "medication"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(
+        ForeignKey("patient.id"), index=True
+    )
+    substance: Mapped[str] = mapped_column(String(200))
+    dosage: Mapped[str] = mapped_column(String(200))
+    schedule: Mapped[str] = mapped_column(String(200))
+    start_date: Mapped[date]
+    end_date: Mapped[date | None]
+    prescribed_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("user_account.id")
+    )
+    external_source: Mapped[str | None] = mapped_column(String(100))
+    prescribed_by: Mapped[UserAccount | None] = relationship()
 
 
 class ChangeRecord(Base):

@@ -13,16 +13,18 @@ from flask import Flask
 
 from praxisrecall.config import Settings, load_or_create_secret_key
 from praxisrecall.domain.clock import utc_now
+from praxisrecall.domain.permissions import Permission
 from praxisrecall.persistence.database import Database
 from praxisrecall.services.account_service import AccountService
 from praxisrecall.services.audit_service import AuditService
 from praxisrecall.services.patient_service import PatientService
+from praxisrecall.services.record_service import RecordService
 from praxisrecall.services.system_service import SystemService
 from praxisrecall.services.user_admin_service import (
     UserAdministrationService,
 )
-from praxisrecall.web import admin, auth, patients, views
-from praxisrecall.web.access import register_access
+from praxisrecall.web import admin, auth, patients, record, views
+from praxisrecall.web.access import can, register_access
 from praxisrecall.web.context import EXTENSION_KEY, AppServices
 from praxisrecall.web.csrf import register_csrf
 from praxisrecall.web.errors import register_error_handlers
@@ -72,6 +74,7 @@ def create_app(
         audit=AuditService(database, clock),
         users=UserAdministrationService(database, clock),
         patients=PatientService(database, clock),
+        records=RecordService(database, clock),
     )
     register_security(app)
     register_csrf(app)
@@ -83,4 +86,7 @@ def create_app(
     app.register_blueprint(views.bp)
     app.register_blueprint(admin.bp)
     app.register_blueprint(patients.bp)
+    app.register_blueprint(record.bp)
+    app.add_template_global(can, "can")
+    app.add_template_global(Permission, "Permission")
     return app

@@ -22,6 +22,8 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 | AE-16 | Neutrale Meldung auch während einer Sperre | 30.11.2026 | angenommen | US-01, NFA-05, Ä-01 |
 | AE-17 | Passwortregel nach D11, angelehnt an NIST | 30.11.2026 | angenommen | NFA-01, D11 |
 | AE-18 | Patientensuche über eine normalisierte Namensspalte | 30.11.2026 | angenommen | US-04 |
+| AE-19 | Gemeinsames Erfassungsformular für Akteneinträge | 30.11.2026 | angenommen | D05, US-06 bis US-11 |
+| AE-20 | JavaScript nur als progressive Verbesserung | 01.12.2026 | angenommen | NFA-11, NFA-18, Ä-08 |
 
 ## AE-01 Schichtenarchitektur mit vier Paketen
 
@@ -182,3 +184,23 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 **Verworfen.** Volltextsuche mit SQLite FTS5: findet Wortanfänge, aber keine beliebigen Teilbegriffe, und braucht eine zweite Tabelle. Normalisierung in der Datenbank über eine eigene SQL-Funktion: an die Verbindung gebunden und schwerer zu testen.
 
 **Folgen.** Ein Test mit 1.000 Datensätzen prüft die Antwortzeit (US-04 AK 3).
+
+## AE-19 Gemeinsames Erfassungsformular für Akteneinträge
+
+**Kontext.** Dialog D05 erfasst und bearbeitet Einträge unterschiedlicher Art: Diagnosen, Medikation und später Vitalwerte, Impfungen und Vorsorgeuntersuchungen. Die Formulare unterscheiden sich nur in ihren Feldern.
+
+**Entscheidung.** Eine Vorlage (`entry_form.html`) stellt alle Eintragsarten dar. Jede View beschreibt ihre Felder als Liste mit Name, Beschriftung, Art (Text, Datum, Auswahl), Pflicht und Hinweis. Fehlermeldungen, Versionsfeld (GR-08) und Gestaltung sind damit für alle Eintragsarten gleich.
+
+**Verworfen.** Eine Vorlage je Eintragsart: mehr gleichartiger Code, und Abweichungen bei Meldungen oder Pflichtkennzeichnung wären wahrscheinlicher.
+
+**Folgen.** Neue Eintragsarten brauchen nur eine Feldbeschreibung, Fachregeln in der Domäne und einen Service.
+
+## AE-20 JavaScript nur als progressive Verbesserung
+
+**Kontext.** Alle Seiten werden auf dem Server erzeugt und funktionieren ohne JavaScript. Beim Test von Iteration 1 fiel auf, dass Eingaben in einem Formular ohne Rückfrage verloren gehen, wenn man die Seite verlässt (Ä-08). Das lässt sich nur im Browser erkennen.
+
+**Entscheidung.** Eine einzelne Skriptdatei (`static/js/app.js`, ohne Bibliotheken) beobachtet Formulare mit dem Attribut `data-unsaved-warning`. Verlässt man die Seite mit ungespeicherten Änderungen über einen Link oder ein anderes Formular, erscheint ein Dialog mit den Wahlmöglichkeiten „Weiter bearbeiten“ und „Änderungen verwerfen“; beim Neuladen, Schließen oder Zurückgehen erscheint die Warnung des Browsers. Ohne JavaScript arbeiten alle Formulare unverändert. Die Sicherheitsrichtlinie bleibt bei `script-src 'self'`: kein Inline-Skript, keine fremde Quelle.
+
+**Verworfen.** Ein JavaScript-Framework: unverhältnismäßig für eine einzelne Funktion. Zwischenspeichern von Entwürfen im Browser: Gesundheitsdaten sollen nicht im Browserspeicher liegen.
+
+**Folgen.** Die Logik wird außerhalb der Python-Tests in einer simulierten Browser-Umgebung geprüft; die Python-Tests prüfen Einbindung und Markierung der Formulare.

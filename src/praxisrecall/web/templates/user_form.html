@@ -25,7 +25,7 @@
 {% endif %}
 
 <div class="form-stack">
-  <form class="form form-narrow panel" method="post" action="{{ url_for('admin.user_new') if creating else url_for('admin.user_edit', user_id=account.id) }}">
+  <form class="form form-narrow panel" method="post" action="{{ url_for('admin.user_new') if creating else url_for('admin.user_edit', user_id=account.id) }}" data-unsaved-warning{% if errors %} data-unsaved{% endif %}>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% if creating %}
     {{ input_field("username", "Benutzername", form.username, errors, autocomplete="off", maxlength=60, hint="3 bis 60 Zeichen: Buchstaben ohne Umlaute, Ziffern, Punkt, Binde- oder Unterstrich") }}
@@ -50,7 +50,7 @@
   </form>
 
   {% if not creating %}
-  <form class="form form-narrow panel" method="post" action="{{ url_for('admin.user_password', user_id=account.id) }}">
+  <form class="form form-narrow panel" method="post" action="{{ url_for('admin.user_password', user_id=account.id) }}" data-unsaved-warning>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <h2 class="panel-title">Initialpasswort neu setzen</h2>
     <p class="panel-text">Bei der nächsten Anmeldung muss das Passwort geändert werden. Eine Sperre nach Fehlversuchen wird dabei aufgehoben.</p>

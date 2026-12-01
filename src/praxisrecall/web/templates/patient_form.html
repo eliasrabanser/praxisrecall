@@ -16,7 +16,7 @@
 <p class="message message-error" role="alert">{{ error }}</p>
 {% endif %}
 
-<form class="form panel form-wide" method="post" action="{{ url_for('patients.create') if creating else url_for('patients.edit', patient_id=patient.id) }}">
+<form class="form panel form-wide" method="post" action="{{ url_for('patients.create') if creating else url_for('patients.edit', patient_id=patient.id) }}" data-unsaved-warning{% if errors or duplicates %} data-unsaved{% endif %}>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if not creating %}<input type="hidden" name="version" value="{{ version }}">{% endif %}
 
@@ -48,7 +48,7 @@
 
   <div class="form-actions">
     <button class="button" type="submit">{% if duplicates %}Trotzdem anlegen{% elif creating %}Patient:in anlegen{% else %}Änderungen speichern{% endif %}</button>
-    <a class="button button-secondary" href="{{ url_for('patients.search') if creating else url_for('patients.record', patient_id=patient.id) }}">Abbrechen</a>
+    <a class="button button-secondary" href="{{ url_for('patients.search') if creating else url_for('patients.master_data', patient_id=patient.id) }}">Abbrechen</a>
   </div>
 </form>
 {% endblock %}

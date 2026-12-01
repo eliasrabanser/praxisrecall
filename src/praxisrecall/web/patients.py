@@ -207,24 +207,66 @@ def create() -> str | Response:
 @requires(Permission.PATIENT_READ)
 def record(patient_id: int) -> str:
     """
-    Show the record with master data and consents (D04).
+    Show the overview of the record (D04, US-05).
 
     input arguments:
     - patient_id: primary key of the patient
     dependencies:
-    - PatientService.patient (records the access, NFA-03)
+    - RecordService.overview (records the access, NFA-03)
     output arguments:
-    The rendered record (HTML)
+    The rendered overview (HTML)
     """
+    try:
+        overview = services().records.overview(g.user.id, patient_id)
+    except NotFoundError:
+        abort(404)
     return render_template(
-        "patient.html",
-        patient=_open_record(patient_id),
-        today=services().patients.today(),
-        consent_errors={},
+        "record_overview.html", record=overview.header, overview=overview
     )
 
 
-@bp.route("/<int:patient_id>/stammdaten", methods=["GET", "POST"])
+def _master_data_page(patient_id: int, consent_errors=None) -> str:
+    """
+    Render the register with master data and consents.
+
+    input arguments:
+    - patient_id: primary key of the patient
+    - consent_errors: German message per consent form, or None
+    dependencies:
+    - RecordService.header (records the access, NFA-03)
+    output arguments:
+    The rendered register (HTML)
+    """
+    try:
+        header = services().records.header(g.user.id, patient_id)
+    except NotFoundError:
+        abort(404)
+    return render_template(
+        "patient.html",
+        record=header,
+        patient=header.patient,
+        today=services().patients.today(),
+        consent_errors=consent_errors or {},
+    )
+
+
+@bp.get("/<int:patient_id>/stammdaten")
+@requires(Permission.PATIENT_READ)
+def master_data(patient_id: int) -> str:
+    """
+    Show master data and consents of a record (D04, US-03).
+
+    input arguments:
+    - patient_id: primary key of the patient
+    dependencies:
+    - _master_data_page
+    output arguments:
+    The rendered register (HTML)
+    """
+    return _master_data_page(patient_id)
+
+
+@bp.route("/<int:patient_id>/stammdaten/bearbeiten", methods=["GET", "POST"])
 @requires(Permission.PATIENT_WRITE)
 def edit(patient_id: int) -> str | Response:
     """
@@ -264,7 +306,7 @@ def edit(patient_id: int) -> str | Response:
             error=failure.message,
         )
     flash("Die Stammdaten wurden gespeichert.", "info")
-    return redirect(url_for("patients.record", patient_id=patient_id))
+    return redirect(url_for("patients.master_data", patient_id=patient_id))
 
 
 @bp.post("/<int:patient_id>/einwilligungen")
@@ -296,14 +338,9 @@ def consent(patient_id: int) -> str | Response:
     except NotFoundError:
         abort(404)
     except ValidationError as failure:
-        return render_template(
-            "patient.html",
-            patient=_open_record(patient_id),
-            today=patients.today(),
-            consent_errors=failure.field_errors,
-        )
+        return _master_data_page(patient_id, failure.field_errors)
     except ConflictError as failure:
         flash(failure.message, "error")
     else:
         flash("Die Einwilligung wurde gespeichert.", "info")
-    return redirect(url_for("patients.record", patient_id=patient_id))
+    return redirect(url_for("patients.master_data", patient_id=patient_id))

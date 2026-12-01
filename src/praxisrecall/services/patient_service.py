@@ -233,6 +233,46 @@ def _current_consent(patient: Patient, channel: ContactChannel):
     return consents[-1] if consents else None
 
 
+def patient_view(patient: Patient, today: date) -> PatientView:
+    """
+    Convert a stored patient into the view of the record header.
+
+    input arguments:
+    - patient: stored patient with consents
+    - today: reference day of the age
+    dependencies:
+    - age_on, _current_consent
+    output arguments:
+    Record view (PatientView)
+    """
+    consents = []
+    for channel in ContactChannel:
+        current = _current_consent(patient, channel)
+        consents.append(
+            ConsentView(
+                channel=channel,
+                granted_on=current.granted_on if current else None,
+                revoked_on=current.revoked_on if current else None,
+            )
+        )
+    return PatientView(
+        id=patient.id,
+        first_name=patient.first_name,
+        last_name=patient.last_name,
+        birth_date=patient.birth_date,
+        sex=patient.sex,
+        insurance_type=patient.insurance_type,
+        insurance_number=patient.insurance_number,
+        address=patient.address,
+        phone=patient.phone,
+        email=patient.email,
+        emergency_contact=patient.emergency_contact,
+        age=age_on(patient.birth_date, today),
+        consents=consents,
+        version=patient.version,
+    )
+
+
 class PatientService:
     """Use cases for patient master data, consents and search."""
 
@@ -294,36 +334,11 @@ class PatientService:
         input arguments:
         - patient: stored patient with consents
         dependencies:
-        - age_on, _current_consent
+        - patient_view
         output arguments:
         Record view (PatientView)
         """
-        consents = []
-        for channel in ContactChannel:
-            current = _current_consent(patient, channel)
-            consents.append(
-                ConsentView(
-                    channel=channel,
-                    granted_on=current.granted_on if current else None,
-                    revoked_on=current.revoked_on if current else None,
-                )
-            )
-        return PatientView(
-            id=patient.id,
-            first_name=patient.first_name,
-            last_name=patient.last_name,
-            birth_date=patient.birth_date,
-            sex=patient.sex,
-            insurance_type=patient.insurance_type,
-            insurance_number=patient.insurance_number,
-            address=patient.address,
-            phone=patient.phone,
-            email=patient.email,
-            emergency_contact=patient.emergency_contact,
-            age=age_on(patient.birth_date, self.today()),
-            consents=consents,
-            version=patient.version,
-        )
+        return patient_view(patient, self.today())
 
     def search(self, term: str) -> list[PatientSummary]:
         """

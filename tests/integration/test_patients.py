@@ -150,7 +150,7 @@ def test_master_data_change_is_recorded(web, services):
     create(web)
     patient = stored(services)
     response = web.post(
-        f"/patienten/{patient.id}/stammdaten",
+        f"/patienten/{patient.id}/stammdaten/bearbeiten",
         {**ANNA, "phone": "0151 9999999", "version": str(patient.version)},
     )
     assert response.status_code == 302
@@ -165,7 +165,7 @@ def test_outdated_master_data_form_is_rejected(web, services):
     web.login("weber")
     create(web)
     opened = stored(services)
-    url = f"/patienten/{opened.id}/stammdaten"
+    url = f"/patienten/{opened.id}/stammdaten/bearbeiten"
     form = {**ANNA, "version": str(opened.version)}
     web.post(url, {**form, "phone": "0151 1111111"})
     page = web.post(url, {**form, "phone": "0151 2222222"})
@@ -182,13 +182,14 @@ def test_consents_are_recorded_per_channel_with_date(web, services):
     web.post(
         url, {"kanal": "email", "aktion": "erteilen", "datum": "15.11.2026"}
     )
-    page = web.client.get(f"/patienten/{patient.id}").get_data(as_text=True)
+    master_data = f"/patienten/{patient.id}/stammdaten"
+    page = web.client.get(master_data).get_data(as_text=True)
     assert "erteilt am 15.11.2026" in page
     assert "keine Einwilligung" in page
     web.post(
         url, {"kanal": "email", "aktion": "widerrufen", "datum": "01.12.2026"}
     )
-    page = web.client.get(f"/patienten/{patient.id}").get_data(as_text=True)
+    page = web.client.get(master_data).get_data(as_text=True)
     assert "widerrufen am 01.12.2026" in page
     grant, revocation = changes(services, "consent")
     assert grant.old_content is None
@@ -276,6 +277,7 @@ def test_administration_cannot_open_patient_pages(web, services):
         "/patienten/neu",
         f"/patienten/{patient_id}",
         f"/patienten/{patient_id}/stammdaten",
+        f"/patienten/{patient_id}/stammdaten/bearbeiten",
     ):
         assert web.client.get(url).status_code == 403
 

@@ -367,6 +367,7 @@ a {
 
 .field {
   display: grid;
+  align-content: start;
   gap: 0.25rem;
 }
 
@@ -721,6 +722,7 @@ a {
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  align-items: start;
   gap: 1rem 1.25rem;
 }
 
@@ -737,6 +739,195 @@ a {
 .duplicate-list {
   margin: 0 0 0.5rem;
   padding-left: 1.25rem;
+}
+
+/* Medical record (D04, D05) */
+
+.allergy-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid #b3362f;
+  border-radius: var(--radius);
+  background: #fbeceb;
+  color: #8a231d;
+  text-decoration: none;
+}
+
+.allergy-banner-quiet {
+  border-color: var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+
+.allergy-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: none;
+}
+
+.allergy-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.allergy-item + .allergy-item::before {
+  content: ", ";
+}
+
+.record-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.record-tabs a {
+  padding: 0.5rem 0.875rem;
+  border-bottom: 3px solid transparent;
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.record-tabs a[aria-current="page"] {
+  border-bottom-color: var(--color-gold);
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.menu {
+  position: relative;
+}
+
+.menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.menu-list {
+  position: absolute;
+  right: 0;
+  z-index: 5;
+  min-width: 12rem;
+  margin: 0.25rem 0 0;
+  padding: 0.375rem 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+.menu-list a {
+  display: block;
+  padding: 0.375rem 0.875rem;
+}
+
+.register-head,
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.panel-head .panel-title {
+  margin-bottom: 0;
+}
+
+.section-gap {
+  margin-top: 1.5rem;
+}
+
+.entry-line {
+  margin: 0 0 0.5rem;
+}
+
+.entry-code {
+  margin-right: 0.375rem;
+}
+
+.entry-note {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.row-muted td {
+  color: var(--color-muted);
+}
+
+.inline-action {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.inline-action input {
+  width: 6.5rem;
+  padding: 0.25rem 0.375rem;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.inline-action .field-error {
+  flex-basis: 100%;
+}
+
+/* Equal heights and a calm focus ring for all input controls */
+
+.field input:not([type="checkbox"]),
+.field select,
+.search-row input {
+  height: 2.5rem;
+}
+
+.field input:focus-visible,
+.field select:focus-visible,
+.search-row input:focus-visible,
+.inline-action input:focus-visible {
+  border-color: var(--color-navy);
+  outline: 2px solid var(--color-navy);
+  outline-offset: 1px;
+}
+
+/* Dialog for unsaved changes (AE-20) */
+
+.dialog {
+  max-width: 28rem;
+  padding: 1.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 12px 32px rgb(27 38 64 / 25%);
+}
+
+.dialog::backdrop {
+  background: rgb(27 38 64 / 45%);
+}
+
+.dialog-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.dialog p {
+  margin: 0 0 1.25rem;
 }
 
 /* Tiles of the administration start page */
@@ -763,8 +954,11 @@ a {
 /* Buttons: filled for the main action (specification, section 6.2). */
 
 .button {
-  display: inline-block;
-  padding: 0.5rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  padding: 0.375rem 1rem;
   border: 1px solid var(--color-navy);
   border-radius: var(--radius);
   background: var(--color-navy);

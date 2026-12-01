@@ -22,6 +22,8 @@ class AccessAction(StrEnum):
     PATIENT_CREATED = "patient_created"
     PATIENT_UPDATED = "patient_updated"
     CONSENT_CHANGED = "consent_changed"
+    ENTRY_CREATED = "entry_created"
+    ENTRY_UPDATED = "entry_updated"
 
     @property
     def label(self) -> str:
@@ -40,4 +42,6 @@ _LABELS = {
     AccessAction.PATIENT_CREATED: "Patient:in angelegt",
     AccessAction.PATIENT_UPDATED: "Stammdaten geändert",
     AccessAction.CONSENT_CHANGED: "Einwilligung geändert",
+    AccessAction.ENTRY_CREATED: "Akteneintrag angelegt",
+    AccessAction.ENTRY_UPDATED: "Akteneintrag geändert",
 }

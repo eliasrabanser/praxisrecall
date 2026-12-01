@@ -1,0 +1,29 @@
+{% extends "record_base.html" %}
+{% from "_forms.html" import input_field, select_field %}
+
+{% block record_content %}
+{% if error %}
+<p class="message message-error" role="alert">{{ error }}</p>
+{% endif %}
+<form class="form panel form-wide" method="post" data-unsaved-warning{% if errors %} data-unsaved{% endif %}>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if version is defined %}<input type="hidden" name="version" value="{{ version }}">{% endif %}
+  <h2 class="panel-title">{{ title }}</h2>
+  <div class="form-grid">
+    {% for field in fields %}
+      {% set required = field.get("required", true) %}
+      {% if field.get("options") is not none and field.options is defined %}
+        {{ select_field(field.name, field.label, field.options, values.get(field.name, ""), errors, required=required, empty=field.get("empty", "Bitte auswählen")) }}
+      {% elif field.get("date") %}
+        {{ input_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=10, placeholder="TT.MM.JJJJ", inputmode="numeric", autocomplete="off") }}
+      {% else %}
+        {{ input_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=field.get("maxlength", 200), hint=field.get("hint"), autocomplete="off") }}
+      {% endif %}
+    {% endfor %}
+  </div>
+  <div class="form-actions">
+    <button class="button" type="submit">Speichern</button>
+    <a class="button button-secondary" href="{{ cancel }}">Abbrechen</a>
+  </div>
+</form>
+{% endblock %}

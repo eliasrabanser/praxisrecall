@@ -6,6 +6,7 @@
   <title>{% block title %}{% endblock %} – PraxisRecall</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#inhalt">Zum Inhalt springen</a>
@@ -46,5 +47,13 @@
     </main>
   </div>
   {% endblock %}
+<dialog class="dialog" id="ungespeichert" aria-labelledby="ungespeichert-titel" aria-describedby="ungespeichert-text">
+  <h2 class="dialog-title" id="ungespeichert-titel">Ungespeicherte Änderungen</h2>
+  <p id="ungespeichert-text">Die Eingaben in diesem Formular sind noch nicht gespeichert. Beim Verlassen der Seite gehen sie verloren.</p>
+  <div class="form-actions">
+    <button class="button" type="button" data-dialog="bleiben" autofocus>Weiter bearbeiten</button>
+    <button class="button button-secondary" type="button" data-dialog="verwerfen">Änderungen verwerfen</button>
+  </div>
+</dialog>
 </body>
 </html>

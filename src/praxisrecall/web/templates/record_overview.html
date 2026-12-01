@@ -1,0 +1,26 @@
+{% extends "record_base.html" %}
+
+{% block record_content %}
+<div class="record-grid">
+  <section class="panel" aria-labelledby="titel-diagnosen">
+    <h2 class="panel-title" id="titel-diagnosen">Aktuelle Diagnosen</h2>
+    {% for diagnosis in overview.open_diagnoses %}
+    <p class="entry-line"><span class="mono entry-code">{{ diagnosis.icd10_code }}</span> {{ diagnosis.designation }}<span class="entry-note">{{ diagnosis.kind.label }} · seit {{ diagnosis.diagnosed_on.strftime("%m/%Y") }}</span></p>
+    {% else %}
+    <p class="panel-text">Keine offenen Diagnosen.</p>
+    {% endfor %}
+  </section>
+
+  <section class="panel" aria-labelledby="titel-medikation">
+    <h2 class="panel-title" id="titel-medikation">Medikation</h2>
+    {% for medication in overview.current_medications %}
+    <p class="entry-line"><strong>{{ medication.substance }}</strong> {{ medication.dosage }}<span class="entry-note mono">{{ medication.schedule }}</span></p>
+    {% else %}
+    <p class="panel-text">Keine aktuelle Medikation.</p>
+    {% endfor %}
+    {% if overview.discontinued_count %}
+    <p class="panel-text"><a href="{{ url_for('record.medications', patient_id=record.patient.id) }}">{{ overview.discontinued_count }} abgesetzte{{ "s" if overview.discontinued_count == 1 else "" }} Medikament{{ "" if overview.discontinued_count == 1 else "e" }} in der Historie</a></p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

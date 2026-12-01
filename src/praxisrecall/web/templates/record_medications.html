@@ -1,0 +1,57 @@
+{% extends "record_base.html" %}
+
+{% block record_content %}
+{% set writer = can(Permission.MEDICAL_WRITE) %}
+<div class="register-head">
+  <h2 class="section-title">Aktuelle Medikation</h2>
+  {% if writer %}<a class="button" href="{{ url_for('record.medication_new', patient_id=record.patient.id) }}">Medikation hinzufügen</a>{% endif %}
+</div>
+<div class="table-wrap">
+  <table class="data-table">
+    <thead><tr><th scope="col">Wirkstoff</th><th scope="col">Dosierung</th><th scope="col">Schema</th><th scope="col">Seit</th><th scope="col">Verordnet von</th>{% if writer %}<th scope="col"><span class="visually-hidden">Aktionen</span></th>{% endif %}</tr></thead>
+    <tbody>
+      {% for medication in register.current %}
+      <tr>
+        <td><strong>{{ medication.substance }}</strong></td>
+        <td>{{ medication.dosage }}</td>
+        <td class="mono">{{ medication.schedule }}</td>
+        <td class="mono">{{ medication.start_date | date_de }}{% if medication.end_date %} bis {{ medication.end_date | date_de }}{% endif %}</td>
+        <td>{{ medication.prescriber }}</td>
+        {% if writer %}
+        <td class="cell-action">
+          <a href="{{ url_for('record.medication_edit', patient_id=record.patient.id, entry_id=medication.id) }}">Bearbeiten</a>
+          <form class="inline-form" method="post" action="{{ url_for('record.medication_discontinue', patient_id=record.patient.id, entry_id=medication.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="version" value="{{ medication.version }}">
+            <button class="link-button" type="submit">Absetzen</button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+      {% else %}
+      <tr><td class="empty-state" colspan="6">Keine aktuelle Medikation.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if register.earlier %}
+<h2 class="section-title section-gap">Abgesetzte Medikation</h2>
+<div class="table-wrap">
+  <table class="data-table">
+    <thead><tr><th scope="col">Wirkstoff</th><th scope="col">Dosierung</th><th scope="col">Schema</th><th scope="col">Zeitraum</th><th scope="col">Verordnet von</th></tr></thead>
+    <tbody>
+      {% for medication in register.earlier %}
+      <tr class="row-muted">
+        <td>{{ medication.substance }}</td>
+        <td>{{ medication.dosage }}</td>
+        <td class="mono">{{ medication.schedule }}</td>
+        <td class="mono">{{ medication.start_date | date_de }} – {{ medication.end_date | date_de }}</td>
+        <td>{{ medication.prescriber }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

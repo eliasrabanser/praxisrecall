@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% set patient = record.patient %}
+
+{% block title %}{{ patient.last_name }}, {{ patient.first_name }}{% endblock %}
+
+{% block content %}
+<header class="record-header">
+  <p class="breadcrumb"><a href="{{ url_for('patients.search') }}">Patient:innen</a> › {{ patient.last_name }}, {{ patient.first_name }}</p>
+  <div class="page-header-actions">
+    <div>
+      <h1 class="page-title">{{ patient.first_name }} {{ patient.last_name }}</h1>
+      <p class="record-meta">
+        {{ patient.age }} Jahre, {{ patient.sex.label }}<span class="dot" aria-hidden="true">·</span>geb. <span class="mono">{{ patient.birth_date | date_de }}</span><span class="dot" aria-hidden="true">·</span>{{ patient.insurance_type.label }} <span class="mono">{{ patient.insurance_number }}</span>{% if patient.phone %}<span class="dot" aria-hidden="true">·</span>Tel. <span class="mono">{{ patient.phone }}</span>{% endif %}
+      </p>
+    </div>
+    {% if can(Permission.MEDICAL_WRITE) %}
+    <details class="menu">
+      <summary class="button">Eintrag hinzufügen</summary>
+      <ul class="menu-list">
+        <li><a href="{{ url_for('record.diagnosis_new', patient_id=patient.id) }}">Diagnose</a></li>
+        <li><a href="{{ url_for('record.allergies', patient_id=patient.id) }}#neue-allergie">Allergie</a></li>
+        <li><a href="{{ url_for('record.medication_new', patient_id=patient.id) }}">Medikation</a></li>
+      </ul>
+    </details>
+    {% endif %}
+  </div>
+</header>
+
+{% set allergies = record.allergies %}
+<a class="allergy-banner{% if not allergies.active %} allergy-banner-quiet{% endif %}" href="{{ url_for('record.allergies', patient_id=patient.id) }}">
+  {% if allergies.active %}
+  <svg class="allergy-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14.5H1Z" fill="currentColor"/><path d="M8 6v4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="12.2" r="0.9" fill="#fff"/></svg>
+  {% endif %}
+  <span class="allergy-label">Allergien</span>
+  <span class="allergy-items">
+    {% if allergies.active %}
+      {% for allergy in allergies.active %}<span class="allergy-item">{{ allergy.trigger }}{% if allergy.reaction %} – {{ allergy.reaction }}{% endif %}</span>{% endfor %}
+    {% elif allergies.none_known %}keine bekannt{% else %}nicht erfasst{% endif %}
+  </span>
+</a>
+
+{% set tabs = [
+  ("Übersicht", "patients.record"),
+  ("Diagnosen", "record.diagnoses"),
+  ("Medikation", "record.medications"),
+  ("Allergien", "record.allergies"),
+  ("Stammdaten", "patients.master_data"),
+] %}
+<nav class="record-tabs" aria-label="Register der Akte">
+  {% for label, endpoint in tabs %}
+  <a href="{{ url_for(endpoint, patient_id=patient.id) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+
+{% block record_content %}{% endblock %}
+{% endblock %}

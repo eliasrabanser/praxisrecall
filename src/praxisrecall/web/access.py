@@ -215,3 +215,21 @@ def register_access(app: Flask) -> None:
     none
     """
     app.before_request(check_access)
+
+
+def can(permission: Permission) -> bool:
+    """
+    Check in templates whether the logged-in person has a permission.
+
+    The check only hides controls; every view still declares and checks
+    its own permission (AE-12).
+
+    input arguments:
+    - permission: permission of table 7
+    dependencies:
+    - has_permission
+    output arguments:
+    True if a person is logged in and has the permission
+    """
+    user = g.get("user")
+    return user is not None and has_permission(user.role, permission)

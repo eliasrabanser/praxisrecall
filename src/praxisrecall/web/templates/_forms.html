@@ -12,12 +12,12 @@
 </div>
 {% endmacro %}
 
-{% macro select_field(name, label, options, selected="", errors={}) %}
+{% macro select_field(name, label, options, selected="", errors={}, required=true, empty="Bitte auswählen") %}
 {% set error = errors.get(name) %}
 <div class="field{% if error %} has-error{% endif %}">
-  <label for="{{ name }}">{{ label }} <span class="required" aria-hidden="true">*</span></label>
-  <select id="{{ name }}" name="{{ name }}" required{% if error %} aria-invalid="true" aria-describedby="{{ name }}-fehler"{% endif %}>
-    <option value="">Bitte auswählen</option>
+  <label for="{{ name }}">{{ label }}{% if required %} <span class="required" aria-hidden="true">*</span>{% endif %}</label>
+  <select id="{{ name }}" name="{{ name }}"{% if required %} required{% endif %}{% if error %} aria-invalid="true" aria-describedby="{{ name }}-fehler"{% endif %}>
+    <option value="">{{ empty }}</option>
     {% for value, text in options %}
     <option value="{{ value }}"{% if value == selected %} selected{% endif %}>{{ text }}</option>
     {% endfor %}

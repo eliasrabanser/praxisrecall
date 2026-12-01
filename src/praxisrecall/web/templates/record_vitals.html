@@ -1,0 +1,30 @@
+{% extends "record_base.html" %}
+{% from "_marks.html" import mark %}
+
+{% block record_content %}
+{% set writer = can(Permission.VACCINATION_VITALS_WRITE) %}
+<div class="register-head">
+  <h2 class="section-title">Vitalwerte</h2>
+  {% if writer %}<a class="button" href="{{ url_for('vitals.create', patient_id=record.patient.id) }}">Vitalwerte erfassen</a>{% endif %}
+</div>
+<div class="table-wrap">
+  <table class="data-table">
+    <thead><tr><th scope="col">Gemessen</th><th scope="col">Größe</th><th scope="col">Gewicht</th><th scope="col">BMI</th><th scope="col">Blutdruck</th>{% if writer %}<th scope="col"><span class="visually-hidden">Aktionen</span></th>{% endif %}</tr></thead>
+    <tbody>
+      {% for vital in register.current %}
+      <tr>
+        <td class="mono">{{ vital.measured_at | local_datetime }}</td>
+        <td>{% if vital.height_cm is not none %}{{ vital.height_cm | decimal_de(trim=true) }} cm{% else %}–{% endif %}</td>
+        <td>{% if vital.weight_kg is not none %}{{ vital.weight_kg | decimal_de(trim=true) }} kg{% else %}–{% endif %}</td>
+        <td>{{ vital.bmi | decimal_de }} {{ mark(vital.bmi_flag) }}</td>
+        <td>{% if vital.systolic is not none %}<span class="mono">{{ vital.systolic }}/{{ vital.diastolic }}</span> mmHg {{ mark(vital.pressure_flag) }}{% else %}–{% endif %}</td>
+        {% if writer %}<td class="cell-action"><a href="{{ url_for('vitals.edit', patient_id=record.patient.id, entry_id=vital.id) }}">Bearbeiten</a></td>{% endif %}
+      </tr>
+      {% else %}
+      <tr><td class="empty-state" colspan="6">Noch keine Vitalwerte erfasst.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="panel-text section-gap">Der BMI wird aus dem Gewicht und der zuletzt erfassten Größe berechnet. Kennzeichnung nach WHO (BMI bei Erwachsenen) und ESH (Blutdruck); die Diagnose stellen die behandelnden Ärzt:innen.</p>
+{% endblock %}

@@ -16,10 +16,14 @@
   <div class="search-row">
     <input id="suche" name="q" type="search" value="{{ term }}" placeholder="z. B. Berger, 12.04.1968 oder A123456789" maxlength="200" autofocus>
     <button class="button" type="submit">Suchen</button>
+    {% if term %}<a class="button button-secondary" href="{{ url_for('patients.search') }}">Alle anzeigen</a>{% endif %}
   </div>
 </form>
 
-{% if term %}
+<div class="register-head">
+  <h2 class="section-title">{% if term %}Treffer für „{{ term }}“{% else %}Alle Patient:innen{% endif %}</h2>
+  {% if result.total %}<p class="panel-text">alphabetisch nach Nachname · {{ result.total }} {{ "Eintrag" if result.total == 1 else "Einträge" }}</p>{% endif %}
+</div>
 <div class="table-wrap">
   <table class="data-table">
     <thead>
@@ -30,7 +34,7 @@
       </tr>
     </thead>
     <tbody>
-      {% for hit in hits %}
+      {% for hit in result.entries %}
       <tr>
         <td><a href="{{ url_for('patients.record', patient_id=hit.id) }}">{{ hit.last_name }}, {{ hit.first_name }}</a></td>
         <td class="mono">{{ hit.birth_date | date_de }}</td>
@@ -38,16 +42,19 @@
       </tr>
       {% else %}
       <tr>
-        <td class="empty-state" colspan="3">Keine Treffer für „{{ term }}“.</td>
+        <td class="empty-state" colspan="3">{% if term %}Keine Treffer für „{{ term }}“.{% else %}Noch keine Patient:innen erfasst.{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
-{% if truncated %}
-<p class="panel-text">Es werden die ersten 100 Treffer angezeigt. Bitte den Suchbegriff eingrenzen.</p>
-{% endif %}
-{% else %}
-<p class="panel-text">{{ total }} Patient:innen in der Praxis.</p>
+
+{% if result.pages > 1 %}
+{% set query = {"q": term} if term else {} %}
+<nav class="pagination" aria-label="Seiten der Liste">
+  {% if result.page > 1 %}<a href="{{ url_for('patients.search', seite=result.page - 1, **query) }}">‹ Vorherige Seite</a>{% else %}<span></span>{% endif %}
+  <span class="pagination-page">Seite {{ result.page }} von {{ result.pages }} · Einträge {{ result.first }}–{{ result.last }} von {{ result.total }}</span>
+  {% if result.page < result.pages %}<a href="{{ url_for('patients.search', seite=result.page + 1, **query) }}">Nächste Seite ›</a>{% else %}<span></span>{% endif %}
+</nav>
 {% endif %}
 {% endblock %}

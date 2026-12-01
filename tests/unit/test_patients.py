@@ -18,6 +18,7 @@ from praxisrecall.domain.patients import (
     check_consent_date,
     check_patient,
     is_valid_name,
+    name_sort_key,
     parse_date,
     search_key,
 )
@@ -150,3 +151,18 @@ def test_consent_dates():
         None,
         MSG_REVOCATION_BEFORE_GRANT,
     )
+
+
+def test_names_are_ordered_as_in_name_lists():
+    """Umlauts count as ae, oe and ue (DIN 5007, variant 2; AE-22)."""
+    names = ["Zander", "Ostermann", "Öztürk", "Muster", "Müller", "mueller"]
+    ordered = sorted(names, key=name_sort_key)
+    assert ordered == [
+        "Müller",
+        "mueller",
+        "Muster",
+        "Öztürk",
+        "Ostermann",
+        "Zander",
+    ]
+    assert name_sort_key("Weiß") == name_sort_key("Weiss")

@@ -132,7 +132,9 @@ def test_medical_assistant_reads_but_cannot_write(web, services):
     register = page(web, f"{url}/diagnosen")
     assert "Diabetes mellitus Typ 2" in register
     assert "Diagnose hinzufügen" not in register
-    assert "Eintrag hinzufügen" not in page(web, url)
+    overview = page(web, url)
+    assert f'href="{url}/vitalwerte/neu"' in overview
+    assert f'href="{url}/diagnosen/neu"' not in overview
     for target in ("/diagnosen/neu", "/medikation/neu"):
         assert web.client.get(url + target).status_code == 403
     assert web.post(f"{url}/diagnosen/neu", DIABETES).status_code == 403

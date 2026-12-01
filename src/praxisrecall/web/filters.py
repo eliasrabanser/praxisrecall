@@ -42,6 +42,42 @@ def format_local_timestamp(timestamp: datetime) -> str:
     return to_local(timestamp).strftime("%d.%m.%Y, %H:%M:%S Uhr")
 
 
+def format_decimal(value, places: int = 1, trim: bool = False, empty="–"):
+    """
+    Format a measured value with a decimal comma (US-09).
+
+    input arguments:
+    - value: number, or None
+    - places: decimal places
+    - trim: True to omit the decimals of whole numbers
+    - empty: text for missing values
+    dependencies:
+    - none
+    output arguments:
+    Text such as "81,5" or "168"
+    """
+    if value is None:
+        return empty
+    number = float(value)
+    if trim and number == int(number):
+        return str(int(number))
+    return f"{number:.{places}f}".replace(".", ",")
+
+
+def format_local_date(timestamp: datetime) -> str:
+    """
+    Format a stored UTC point in time as local day (TT.MM.JJJJ).
+
+    input arguments:
+    - timestamp: point in time in UTC without time zone
+    dependencies:
+    - to_local
+    output arguments:
+    Text such as "04.11.2026"
+    """
+    return to_local(timestamp).strftime("%d.%m.%Y")
+
+
 def format_date(day: date) -> str:
     """
     Format a calendar day as TT.MM.JJJJ (specification, table 6).
@@ -105,7 +141,7 @@ def register_filters(app: Flask) -> None:
     - app: Flask application
     dependencies:
     - format_local_datetime, format_long_date, format_local_timestamp,
-      format_date
+      format_date, format_decimal, format_local_date
     output arguments:
     none
     """
@@ -113,3 +149,5 @@ def register_filters(app: Flask) -> None:
     app.add_template_filter(format_long_date, "long_date")
     app.add_template_filter(format_local_timestamp, "local_timestamp")
     app.add_template_filter(format_date, "date_de")
+    app.add_template_filter(format_decimal, "decimal_de")
+    app.add_template_filter(format_local_date, "local_date")

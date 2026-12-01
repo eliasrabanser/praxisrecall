@@ -10,9 +10,16 @@ data model.
 
 from datetime import date, datetime
 from enum import StrEnum
+from typing import Any
 
 from sqlalchemy import DDL, Enum, ForeignKey, Index, String, Text, event
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import (
+    DeclarativeBase,
+    Mapped,
+    declared_attr,
+    mapped_column,
+    relationship,
+)
 
 from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.patients import ContactChannel, InsuranceType, Sex
@@ -21,7 +28,7 @@ from praxisrecall.domain.roles import Role
 from praxisrecall.persistence.versioning import VersionedMixin
 
 #: Version of the database schema; increased with every schema change.
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 
 def _enum_column(enum_class: type[StrEnum]) -> Enum:
@@ -153,6 +160,7 @@ class Patient(VersionedMixin, Base):
     - created_at: point in time of the creation (UTC)
     - consents: consents to be contacted (US-03)
     - diagnoses, allergies, medications: entries of the record
+    - vital_signs, vaccinations, exams: further entries of the record
     - version: version for the optimistic lock (GR-08)
     """
 
@@ -182,6 +190,15 @@ class Patient(VersionedMixin, Base):
     allergies: Mapped[list["Allergy"]] = relationship(order_by="Allergy.id")
     medications: Mapped[list["Medication"]] = relationship(
         order_by="Medication.id"
+    )
+    vital_signs: Mapped[list["VitalSign"]] = relationship(
+        order_by="VitalSign.measured_at"
+    )
+    vaccinations: Mapped[list["Vaccination"]] = relationship(
+        order_by="Vaccination.performed_on", viewonly=True
+    )
+    exams: Mapped[list["PreventiveExam"]] = relationship(
+        order_by="PreventiveExam.performed_on", viewonly=True
     )
 
 
@@ -303,6 +320,117 @@ class Medication(VersionedMixin, Base):
     )
     external_source: Mapped[str | None] = mapped_column(String(100))
     prescribed_by: Mapped[UserAccount | None] = relationship()
+
+
+class VitalSign(VersionedMixin, Base):
+    """
+    Measurement of vital signs (Vitalwert, US-09).
+
+    The body mass index is derived from weight and the latest height
+    and therefore not stored (GR-11).
+
+    attributes:
+    - id: primary key
+    - patient_id: patient of the record
+    - measured_at: point in time of the measurement (UTC)
+    - height_cm, weight_kg: height and weight, or None
+    - systolic, diastolic: blood pressure in mmHg, or None
+    - version: version for the optimistic lock (GR-08)
+    """
+
+    __tablename__ = "vital_sign"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(
+        ForeignKey("patient.id"), index=True
+    )
+    measured_at: Mapped[datetime]
+    height_cm: Mapped[float | None]
+    weight_kg: Mapped[float | None]
+    systolic: Mapped[int | None]
+    diastolic: Mapped[int | None]
+
+
+class PerformedMeasure(VersionedMixin, Base):
+    """
+    Performed preventive measure (Durchgeführte Maßnahme), abstract.
+
+    Vaccinations and examinations share one table (single table
+    inheritance, AE-21). The recall check finds the latest measure of a
+    code without distinguishing between the two kinds.
+
+    attributes:
+    - id: primary key
+    - patient_id: patient of the record
+    - kind: "vaccination" or "exam"
+    - measure_code: code that links the measure to recall rules
+    - performed_on: day of the measure
+    - version: version for the optimistic lock (GR-08)
+    """
+
+    __tablename__ = "performed_measure"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(
+        ForeignKey("patient.id"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(20))
+    measure_code: Mapped[str] = mapped_column(String(40), index=True)
+    performed_on: Mapped[date]
+
+    @declared_attr.directive
+    def __mapper_args__(cls) -> dict[str, Any]:
+        """
+        Combine optimistic locking with single table inheritance.
+
+        input arguments:
+        - none
+        dependencies:
+        - none
+        output arguments:
+        Mapper arguments of the persistent class (dict)
+        """
+        return {
+            "version_id_col": cls.version,
+            "polymorphic_on": cls.kind,
+            "polymorphic_abstract": True,
+        }
+
+
+class Vaccination(PerformedMeasure):
+    """
+    Vaccination (Impfung, US-10, GR-32).
+
+    attributes:
+    - vaccine: vaccine used
+    - batch_number: batch number, or None for external vaccinations
+    - vaccinated_by_id: vaccinating person of the practice, or None
+    - external_source: place outside the practice, or None
+    - vaccinated_by: vaccinating person
+    """
+
+    __mapper_args__ = {"polymorphic_identity": "vaccination"}
+
+    vaccine: Mapped[str | None] = mapped_column(String(200))
+    batch_number: Mapped[str | None] = mapped_column(String(20))
+    vaccinated_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("user_account.id")
+    )
+    external_source: Mapped[str | None] = mapped_column(String(100))
+    vaccinated_by: Mapped[UserAccount | None] = relationship()
+
+
+class PreventiveExam(PerformedMeasure):
+    """
+    Preventive or follow-up examination (Vorsorgeuntersuchung, US-11).
+
+    attributes:
+    - result: result of the examination, up to 2,000 characters
+    """
+
+    __mapper_args__ = {"polymorphic_identity": "exam"}
+
+    result: Mapped[str | None] = mapped_column(Text)
 
 
 class ChangeRecord(Base):

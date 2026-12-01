@@ -15,12 +15,14 @@ from praxisrecall.config import Settings
 from praxisrecall.persistence.database import Database
 from praxisrecall.services.account_service import AccountService
 from praxisrecall.services.audit_service import AuditService
+from praxisrecall.services.measure_service import MeasureService
 from praxisrecall.services.patient_service import PatientService
 from praxisrecall.services.record_service import RecordService
 from praxisrecall.services.system_service import SystemService
 from praxisrecall.services.user_admin_service import (
     UserAdministrationService,
 )
+from praxisrecall.services.vitals_service import VitalsService
 
 #: Key under which the services are stored in Flask's extensions.
 EXTENSION_KEY = "praxisrecall"
@@ -41,6 +43,8 @@ class AppServices:
     - users: service for the user administration
     - patients: service for patient master data and search
     - records: service for the registers of the medical record
+    - vitals: service for vital signs
+    - measures: service for vaccinations and examinations
     """
 
     settings: Settings
@@ -52,6 +56,8 @@ class AppServices:
     users: UserAdministrationService
     patients: PatientService
     records: RecordService
+    vitals: VitalsService
+    measures: MeasureService
 
 
 def services() -> AppServices:

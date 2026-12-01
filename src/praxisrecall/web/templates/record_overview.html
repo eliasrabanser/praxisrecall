@@ -1,4 +1,5 @@
 {% extends "record_base.html" %}
+{% from "_marks.html" import mark %}
 
 {% block record_content %}
 <div class="record-grid">
@@ -20,6 +21,21 @@
     {% endfor %}
     {% if overview.discontinued_count %}
     <p class="panel-text"><a href="{{ url_for('record.medications', patient_id=record.patient.id) }}">{{ overview.discontinued_count }} abgesetzte{{ "s" if overview.discontinued_count == 1 else "" }} Medikament{{ "" if overview.discontinued_count == 1 else "e" }} in der Historie</a></p>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="titel-vitalwerte">
+    {% set vital = overview.latest_vitals %}
+    <h2 class="panel-title" id="titel-vitalwerte">Vitalwerte{% if vital %} · {{ vital.measured_at | local_date }}{% endif %}</h2>
+    {% if vital %}
+    <dl class="facts">
+      {% if vital.height_cm is not none %}<dt>Größe</dt><dd>{{ vital.height_cm | decimal_de(trim=true) }} cm</dd>{% endif %}
+      {% if vital.weight_kg is not none %}<dt>Gewicht</dt><dd>{{ vital.weight_kg | decimal_de(trim=true) }} kg</dd>{% endif %}
+      {% if vital.bmi is not none %}<dt>BMI</dt><dd>{{ vital.bmi | decimal_de }} {{ mark(vital.bmi_flag) }}</dd>{% endif %}
+      {% if vital.systolic is not none %}<dt>Blutdruck</dt><dd><span class="mono">{{ vital.systolic }}/{{ vital.diastolic }}</span> {{ mark(vital.pressure_flag) }}</dd>{% endif %}
+    </dl>
+    {% else %}
+    <p class="panel-text">Noch keine Vitalwerte erfasst.</p>
     {% endif %}
   </section>
 </div>

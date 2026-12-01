@@ -17,13 +17,23 @@ from praxisrecall.domain.permissions import Permission
 from praxisrecall.persistence.database import Database
 from praxisrecall.services.account_service import AccountService
 from praxisrecall.services.audit_service import AuditService
+from praxisrecall.services.measure_service import MeasureService
 from praxisrecall.services.patient_service import PatientService
 from praxisrecall.services.record_service import RecordService
 from praxisrecall.services.system_service import SystemService
 from praxisrecall.services.user_admin_service import (
     UserAdministrationService,
 )
-from praxisrecall.web import admin, auth, patients, record, views
+from praxisrecall.services.vitals_service import VitalsService
+from praxisrecall.web import (
+    admin,
+    auth,
+    measures,
+    patients,
+    record,
+    views,
+    vitals,
+)
 from praxisrecall.web.access import can, register_access
 from praxisrecall.web.context import EXTENSION_KEY, AppServices
 from praxisrecall.web.csrf import register_csrf
@@ -75,6 +85,8 @@ def create_app(
         users=UserAdministrationService(database, clock),
         patients=PatientService(database, clock),
         records=RecordService(database, clock),
+        vitals=VitalsService(database, clock),
+        measures=MeasureService(database, clock),
     )
     register_security(app)
     register_csrf(app)
@@ -87,6 +99,8 @@ def create_app(
     app.register_blueprint(admin.bp)
     app.register_blueprint(patients.bp)
     app.register_blueprint(record.bp)
+    app.register_blueprint(vitals.bp)
+    app.register_blueprint(measures.bp)
     app.add_template_global(can, "can")
     app.add_template_global(Permission, "Permission")
     return app

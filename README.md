@@ -2,7 +2,7 @@
 
 Webbasierte Praxisverwaltung mit regelbasiertem Recall-System für kleine Hausarztpraxen. Prototyp im Rahmen des Portfolios DLMCSPSE01_D „Projekt: Software Engineering“ (IU Internationale Hochschule). Die Anwendung arbeitet ausschließlich mit synthetischen Testdaten und ist nicht für den klinischen Einsatz bestimmt.
 
-**Stand:** Phase 2, Iteration 1 – Anmeldung mit Rollen, Sitzungsablauf, Kontosperre, Rechteprüfung nach der Rechtematrix, CSRF-Schutz, Benutzerverwaltung, Zugriffsprotokoll, Änderungshistorie Stammdaten mit Patientensuche und Einwilligungen sowie die Krankenakte mit Übersicht, Diagnosen, Allergien und Medikation. Vitalwerte, Impfungen, Vorsorge und die Funktionen von Iteration 2 folgen.
+**Stand:** Phase 2, Iteration 1 – Anmeldung mit Rollen, Sitzungsablauf, Kontosperre, Rechteprüfung nach der Rechtematrix, CSRF-Schutz, Benutzerverwaltung, Zugriffsprotokoll, Änderungshistorie Stammdaten mit Patientensuche und Einwilligungen sowie die Krankenakte mit Übersicht, Diagnosen, Allergien, Medikation, Vitalwerten, Impfungen und Vorsorge. Änderungshistorie, Export und die Funktionen von Iteration 2 folgen.
 
 ## Programmpaket starten
 

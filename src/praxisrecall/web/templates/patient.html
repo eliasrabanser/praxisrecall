@@ -30,11 +30,11 @@
       <div class="consent-state">
         <span class="consent-channel">{{ item.channel.label }}</span>
         {% if item.active %}
-        <span class="badge">erteilt am {{ item.granted_on | date_de }}</span>
+        <span class="badge">Erteilt am {{ item.granted_on | date_de }}</span>
         {% elif item.revoked_on %}
-        <span class="badge badge-muted">widerrufen am {{ item.revoked_on | date_de }}</span>
+        <span class="badge badge-muted">Widerrufen am {{ item.revoked_on | date_de }}</span>
         {% else %}
-        <span class="badge badge-muted">keine Einwilligung</span>
+        <span class="badge badge-muted">Keine Einwilligung</span>
         {% endif %}
       </div>
       {% if can(Permission.PATIENT_WRITE) %}

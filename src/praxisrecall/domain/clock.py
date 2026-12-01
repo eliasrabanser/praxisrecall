@@ -50,3 +50,17 @@ def local_day_start(day: date) -> datetime:
     """
     local_midnight = datetime.combine(day, time.min).astimezone()
     return local_midnight.astimezone(UTC).replace(tzinfo=None)
+
+
+def local_to_utc(moment: datetime) -> datetime:
+    """
+    Convert a local point in time into the storage format.
+
+    input arguments:
+    - moment: local point in time without time zone
+    dependencies:
+    - none
+    output arguments:
+    The point in time in UTC without time zone (datetime)
+    """
+    return moment.astimezone().astimezone(UTC).replace(tzinfo=None)

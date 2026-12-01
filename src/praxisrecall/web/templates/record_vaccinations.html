@@ -1,0 +1,28 @@
+{% extends "record_base.html" %}
+
+{% block record_content %}
+{% set writer = can(Permission.VACCINATION_VITALS_WRITE) %}
+<div class="register-head">
+  <h2 class="section-title">Impfungen</h2>
+  {% if writer %}<a class="button" href="{{ url_for('measures.vaccination_new', patient_id=record.patient.id) }}">Impfung dokumentieren</a>{% endif %}
+</div>
+<div class="table-wrap">
+  <table class="data-table">
+    <thead><tr><th scope="col">Datum</th><th scope="col">Maßnahme</th><th scope="col">Impfstoff</th><th scope="col">Charge</th><th scope="col">Geimpft von</th>{% if writer %}<th scope="col"><span class="visually-hidden">Aktionen</span></th>{% endif %}</tr></thead>
+    <tbody>
+      {% for vaccination in register.current %}
+      <tr>
+        <td class="mono">{{ vaccination.performed_on | date_de }}</td>
+        <td>{{ vaccination.measure_name }}<span class="cell-note mono">{{ vaccination.measure_code }}</span></td>
+        <td>{{ vaccination.vaccine }}</td>
+        <td class="mono">{{ vaccination.batch_number or "–" }}</td>
+        <td>{{ vaccination.performer }}</td>
+        {% if writer %}<td class="cell-action"><a href="{{ url_for('measures.vaccination_edit', patient_id=record.patient.id, entry_id=vaccination.id) }}">Bearbeiten</a></td>{% endif %}
+      </tr>
+      {% else %}
+      <tr><td class="empty-state" colspan="6">Noch keine Impfungen dokumentiert.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

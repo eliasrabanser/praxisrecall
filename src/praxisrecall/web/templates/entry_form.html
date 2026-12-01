@@ -1,5 +1,5 @@
 {% extends "record_base.html" %}
-{% from "_forms.html" import input_field, select_field %}
+{% from "_forms.html" import input_field, select_field, textarea_field %}
 
 {% block record_content %}
 {% if error %}
@@ -14,10 +14,19 @@
       {% set required = field.get("required", true) %}
       {% if field.get("options") is not none and field.options is defined %}
         {{ select_field(field.name, field.label, field.options, values.get(field.name, ""), errors, required=required, empty=field.get("empty", "Bitte auswählen")) }}
+      {% elif field.get("multiline") %}
+        {{ textarea_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=field.get("maxlength", 2000), hint=field.get("hint")) }}
       {% elif field.get("date") %}
         {{ input_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=10, placeholder="TT.MM.JJJJ", inputmode="numeric", autocomplete="off") }}
+      {% elif field.get("time") %}
+        {{ input_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=5, placeholder="HH:MM", inputmode="numeric", autocomplete="off") }}
+      {% elif field.get("suggestions") %}
+        {{ input_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=field.get("maxlength", 200), hint=field.get("hint"), autocomplete="off", datalist=field.name ~ "-vorschlaege") }}
+        <datalist id="{{ field.name }}-vorschlaege">
+          {% for code, label in field.suggestions %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
+        </datalist>
       {% else %}
-        {{ input_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=field.get("maxlength", 200), hint=field.get("hint"), autocomplete="off") }}
+        {{ input_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=field.get("maxlength", 200), hint=field.get("hint"), autocomplete="off", inputmode=field.get("inputmode")) }}
       {% endif %}
     {% endfor %}
   </div>

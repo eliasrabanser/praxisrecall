@@ -1,0 +1,275 @@
+"""Tests of the registers of vital signs, vaccinations and examinations."""
+
+import json
+
+from sqlalchemy import select
+
+from praxisrecall.persistence.models import (
+    ChangeRecord,
+    Patient,
+    PerformedMeasure,
+    UserAccount,
+    VitalSign,
+)
+
+ANNA = {
+    "first_name": "Anna",
+    "last_name": "Berger",
+    "birth_date": "12.04.1968",
+    "sex": "female",
+    "insurance_type": "statutory",
+    "insurance_number": "A123456789",
+}
+VITALS = {
+    "measured_on": "01.12.2026",
+    "measured_time": "07:30",
+    "height_cm": "168",
+    "weight_kg": "81,5",
+    "systolic": "138",
+    "diastolic": "86",
+}
+CONFLICT = "zwischenzeitlich von einer anderen Person geändert"
+
+
+def new_record(web, services, username="weber"):
+    """Create a patient and return the record address."""
+    web.login(username)
+    web.post("/patienten/neu", ANNA)
+    with services.database.unit_of_work() as uow:
+        patient_id = uow.session.scalar(select(Patient.id))
+    return f"/patienten/{patient_id}"
+
+
+def account_id(services, username):
+    """Return the primary key of an account."""
+    with services.database.unit_of_work() as uow:
+        return uow.session.scalar(
+            select(UserAccount.id).where(UserAccount.username == username)
+        )
+
+
+def page(web, url):
+    """Return a page as text."""
+    return web.client.get(url).get_data(as_text=True)
+
+
+def stored(services, model):
+    """Return the stored entries of one kind in order."""
+    with services.database.unit_of_work() as uow:
+        return uow.session.scalars(select(model).order_by(model.id)).all()
+
+
+def vaccination(services, **changes):
+    """Return form values of a practice vaccination by the MFA."""
+    return {
+        "measure_code": "IMPF_TETANUS",
+        "vaccine": "Td-Impfstoff",
+        "performed_on": "12.03.2025",
+        "batch_number": "AB1234",
+        "vaccinated_by": str(account_id(services, "weber")),
+        "external_source": "",
+        **changes,
+    }
+
+
+def test_mfa_records_vitals_with_bmi_and_marks(web, services):
+    """Values, BMI and marks with symbol and text (US-09 AK 1, 2, 4)."""
+    url = new_record(web, services)
+    assert web.post(f"{url}/vitalwerte/neu", VITALS).status_code == 302
+    register = page(web, f"{url}/vitalwerte")
+    for text in (
+        "168 cm",
+        "81,5 kg",
+        "28,9",
+        "Übergewicht",
+        "138/86",
+        "Hochnormal",
+    ):
+        assert text in register
+    assert 'class="mark-icon"' in register
+
+
+def test_bmi_uses_the_latest_earlier_height(web, services):
+    """A later weight uses the last recorded height (GR-11)."""
+    url = new_record(web, services)
+    web.post(f"{url}/vitalwerte/neu", VITALS)
+    later = {
+        **VITALS,
+        "measured_time": "07:45",
+        "height_cm": "",
+        "weight_kg": "70",
+    }
+    web.post(f"{url}/vitalwerte/neu", later)
+    register = page(web, f"{url}/vitalwerte")
+    assert "24,8" in register
+
+
+def test_overview_shows_the_latest_vitals(web, services):
+    """The overview shows the latest vital signs (US-05 AK 1)."""
+    url = new_record(web, services)
+    web.post(f"{url}/vitalwerte/neu", VITALS)
+    overview = page(web, url)
+    assert "Vitalwerte · 01.12.2026" in overview
+    assert "28,9" in overview
+
+
+def test_implausible_vitals_are_rejected(web, services):
+    """Plausibility limits prevent obvious errors (US-09 AK 3)."""
+    url = new_record(web, services)
+    response = web.post(
+        f"{url}/vitalwerte/neu", {**VITALS, "height_cm": "1680"}
+    )
+    assert "Bitte einen Wert zwischen 40 und 250 eingeben." in (
+        response.get_data(as_text=True)
+    )
+    assert stored(services, VitalSign) == []
+
+
+def test_vitals_correction_is_versioned(web, services):
+    """Corrections create change records and need the version (GR-08)."""
+    url = new_record(web, services)
+    web.post(f"{url}/vitalwerte/neu", VITALS)
+    entry = stored(services, VitalSign)[0]
+    edit = f"{url}/vitalwerte/{entry.id}"
+    form = {**VITALS, "version": str(entry.version)}
+    assert web.post(edit, {**form, "weight_kg": "80"}).status_code == 302
+    with services.database.unit_of_work() as uow:
+        record = uow.session.scalars(
+            select(ChangeRecord)
+            .where(ChangeRecord.entity_type == "vital_sign")
+            .order_by(ChangeRecord.id)
+        ).all()[-1]
+    assert json.loads(record.old_content)["weight_kg"] == 81.5
+    stale = web.post(edit, {**form, "weight_kg": "79"})
+    assert CONFLICT in stale.get_data(as_text=True)
+
+
+def test_mfa_documents_a_practice_vaccination(web, services):
+    """Vaccine, batch, date and person are recorded (US-10 AK 1)."""
+    url = new_record(web, services)
+    response = web.post(f"{url}/impfungen/neu", vaccination(services))
+    assert response.status_code == 302
+    register = page(web, f"{url}/impfungen")
+    for text in (
+        "Tetanus-Auffrischimpfung",
+        "Td-Impfstoff",
+        "AB1234",
+        "Laura Weber",
+    ):
+        assert text in register
+
+
+def test_external_vaccination_from_the_vaccination_card(web, services):
+    """External place instead of person, batch optional (US-10 AK 4)."""
+    url = new_record(web, services)
+    web.post(
+        f"{url}/impfungen/neu",
+        vaccination(
+            services,
+            vaccinated_by="",
+            batch_number="",
+            external_source="Impfpass, Praxis Dr. Huber",
+        ),
+    )
+    assert "extern: Impfpass, Praxis Dr. Huber" in page(
+        web, f"{url}/impfungen"
+    )
+
+
+def test_vaccination_in_the_future_is_rejected(web, services):
+    """The day of a vaccination is not in the future (US-10 AK 2)."""
+    url = new_record(web, services)
+    response = web.post(
+        f"{url}/impfungen/neu",
+        vaccination(services, performed_on="02.12.2026"),
+    )
+    assert "Das Datum darf nicht in der Zukunft liegen." in (
+        response.get_data(as_text=True)
+    )
+    assert stored(services, PerformedMeasure) == []
+
+
+def test_doctor_documents_an_examination(web, services):
+    """Kind, date and result are recorded (US-11 AK 1)."""
+    url = new_record(web, services, "keller")
+    response = web.post(
+        f"{url}/vorsorge/neu",
+        {
+            "measure_code": "VORS_CHECKUP",
+            "performed_on": "02.12.2023",
+            "result": "unauffällig",
+        },
+    )
+    assert response.status_code == 302
+    register = page(web, f"{url}/vorsorge")
+    assert "Gesundheitsuntersuchung" in register
+    assert "unauffällig" in register
+
+
+def test_examinations_are_read_only_for_mfa(web, services):
+    """MFA read examinations but cannot document them (US-05 AK 3)."""
+    url = new_record(web, services)
+    assert web.client.get(f"{url}/vorsorge").status_code == 200
+    assert web.client.get(f"{url}/vorsorge/neu").status_code == 403
+    assert "Untersuchung dokumentieren" not in page(web, f"{url}/vorsorge")
+
+
+def test_measures_share_one_table(web, services):
+    """Vaccinations and examinations are performed measures (AE-21)."""
+    url = new_record(web, services, "keller")
+    web.post(
+        f"{url}/impfungen/neu",
+        vaccination(
+            services, vaccinated_by=str(account_id(services, "keller"))
+        ),
+    )
+    web.post(
+        f"{url}/vorsorge/neu",
+        {
+            "measure_code": "VORS_CHECKUP",
+            "performed_on": "02.12.2023",
+            "result": "unauffällig",
+        },
+    )
+    kinds = [measure.kind for measure in stored(services, PerformedMeasure)]
+    assert kinds == ["vaccination", "exam"]
+
+
+def test_administration_cannot_open_the_registers(web, services):
+    """The administration has no access to medical content (table 7)."""
+    url = new_record(web, services)
+    web.post("/abmelden")
+    web.login("brandt")
+    for register in ("/vitalwerte", "/impfungen", "/vorsorge"):
+        assert web.client.get(url + register).status_code == 403
+
+
+def test_examination_result_is_a_multi_line_text(web, services):
+    """The result is a long, multi-line text (Ä-11)."""
+    url = new_record(web, services, "keller")
+    form = page(web, f"{url}/vorsorge/neu")
+    assert '<textarea id="result" name="result"' in form
+    result = "Allgemeinzustand gut.\r\nLabor ohne Befund.\r\n" + "x" * 1900
+    response = web.post(
+        f"{url}/vorsorge/neu",
+        {
+            "measure_code": "VORS_CHECKUP",
+            "performed_on": "01.12.2026",
+            "result": result,
+        },
+    )
+    assert response.status_code == 302
+    register = page(web, f"{url}/vorsorge")
+    assert (
+        'class="cell-text">Allgemeinzustand gut.\nLabor ohne Befund.'
+        in register
+    )
+
+
+def test_marks_and_badges_begin_with_a_capital_letter(web, services):
+    """Short texts in badges begin with a capital letter (Ä-10)."""
+    url = new_record(web, services)
+    web.post(f"{url}/vitalwerte/neu", VITALS)
+    register = page(web, f"{url}/vitalwerte")
+    assert "Hochnormal" in register
+    assert "hochnormal" not in register

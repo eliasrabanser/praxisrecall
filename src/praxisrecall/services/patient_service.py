@@ -32,7 +32,7 @@ from praxisrecall.domain.patients import (
     parse_date,
     search_key,
 )
-from praxisrecall.persistence.database import Database
+from praxisrecall.persistence.database import NAME_COLLATION, Database
 from praxisrecall.persistence.models import Consent, Patient
 from praxisrecall.persistence.versioning import ensure_version
 from praxisrecall.services.audit_service import add_access_entry
@@ -41,8 +41,8 @@ from praxisrecall.services.history_service import record_change
 #: Kinds of entries in the change history.
 ENTITY_PATIENT = "patient"
 ENTITY_CONSENT = "consent"
-#: Upper limit of hits in the search (D03).
-MAX_HITS = 100
+#: Entries per page of the patient list (D03, Ä-12).
+PAGE_SIZE = 50
 _MSG_ALREADY_GRANTED = "Für diesen Kanal liegt bereits eine Einwilligung vor."
 _MSG_NOT_GRANTED = "Für diesen Kanal liegt keine Einwilligung vor."
 
@@ -66,6 +66,34 @@ class PatientSummary:
     birth_date: date
     age: int
     insurance_number: str
+
+
+@dataclass(frozen=True)
+class PatientPage:
+    """
+    One page of the alphabetical patient list or of the hits (D03).
+
+    attributes:
+    - entries: persons on this page, ordered by last and first name
+    - page: number of this page, starting with 1
+    - pages: number of pages, at least 1
+    - total: number of persons in the list
+    """
+
+    entries: list[PatientSummary]
+    page: int
+    pages: int
+    total: int
+
+    @property
+    def first(self) -> int:
+        """Return the position of the first entry on this page."""
+        return (self.page - 1) * PAGE_SIZE + 1 if self.total else 0
+
+    @property
+    def last(self) -> int:
+        """Return the position of the last entry on this page."""
+        return min(self.page * PAGE_SIZE, self.total)
 
 
 @dataclass(frozen=True)
@@ -340,23 +368,24 @@ class PatientService:
         """
         return patient_view(patient, self.today())
 
-    def search(self, term: str) -> list[PatientSummary]:
+    @staticmethod
+    def _filter(term: str):
         """
-        Find patients by name, date of birth or insurance number (US-04).
+        Build the condition of the search (US-04).
 
         Every word of the term must occur in the name, independent of
-        upper and lower case and of the order of first and last name.
+        upper and lower case and of the order of first and last name; a
+        date of birth or an insurance number also finds the record.
 
         input arguments:
-        - term: search term as entered
+        - term: search term as entered, or empty for all persons
         dependencies:
         - search_key, parse_date
         output arguments:
-        Hits ordered by name, at most MAX_HITS (list)
+        SQL condition, or None for all persons
         """
-        term = term.strip()
         if not term:
-            return []
+            return None
         words = search_key(term).split()
         conditions = [
             and_(
@@ -370,18 +399,45 @@ class PatientService:
         birth_date = parse_date(term)
         if birth_date is not None:
             conditions.append(Patient.birth_date == birth_date)
-        query = (
-            select(Patient)
-            .where(or_(*conditions))
-            .order_by(Patient.search_name, Patient.birth_date)
-            .limit(MAX_HITS)
+        return or_(*conditions)
+
+    def find(self, term: str = "", page: int = 1) -> PatientPage:
+        """
+        List persons alphabetically, all or the hits of a search (D03).
+
+        The list is ordered by last name, then first name (DIN 5007,
+        AE-22) and split into pages of PAGE_SIZE entries (Ä-12).
+
+        input arguments:
+        - term: search term as entered, or empty for all persons
+        - page: requested page, starting with 1
+        dependencies:
+        - _filter, NAME_COLLATION
+        output arguments:
+        Requested page, at most the last one (PatientPage)
+        """
+        condition = self._filter(term.strip())
+        counting = select(func.count(Patient.id))
+        listing = select(Patient).order_by(
+            Patient.search_name.collate(NAME_COLLATION),
+            Patient.birth_date,
+            Patient.id,
         )
+        if condition is not None:
+            counting = counting.where(condition)
+            listing = listing.where(condition)
         today = self.today()
         with self._database.unit_of_work() as uow:
-            return [
-                self._summary(patient, today)
-                for patient in uow.session.scalars(query)
-            ]
+            total = uow.session.scalar(counting)
+            pages = max(1, -(-total // PAGE_SIZE))
+            page = min(max(page, 1), pages)
+            rows = uow.session.scalars(
+                listing.offset((page - 1) * PAGE_SIZE).limit(PAGE_SIZE)
+            )
+            entries = [self._summary(patient, today) for patient in rows]
+        return PatientPage(
+            entries=entries, page=page, pages=pages, total=total
+        )
 
     def count(self) -> int:
         """

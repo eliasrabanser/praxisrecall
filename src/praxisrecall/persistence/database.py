@@ -19,6 +19,7 @@ from typing import Any
 from sqlalchemy import URL, Connection, Engine, MetaData, create_engine, event
 from sqlalchemy.orm import sessionmaker
 
+from praxisrecall.domain.patients import compare_names
 from praxisrecall.persistence.models import Base
 from praxisrecall.persistence.unit_of_work import UnitOfWork
 
@@ -32,6 +33,9 @@ _BEGIN_STATEMENTS = {
     READ_MODE: "BEGIN DEFERRED",
     WRITE_MODE: "BEGIN IMMEDIATE",
 }
+#: Collation for alphabetical lists of names (AE-22).
+NAME_COLLATION = "GERMAN_NAMES"
+
 _CONNECTION_PRAGMAS = (
     # Referential integrity is off by default in SQLite.
     "PRAGMA foreign_keys = ON",
@@ -59,6 +63,7 @@ def _configure_connection(dbapi_connection: Any, _record: Any) -> None:
     none
     """
     dbapi_connection.isolation_level = None
+    dbapi_connection.create_collation(NAME_COLLATION, compare_names)
     cursor = dbapi_connection.cursor()
     try:
         for pragma in _CONNECTION_PRAGMAS:

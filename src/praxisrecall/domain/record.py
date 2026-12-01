@@ -59,7 +59,29 @@ _ICD10_PATTERN = re.compile(r"[A-Z][0-9]{2}(\.[0-9]{1,2})?")
 _EXTERNAL_MIN, _EXTERNAL_MAX = 2, 100
 
 
-def _text(value: str, field: str, errors: dict, required: bool = True):
+def text_length_message(limit: int) -> str:
+    """
+    Compose the message for a text that is too long (table 6).
+
+    input arguments:
+    - limit: highest permitted number of characters
+    dependencies:
+    - none
+    output arguments:
+    German message, e.g. "Bitte höchstens 2.000 Zeichen eingeben."
+    """
+    if limit == MAX_TEXT_LENGTH:
+        return MSG_TEXT_LENGTH
+    return f"Bitte höchstens {limit:,} Zeichen eingeben.".replace(",", ".")
+
+
+def check_text(
+    value: str,
+    field: str,
+    errors: dict,
+    required: bool = True,
+    max_length: int = MAX_TEXT_LENGTH,
+):
     """
     Check a free text field (table 6, all other fields).
 
@@ -68,8 +90,9 @@ def _text(value: str, field: str, errors: dict, required: bool = True):
     - field: name of the field for messages
     - errors: dictionary that receives messages per field
     - required: True for mandatory fields
+    - max_length: highest permitted number of characters
     dependencies:
-    - none
+    - text_length_message
     output arguments:
     Text without surrounding spaces, or None if empty
     """
@@ -78,8 +101,8 @@ def _text(value: str, field: str, errors: dict, required: bool = True):
         if required:
             errors[field] = MSG_REQUIRED
         return None
-    if len(stripped) > MAX_TEXT_LENGTH:
-        errors[field] = MSG_TEXT_LENGTH
+    if len(stripped) > max_length:
+        errors[field] = text_length_message(max_length)
     return stripped
 
 
@@ -147,7 +170,7 @@ def check_diagnosis(
     - diagnosed_on: day of the diagnosis as entered
     - today: current day
     dependencies:
-    - _text, check_past_date
+    - check_text, check_past_date
     output arguments:
     Checked data and an empty dictionary, or None and the messages
     """
@@ -157,7 +180,7 @@ def check_diagnosis(
         errors["icd10_code"] = MSG_REQUIRED
     elif not _ICD10_PATTERN.fullmatch(code):
         errors["icd10_code"] = MSG_ICD10
-    name = _text(designation, "designation", errors)
+    name = check_text(designation, "designation", errors)
     try:
         chosen = DiagnosisKind(kind)
     except ValueError:
@@ -218,15 +241,15 @@ def check_allergy(
     - trigger: trigger as entered
     - reaction: reaction as entered (optional)
     dependencies:
-    - _text
+    - check_text
     output arguments:
     Checked data and an empty dictionary, or None and the messages
     """
     errors: dict[str, str] = {}
-    cause = _text(trigger, "trigger", errors)
+    cause = check_text(trigger, "trigger", errors)
     if cause and cause.casefold() == NONE_KNOWN:
         errors["trigger"] = MSG_NONE_KNOWN_AS_TRIGGER
-    effect = _text(reaction, "reaction", errors, required=False)
+    effect = check_text(reaction, "reaction", errors, required=False)
     if errors:
         return None, errors
     return AllergyData(cause, effect), {}
@@ -292,13 +315,13 @@ def check_medication(
     - today: current day
     - doctor_ids: active doctors who may prescribe
     dependencies:
-    - _text, parse_date, check_external_source
+    - check_text, parse_date, check_external_source
     output arguments:
     Checked data and an empty dictionary, or None and the messages
     """
     errors: dict[str, str] = {}
     texts = {
-        field: _text(entered.get(field, ""), field, errors)
+        field: check_text(entered.get(field, ""), field, errors)
         for field in ("substance", "dosage", "schedule")
     }
     start = parse_date(entered.get("start_date", ""))

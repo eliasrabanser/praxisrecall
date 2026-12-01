@@ -9,9 +9,7 @@ closed, lifted or discontinued (GR-06).
 from flask import (
     Blueprint,
     abort,
-    flash,
     g,
-    redirect,
     render_template,
     request,
     url_for,
@@ -28,6 +26,14 @@ from praxisrecall.domain.permissions import Permission
 from praxisrecall.domain.record import DiagnosisKind
 from praxisrecall.web.access import requires
 from praxisrecall.web.context import services
+from praxisrecall.web.record_forms import (
+    confirm,
+    entry_form,
+    form_version,
+    rejected,
+    submitted,
+    today_text,
+)
 
 bp = Blueprint("record", __name__, url_prefix="/patienten/<int:patient_id>")
 
@@ -41,49 +47,6 @@ MEDICATION_FIELDS = (
     "prescribed_by",
     "external_source",
 )
-
-
-def _version() -> int:
-    """
-    Read the version field of the submitted form (GR-08).
-
-    input arguments:
-    - none (form field version)
-    dependencies:
-    - none
-    output arguments:
-    Version (int), -1 if invalid
-    """
-    value = request.form.get("version", "")
-    return int(value) if value.isdigit() else -1
-
-
-def _submitted(fields) -> dict[str, str]:
-    """
-    Read the submitted values of a form.
-
-    input arguments:
-    - fields: names of the form fields
-    dependencies:
-    - none
-    output arguments:
-    Values per field (dict)
-    """
-    return {field: request.form.get(field, "") for field in fields}
-
-
-def _today_text() -> str:
-    """
-    Return today as default for date fields (TT.MM.JJJJ).
-
-    input arguments:
-    - none
-    dependencies:
-    - RecordService.today
-    output arguments:
-    Today's date as text (str)
-    """
-    return services().records.today().strftime("%d.%m.%Y")
 
 
 def _register(view: str, method: str, patient_id: int, action_errors=None):
@@ -109,75 +72,8 @@ def _register(view: str, method: str, patient_id: int, action_errors=None):
         record=register.header,
         register=register,
         action_errors=action_errors or {},
-        today=_today_text(),
+        today=today_text(),
     )
-
-
-def _entry_form(patient_id, title, fields, values, errors, cancel, **extra):
-    """
-    Render the generic form of dialog D05 for one kind of entry.
-
-    input arguments:
-    - patient_id: primary key of the patient
-    - title: heading of the form
-    - fields: descriptions of the form fields (list of dict)
-    - values: values per field
-    - errors: German message per invalid field
-    - cancel: address of the register to return to
-    - extra: version and error message, if any
-    dependencies:
-    - RecordService.header (records the access, NFA-03)
-    output arguments:
-    The rendered form (HTML)
-    """
-    try:
-        header = services().records.header(g.user.id, patient_id)
-    except NotFoundError:
-        abort(404)
-    return render_template(
-        "entry_form.html",
-        record=header,
-        title=title,
-        fields=fields,
-        values=values,
-        errors=errors,
-        cancel=cancel,
-        **extra,
-    )
-
-
-def _after_change(register: str, patient_id: int, message: str) -> Response:
-    """
-    Confirm a change and return to the register.
-
-    input arguments:
-    - register: endpoint of the register
-    - patient_id: primary key of the patient
-    - message: German confirmation
-    dependencies:
-    - none
-    output arguments:
-    Redirect to the register
-    """
-    flash(message, "info")
-    return redirect(url_for(register, patient_id=patient_id))
-
-
-def _rejected(register: str, patient_id: int, failure) -> Response:
-    """
-    Report a conflict and return to the register.
-
-    input arguments:
-    - register: endpoint of the register
-    - patient_id: primary key of the patient
-    - failure: ConflictError or ConcurrentModificationError
-    dependencies:
-    - none
-    output arguments:
-    Redirect to the register
-    """
-    flash(failure.message, "error")
-    return redirect(url_for(register, patient_id=patient_id))
 
 
 # ----- diagnoses (US-06) ------------------------------------------------
@@ -245,10 +141,10 @@ def diagnosis_new(patient_id: int) -> str | Response:
     output arguments:
     The form, or a redirect to the register after saving
     """
-    values = {"diagnosed_on": _today_text()}
+    values = {"diagnosed_on": today_text()}
     errors = {}
     if request.method == "POST":
-        values = _submitted(DIAGNOSIS_FIELDS)
+        values = submitted(DIAGNOSIS_FIELDS)
         try:
             services().records.create_diagnosis(g.user.id, patient_id, values)
         except NotFoundError:
@@ -256,12 +152,12 @@ def diagnosis_new(patient_id: int) -> str | Response:
         except ValidationError as failure:
             errors = failure.field_errors
         else:
-            return _after_change(
+            return confirm(
                 "record.diagnoses",
                 patient_id,
                 "Die Diagnose wurde gespeichert.",
             )
-    return _entry_form(
+    return entry_form(
         patient_id,
         "Diagnose hinzufügen",
         _diagnosis_fields(),
@@ -298,23 +194,23 @@ def diagnosis_edit(patient_id: int, entry_id: int) -> str | Response:
     }
     errors, error, version = {}, None, stored.version
     if request.method == "POST":
-        submitted = _submitted(DIAGNOSIS_FIELDS)
+        entered = submitted(DIAGNOSIS_FIELDS)
         try:
             records.update_diagnosis(
-                g.user.id, patient_id, entry_id, _version(), submitted
+                g.user.id, patient_id, entry_id, form_version(), entered
             )
         except ValidationError as failure:
-            values, errors = submitted, failure.field_errors
+            values, errors = entered, failure.field_errors
             version = request.form.get("version", "")
         except ConcurrentModificationError as failure:
             error = failure.message
         else:
-            return _after_change(
+            return confirm(
                 "record.diagnoses",
                 patient_id,
                 "Die Diagnose wurde gespeichert.",
             )
-    return _entry_form(
+    return entry_form(
         patient_id,
         "Diagnose bearbeiten",
         _diagnosis_fields(),
@@ -345,7 +241,7 @@ def diagnosis_close(patient_id: int, entry_id: int) -> str | Response:
             g.user.id,
             patient_id,
             entry_id,
-            _version(),
+            form_version(),
             request.form.get("datum", ""),
         )
     except NotFoundError:
@@ -358,8 +254,8 @@ def diagnosis_close(patient_id: int, entry_id: int) -> str | Response:
             failure.field_errors,
         )
     except (ConflictError, ConcurrentModificationError) as failure:
-        return _rejected("record.diagnoses", patient_id, failure)
-    return _after_change(
+        return rejected("record.diagnoses", patient_id, failure)
+    return confirm(
         "record.diagnoses", patient_id, "Die Diagnose wurde abgeschlossen."
     )
 
@@ -413,7 +309,7 @@ def allergy_new(patient_id: int) -> str | Response:
             patient_id,
             failure.field_errors,
         )
-    return _after_change(
+    return confirm(
         "record.allergies", patient_id, "Die Allergie wurde gespeichert."
     )
 
@@ -436,8 +332,8 @@ def allergy_none_known(patient_id: int) -> Response:
     except NotFoundError:
         abort(404)
     except ConflictError as failure:
-        return _rejected("record.allergies", patient_id, failure)
-    return _after_change(
+        return rejected("record.allergies", patient_id, failure)
+    return confirm(
         "record.allergies", patient_id, "„Keine bekannt“ wurde dokumentiert."
     )
 
@@ -461,7 +357,7 @@ def allergy_lift(patient_id: int, entry_id: int) -> str | Response:
             g.user.id,
             patient_id,
             entry_id,
-            _version(),
+            form_version(),
             request.form.get("datum", ""),
         )
     except NotFoundError:
@@ -474,8 +370,8 @@ def allergy_lift(patient_id: int, entry_id: int) -> str | Response:
             failure.field_errors,
         )
     except (ConflictError, ConcurrentModificationError) as failure:
-        return _rejected("record.allergies", patient_id, failure)
-    return _after_change(
+        return rejected("record.allergies", patient_id, failure)
+    return confirm(
         "record.allergies", patient_id, "Der Eintrag wurde aufgehoben."
     )
 
@@ -557,10 +453,10 @@ def medication_new(patient_id: int) -> str | Response:
     output arguments:
     The form, or a redirect to the register after saving
     """
-    values = {"start_date": _today_text(), "prescribed_by": str(g.user.id)}
+    values = {"start_date": today_text(), "prescribed_by": str(g.user.id)}
     errors = {}
     if request.method == "POST":
-        values = _submitted(MEDICATION_FIELDS)
+        values = submitted(MEDICATION_FIELDS)
         try:
             services().records.create_medication(g.user.id, patient_id, values)
         except NotFoundError:
@@ -568,12 +464,12 @@ def medication_new(patient_id: int) -> str | Response:
         except ValidationError as failure:
             errors = failure.field_errors
         else:
-            return _after_change(
+            return confirm(
                 "record.medications",
                 patient_id,
                 "Die Medikation wurde gespeichert.",
             )
-    return _entry_form(
+    return entry_form(
         patient_id,
         "Medikation hinzufügen",
         _medication_fields(),
@@ -615,23 +511,23 @@ def medication_edit(patient_id: int, entry_id: int) -> str | Response:
     }
     errors, error, version = {}, None, stored.version
     if request.method == "POST":
-        submitted = _submitted(MEDICATION_FIELDS)
+        entered = submitted(MEDICATION_FIELDS)
         try:
             records.update_medication(
-                g.user.id, patient_id, entry_id, _version(), submitted
+                g.user.id, patient_id, entry_id, form_version(), entered
             )
         except ValidationError as failure:
-            values, errors = submitted, failure.field_errors
+            values, errors = entered, failure.field_errors
             version = request.form.get("version", "")
         except ConcurrentModificationError as failure:
             error = failure.message
         else:
-            return _after_change(
+            return confirm(
                 "record.medications",
                 patient_id,
                 "Die Medikation wurde gespeichert.",
             )
-    return _entry_form(
+    return entry_form(
         patient_id,
         "Medikation bearbeiten",
         _medication_fields(),
@@ -659,12 +555,12 @@ def medication_discontinue(patient_id: int, entry_id: int) -> Response:
     """
     try:
         services().records.discontinue_medication(
-            g.user.id, patient_id, entry_id, _version()
+            g.user.id, patient_id, entry_id, form_version()
         )
     except NotFoundError:
         abort(404)
     except (ConflictError, ConcurrentModificationError) as failure:
-        return _rejected("record.medications", patient_id, failure)
-    return _after_change(
+        return rejected("record.medications", patient_id, failure)
+    return confirm(
         "record.medications", patient_id, "Die Medikation wurde abgesetzt."
     )

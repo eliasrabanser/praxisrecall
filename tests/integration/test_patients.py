@@ -184,13 +184,13 @@ def test_consents_are_recorded_per_channel_with_date(web, services):
     )
     master_data = f"/patienten/{patient.id}/stammdaten"
     page = web.client.get(master_data).get_data(as_text=True)
-    assert "erteilt am 15.11.2026" in page
-    assert "keine Einwilligung" in page
+    assert "Erteilt am 15.11.2026" in page
+    assert "Keine Einwilligung" in page
     web.post(
         url, {"kanal": "email", "aktion": "widerrufen", "datum": "01.12.2026"}
     )
     page = web.client.get(master_data).get_data(as_text=True)
-    assert "widerrufen am 01.12.2026" in page
+    assert "Widerrufen am 01.12.2026" in page
     grant, revocation = changes(services, "consent")
     assert grant.old_content is None
     assert json.loads(revocation.new_content)["revoked_on"] == "2026-12-01"
@@ -307,3 +307,86 @@ def test_unknown_patient_is_not_found(web):
     """Unknown records lead to the German error page."""
     web.login("keller")
     assert web.client.get("/patienten/9999").status_code == 404
+
+
+def add_patients(services, count, last_name="Nachname"):
+    """Store many patients directly, numbered for a stable order."""
+    with services.database.unit_of_work(write=True) as uow:
+        uow.session.add_all(
+            Patient(
+                first_name="Testperson",
+                last_name=f"{last_name}{number:03d}",
+                birth_date=date(1950, 1, 1),
+                sex=Sex.DIVERSE,
+                insurance_type=InsuranceType.STATUTORY,
+                insurance_number=f"N{number:09d}",
+                search_name=search_key(f"{last_name}{number:03d} Testperson"),
+                created_at=datetime(2026, 1, 1),
+            )
+            for number in range(count)
+        )
+
+
+def names_in(response):
+    """Return the names in the table of the list in order."""
+    rows = table(response).split("</tr>")
+    return [
+        row.split('">')[1].split("</a>")[0] for row in rows if "<a " in row
+    ]
+
+
+def test_list_shows_all_patients_alphabetically(web):
+    """Without a term the list shows everybody by last name (Ä-12)."""
+    web.login("weber")
+    for first, last, number in (
+        ("Zoe", "Zander", "Z123456789"),
+        ("Ömer", "Öztürk", "O123456789"),
+        ("Olga", "Ostermann", "P123456789"),
+        ("Jürgen", "Müller", "M123456789"),
+    ):
+        create(web, first_name=first, last_name=last, insurance_number=number)
+    response = web.client.get("/patienten/")
+    assert names_in(response) == [
+        "Müller, Jürgen",
+        "Öztürk, Ömer",
+        "Ostermann, Olga",
+        "Zander, Zoe",
+    ]
+    assert "Alle Patient:innen" in response.get_data(as_text=True)
+
+
+def test_list_is_split_into_pages_of_50(web, services):
+    """At most 50 entries per page; further pages follow (Ä-12)."""
+    add_patients(services, 120)
+    web.login("weber")
+    first = web.client.get("/patienten/")
+    page = first.get_data(as_text=True)
+    assert len(names_in(first)) == 50
+    assert "Seite 1 von 3 · Einträge 1–50 von 120" in page
+    assert "seite=2" in page
+    second = web.client.get("/patienten/", query_string={"seite": 2})
+    assert names_in(second)[0] == "Nachname050, Testperson"
+    last = web.client.get("/patienten/", query_string={"seite": 9})
+    assert len(names_in(last)) == 20
+    assert "Seite 3 von 3" in last.get_data(as_text=True)
+
+
+def test_hits_are_paged_and_keep_the_term(web, services):
+    """Search results use the same pages and keep the term (Ä-12)."""
+    add_patients(services, 60, "Huber")
+    add_patients_other = {"first_name": "Anna", "last_name": "Berger"}
+    web.login("weber")
+    create(web, **add_patients_other)
+    response = web.client.get("/patienten/", query_string={"q": "huber"})
+    page = response.get_data(as_text=True)
+    assert "Treffer für „huber“" in page
+    assert "Einträge 1–50 von 60" in page
+    assert "q=huber" in page
+    assert "Berger" not in table(response)
+
+
+def test_empty_list_has_a_hint(web):
+    """An empty practice shows a hint instead of a table row."""
+    web.login("weber")
+    page = web.client.get("/patienten/").get_data(as_text=True)
+    assert "Noch keine Patient:innen erfasst." in page

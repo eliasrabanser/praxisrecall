@@ -13,13 +13,18 @@
         {{ patient.age }} Jahre, {{ patient.sex.label }}<span class="dot" aria-hidden="true">·</span>geb. <span class="mono">{{ patient.birth_date | date_de }}</span><span class="dot" aria-hidden="true">·</span>{{ patient.insurance_type.label }} <span class="mono">{{ patient.insurance_number }}</span>{% if patient.phone %}<span class="dot" aria-hidden="true">·</span>Tel. <span class="mono">{{ patient.phone }}</span>{% endif %}
       </p>
     </div>
-    {% if can(Permission.MEDICAL_WRITE) %}
+    {% set doctor = can(Permission.MEDICAL_WRITE) %}
+    {% set staff = can(Permission.VACCINATION_VITALS_WRITE) %}
+    {% if doctor or staff %}
     <details class="menu">
       <summary class="button">Eintrag hinzufügen</summary>
       <ul class="menu-list">
-        <li><a href="{{ url_for('record.diagnosis_new', patient_id=patient.id) }}">Diagnose</a></li>
-        <li><a href="{{ url_for('record.allergies', patient_id=patient.id) }}#neue-allergie">Allergie</a></li>
-        <li><a href="{{ url_for('record.medication_new', patient_id=patient.id) }}">Medikation</a></li>
+        {% if doctor %}<li><a href="{{ url_for('record.diagnosis_new', patient_id=patient.id) }}">Diagnose</a></li>{% endif %}
+        {% if doctor %}<li><a href="{{ url_for('record.allergies', patient_id=patient.id) }}#neue-allergie">Allergie</a></li>{% endif %}
+        {% if doctor %}<li><a href="{{ url_for('record.medication_new', patient_id=patient.id) }}">Medikation</a></li>{% endif %}
+        {% if staff %}<li><a href="{{ url_for('vitals.create', patient_id=patient.id) }}">Vitalwerte</a></li>{% endif %}
+        {% if staff %}<li><a href="{{ url_for('measures.vaccination_new', patient_id=patient.id) }}">Impfung</a></li>{% endif %}
+        {% if doctor %}<li><a href="{{ url_for('measures.exam_new', patient_id=patient.id) }}">Vorsorgeuntersuchung</a></li>{% endif %}
       </ul>
     </details>
     {% endif %}
@@ -43,6 +48,9 @@
   ("Übersicht", "patients.record"),
   ("Diagnosen", "record.diagnoses"),
   ("Medikation", "record.medications"),
+  ("Vitalwerte", "vitals.register"),
+  ("Impfungen", "measures.vaccinations"),
+  ("Vorsorge", "measures.exams"),
   ("Allergien", "record.allergies"),
   ("Stammdaten", "patients.master_data"),
 ] %}

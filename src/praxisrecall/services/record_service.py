@@ -7,17 +7,13 @@ and change to the change history (GR-07). Entries are never deleted
 (GR-06); changes need the version the form was opened with (GR-08).
 """
 
-from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 
 from sqlalchemy import select
 
-from praxisrecall.domain.audit import AccessAction
-from praxisrecall.domain.clock import to_local, utc_now
 from praxisrecall.domain.errors import (
     ConflictError,
-    NotFoundError,
     ValidationError,
 )
 from praxisrecall.domain.record import (
@@ -32,7 +28,6 @@ from praxisrecall.domain.record import (
     is_current_medication,
 )
 from praxisrecall.domain.roles import Role
-from praxisrecall.persistence.database import Database
 from praxisrecall.persistence.models import (
     Allergy,
     Diagnosis,
@@ -41,9 +36,14 @@ from praxisrecall.persistence.models import (
     UserAccount,
 )
 from praxisrecall.persistence.versioning import ensure_version
-from praxisrecall.services.audit_service import add_access_entry
-from praxisrecall.services.history_service import record_change
-from praxisrecall.services.patient_service import PatientView, patient_view
+from praxisrecall.services.record_base import (
+    RecordHeader,
+    RecordServiceBase,
+    Register,
+    allergy_view,
+    snapshot,
+)
+from praxisrecall.services.vitals_service import VitalView, vital_views
 
 #: Kinds of entries in the change history.
 ENTITY_DIAGNOSIS = "diagnosis"
@@ -79,43 +79,6 @@ class DiagnosisView:
 
 
 @dataclass(frozen=True)
-class AllergyView:
-    """
-    Allergy entry as shown in the record.
-
-    attributes:
-    - id, trigger, reaction, recorded_on, lifted_on: stored values
-    - version: version for the optimistic lock (GR-08)
-    """
-
-    id: int
-    trigger: str
-    reaction: str | None
-    recorded_on: date
-    lifted_on: date | None
-    version: int
-
-    @property
-    def none_known(self) -> bool:
-        """Return True for the entry "keine bekannt"."""
-        return self.trigger == NONE_KNOWN
-
-
-@dataclass(frozen=True)
-class AllergyStatus:
-    """
-    Allergies for the header of every record view (GR-13).
-
-    attributes:
-    - active: allergies that are not lifted
-    - none_known: True if "keine bekannt" is documented and not lifted
-    """
-
-    active: list[AllergyView]
-    none_known: bool
-
-
-@dataclass(frozen=True)
 class MedicationView:
     """
     Medication as shown in the record.
@@ -142,20 +105,6 @@ class MedicationView:
 
 
 @dataclass(frozen=True)
-class RecordHeader:
-    """
-    Header shown above every register of the record (D04).
-
-    attributes:
-    - patient: master data of the patient
-    - allergies: allergies for the header (GR-13)
-    """
-
-    patient: PatientView
-    allergies: AllergyStatus
-
-
-@dataclass(frozen=True)
 class RecordOverview:
     """
     Overview register of the record (US-05).
@@ -165,28 +114,14 @@ class RecordOverview:
     - open_diagnoses: diagnoses that are not closed
     - current_medications: current medication
     - discontinued_count: number of medications in the history
+    - latest_vitals: latest measurement of vital signs, or None
     """
 
     header: RecordHeader
     open_diagnoses: list[DiagnosisView]
     current_medications: list[MedicationView]
     discontinued_count: int
-
-
-@dataclass(frozen=True)
-class Register:
-    """
-    Register of one kind of entry, split into current and earlier ones.
-
-    attributes:
-    - header: record header
-    - current: open, active or current entries
-    - earlier: closed, lifted or discontinued entries
-    """
-
-    header: RecordHeader
-    current: list
-    earlier: list
+    latest_vitals: VitalView | None = None
 
 
 def _diagnosis_view(entry: Diagnosis) -> DiagnosisView:
@@ -207,27 +142,6 @@ def _diagnosis_view(entry: Diagnosis) -> DiagnosisView:
         kind=entry.kind,
         diagnosed_on=entry.diagnosed_on,
         closed_on=entry.closed_on,
-        version=entry.version,
-    )
-
-
-def _allergy_view(entry: Allergy) -> AllergyView:
-    """
-    Convert a stored allergy into its view.
-
-    input arguments:
-    - entry: stored allergy
-    dependencies:
-    - none
-    output arguments:
-    View of the allergy (AllergyView)
-    """
-    return AllergyView(
-        id=entry.id,
-        trigger=entry.trigger,
-        reaction=entry.reaction,
-        recorded_on=entry.recorded_on,
-        lifted_on=entry.lifted_on,
         version=entry.version,
     )
 
@@ -263,128 +177,10 @@ def _medication_view(entry: Medication, today: date) -> MedicationView:
     )
 
 
-def _snapshot(entry) -> dict:
-    """
-    Describe an entry of the record for the change history.
-
-    input arguments:
-    - entry: stored diagnosis, allergy or medication
-    dependencies:
-    - none
-    output arguments:
-    Content of the entry with dates in ISO format (dict)
-    """
-    content = {}
-    for column in entry.__table__.columns:
-        if column.name in ("id", "version"):
-            continue
-        value = getattr(entry, column.name)
-        if isinstance(value, date):
-            value = value.isoformat()
-        elif hasattr(value, "value"):
-            value = value.value
-        content[column.name] = value
-    return content
-
-
-class RecordService:
-    """Use cases of the record registers and their entries."""
-
-    def __init__(
-        self, database: Database, clock: Callable[[], datetime] = utc_now
-    ) -> None:
-        """
-        Create the service.
-
-        input arguments:
-        - database: practice database
-        - clock: function that returns the current time in UTC
-        dependencies:
-        - none
-        output arguments:
-        none
-        """
-        self._database = database
-        self._clock = clock
-
-    def today(self) -> date:
-        """
-        Return the current day in local time.
-
-        input arguments:
-        - none
-        dependencies:
-        - to_local
-        output arguments:
-        Current local day (date)
-        """
-        return to_local(self._clock()).date()
+class RecordService(RecordServiceBase):
+    """Use cases of overview, diagnoses, allergies and medication."""
 
     # ----- reading ------------------------------------------------------
-
-    def _open(self, session, user_id: int, patient_id: int) -> Patient:
-        """
-        Load a record and write the access to the protocol (NFA-03).
-
-        input arguments:
-        - session: session of the running writing unit of work
-        - user_id: person opening the record
-        - patient_id: primary key of the patient
-        dependencies:
-        - add_access_entry
-        output arguments:
-        The stored patient; raises NotFoundError
-        """
-        patient = session.get(Patient, patient_id)
-        if patient is None:
-            raise NotFoundError()
-        add_access_entry(
-            session,
-            user_id,
-            AccessAction.PATIENT_VIEWED,
-            self._clock(),
-            patient_id=patient.id,
-        )
-        return patient
-
-    def _header(self, patient: Patient) -> RecordHeader:
-        """
-        Build the header of the record with the allergies (GR-13).
-
-        input arguments:
-        - patient: stored patient with allergies
-        dependencies:
-        - patient_view, _allergy_view
-        output arguments:
-        Record header (RecordHeader)
-        """
-        active = [
-            _allergy_view(entry)
-            for entry in patient.allergies
-            if entry.lifted_on is None
-        ]
-        return RecordHeader(
-            patient=patient_view(patient, self.today()),
-            allergies=AllergyStatus(
-                active=[entry for entry in active if not entry.none_known],
-                none_known=any(entry.none_known for entry in active),
-            ),
-        )
-
-    def header(self, user_id: int, patient_id: int) -> RecordHeader:
-        """
-        Open a record and return its header (forms of dialog D05).
-
-        input arguments:
-        - user_id: person opening the record
-        - patient_id: primary key of the patient
-        dependencies:
-        - _open, _header
-        output arguments:
-        Record header; raises NotFoundError
-        """
-        with self._database.unit_of_work(write=True) as uow:
-            return self._header(self._open(uow.session, user_id, patient_id))
 
     def overview(self, user_id: int, patient_id: int) -> RecordOverview:
         """
@@ -413,6 +209,7 @@ class RecordService:
                 ],
                 current_medications=[m for m in medications if m.current],
                 discontinued_count=sum(not m.current for m in medications),
+                latest_vitals=next(iter(vital_views(patient)), None),
             )
 
     def diagnoses(self, user_id: int, patient_id: int) -> Register:
@@ -450,7 +247,7 @@ class RecordService:
         """
         with self._database.unit_of_work(write=True) as uow:
             patient = self._open(uow.session, user_id, patient_id)
-            views = [_allergy_view(entry) for entry in patient.allergies]
+            views = [allergy_view(entry) for entry in patient.allergies]
             return Register(
                 header=self._header(patient),
                 current=[a for a in views if a.lifted_on is None],
@@ -541,72 +338,6 @@ class RecordService:
 
     # ----- writing ------------------------------------------------------
 
-    @staticmethod
-    def _entry(session, model, patient_id: int, entry_id: int):
-        """
-        Load an entry of a record and check that it belongs to it.
-
-        input arguments:
-        - session: session of the running unit of work
-        - model: class of the entry
-        - patient_id: primary key of the patient
-        - entry_id: primary key of the entry
-        dependencies:
-        - none
-        output arguments:
-        The stored entry; raises NotFoundError
-        """
-        entry = session.get(model, entry_id)
-        if entry is None or entry.patient_id != patient_id:
-            raise NotFoundError()
-        return entry
-
-    def _patient(self, session, patient_id: int) -> Patient:
-        """
-        Load the patient of a change.
-
-        input arguments:
-        - session: session of the running unit of work
-        - patient_id: primary key of the patient
-        dependencies:
-        - none
-        output arguments:
-        The stored patient; raises NotFoundError
-        """
-        patient = session.get(Patient, patient_id)
-        if patient is None:
-            raise NotFoundError()
-        return patient
-
-    def _record(self, session, user_id, entity, entry, before) -> None:
-        """
-        Write change history and access protocol for a change.
-
-        input arguments:
-        - session: session of the running writing unit of work
-        - user_id: person making the change
-        - entity: kind of entry in the change history
-        - entry: created or changed entry (already flushed)
-        - before: content before the change, or None at creation
-        dependencies:
-        - record_change, add_access_entry
-        output arguments:
-        none
-        """
-        now = self._clock()
-        record_change(
-            session, user_id, entity, entry.id, before, _snapshot(entry), now
-        )
-        add_access_entry(
-            session,
-            user_id,
-            AccessAction.ENTRY_CREATED
-            if before is None
-            else AccessAction.ENTRY_UPDATED,
-            now,
-            patient_id=entry.patient_id,
-        )
-
     def create_diagnosis(
         self, user_id: int, patient_id: int, entered: dict[str, str]
     ) -> None:
@@ -680,10 +411,10 @@ class RecordService:
                 errors["diagnosed_on"] = MSG_CLOSED_BEFORE
             if errors:
                 raise ValidationError(errors)
-            before = _snapshot(entry)
+            before = snapshot(entry)
             for name, value in vars(data).items():
                 setattr(entry, name, value)
-            if _snapshot(entry) != before:
+            if snapshot(entry) != before:
                 uow.session.flush()
                 self._record(
                     uow.session, user_id, ENTITY_DIAGNOSIS, entry, before
@@ -722,7 +453,7 @@ class RecordService:
             )
             if problem:
                 raise ValidationError({f"entry_{entry_id}": problem})
-            before = _snapshot(entry)
+            before = snapshot(entry)
             entry.closed_on = day
             uow.session.flush()
             self._record(uow.session, user_id, ENTITY_DIAGNOSIS, entry, before)
@@ -742,7 +473,7 @@ class RecordService:
         """
         for entry in patient.allergies:
             if entry.trigger == NONE_KNOWN and entry.lifted_on is None:
-                before = _snapshot(entry)
+                before = snapshot(entry)
                 entry.lifted_on = self.today()
                 session.flush()
                 self._record(session, user_id, ENTITY_ALLERGY, entry, before)
@@ -841,7 +572,7 @@ class RecordService:
             )
             if problem:
                 raise ValidationError({f"entry_{entry_id}": problem})
-            before = _snapshot(entry)
+            before = snapshot(entry)
             entry.lifted_on = day
             uow.session.flush()
             self._record(uow.session, user_id, ENTITY_ALLERGY, entry, before)
@@ -925,10 +656,10 @@ class RecordService:
             data, errors = check_medication(entered, self.today(), doctors)
             if errors:
                 raise ValidationError(errors)
-            before = _snapshot(entry)
+            before = snapshot(entry)
             for name, value in vars(data).items():
                 setattr(entry, name, value)
-            if _snapshot(entry) != before:
+            if snapshot(entry) != before:
                 uow.session.flush()
                 self._record(
                     uow.session, user_id, ENTITY_MEDICATION, entry, before
@@ -961,7 +692,7 @@ class RecordService:
             ensure_version(entry, expected_version)
             if not is_current_medication(entry.end_date, today):
                 raise ConflictError(_MSG_DISCONTINUED)
-            before = _snapshot(entry)
+            before = snapshot(entry)
             entry.end_date = max(today, entry.start_date)
             uow.session.flush()
             self._record(

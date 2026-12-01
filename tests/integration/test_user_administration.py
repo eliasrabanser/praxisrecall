@@ -61,6 +61,7 @@ def test_administration_sees_all_accounts(web):
     for name in ("Dr. Sabine Keller", "Laura Weber", "Thomas Brandt"):
         assert name in page
     assert "Testzugang" in page
+    assert ">Aktiv<" in page
 
 
 def test_medical_roles_cannot_open_user_administration(web):

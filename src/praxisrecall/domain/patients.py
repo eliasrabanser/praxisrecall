@@ -219,6 +219,43 @@ def search_key(text: str) -> str:
     return " ".join(text.casefold().split())
 
 
+#: Umlauts as in name lists according to DIN 5007, variant 2.
+_NAME_ORDER = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue"})
+
+
+def name_sort_key(text: str) -> str:
+    """
+    Turn a name into its key for alphabetical lists (AE-22).
+
+    Name lists follow DIN 5007, variant 2: "ä", "ö" and "ü" count as
+    "ae", "oe" and "ue", "ß" as "ss"; upper and lower case do not
+    matter.
+
+    input arguments:
+    - text: name, e.g. "Müller Jürgen"
+    dependencies:
+    - none
+    output arguments:
+    Sort key, e.g. "mueller juergen"
+    """
+    return text.casefold().translate(_NAME_ORDER)
+
+
+def compare_names(left: str, right: str) -> int:
+    """
+    Compare two names in alphabetical order (SQLite collation).
+
+    input arguments:
+    - left, right: names to compare
+    dependencies:
+    - name_sort_key
+    output arguments:
+    Negative, zero or positive like a classic comparison function
+    """
+    first, second = name_sort_key(left), name_sort_key(right)
+    return (first > second) - (first < second)
+
+
 @dataclass(frozen=True)
 class PatientInput:
     """

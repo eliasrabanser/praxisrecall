@@ -24,6 +24,8 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 | AE-18 | Patientensuche über eine normalisierte Namensspalte | 30.11.2026 | angenommen | US-04 |
 | AE-19 | Gemeinsames Erfassungsformular für Akteneinträge | 30.11.2026 | angenommen | D05, US-06 bis US-11 |
 | AE-20 | JavaScript nur als progressive Verbesserung | 01.12.2026 | angenommen | NFA-11, NFA-18, Ä-08 |
+| AE-21 | Eine Tabelle für durchgeführte Maßnahmen | 01.12.2026 | angenommen | US-10, US-11, US-14 |
+| AE-22 | Namenslisten nach DIN 5007 über eine SQLite-Sortierregel | 01.12.2026 | angenommen | US-04, Ä-12 |
 
 ## AE-01 Schichtenarchitektur mit vier Paketen
 
@@ -204,3 +206,23 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 **Verworfen.** Ein JavaScript-Framework: unverhältnismäßig für eine einzelne Funktion. Zwischenspeichern von Entwürfen im Browser: Gesundheitsdaten sollen nicht im Browserspeicher liegen.
 
 **Folgen.** Die Logik wird außerhalb der Python-Tests in einer simulierten Browser-Umgebung geprüft; die Python-Tests prüfen Einbindung und Markierung der Formulare.
+
+## AE-21 Eine Tabelle für durchgeführte Maßnahmen
+
+**Kontext.** Im Datenmodell spezialisieren Impfung und Vorsorgeuntersuchung die abstrakte Klasse Durchgeführte Maßnahme. Die Recall-Prüfung (US-14) sucht die letzte Maßnahme mit dem Code einer Regel, ohne die Art zu unterscheiden.
+
+**Entscheidung.** Beide Spezialisierungen liegen mit einem Unterscheidungsmerkmal `kind` in einer Tabelle `performed_measure` (Single Table Inheritance mit SQLAlchemy). Die gemeinsame Oberklasse ist abstrakt und trägt Maßnahmen-Code, Datum und Version. Die Recall-Prüfung fragt damit eine einzige Tabelle ab.
+
+**Verworfen.** Eine Tabelle je Spezialisierung: Die Suche nach der letzten Maßnahme eines Codes bräuchte eine Vereinigung beider Tabellen. Eine Tabelle für die Oberklasse mit verbundenen Tabellen je Spezialisierung: zusätzliche Verknüpfung bei jedem Zugriff ohne Nutzen für den Prototyp.
+
+**Folgen.** Die Spalten der Spezialisierungen sind in der Datenbank optional; Pflichtfelder prüft die Domäne (Tabelle 6). Die Beschreibung eines Eintrags für die Änderungshistorie liest nur die Attribute seiner eigenen Klasse.
+
+## AE-22 Namenslisten nach DIN 5007 über eine SQLite-Sortierregel
+
+**Kontext.** Die Patientenliste wird alphabetisch nach Nachname sortiert und seitenweise angezeigt (Ä-12). SQLite vergleicht Texte standardmäßig nach Zeichencodes; „Müller“ stünde damit hinter allen Namen mit „Mu“ bis „Mz“.
+
+**Entscheidung.** Die Anwendung registriert auf jeder Datenbankverbindung die Sortierregel `GERMAN_NAMES`. Sie vergleicht Namen nach DIN 5007, Variante 2, die für Namenslisten üblich ist: „ä“, „ö“ und „ü“ zählen als „ae“, „oe“ und „ue“, „ß“ als „ss“, Groß- und Kleinschreibung spielen keine Rolle. Die Regel ist eine reine Funktion der Domäne (`name_sort_key`), die Datenbank sortiert und blättert damit selbst (`ORDER BY … COLLATE GERMAN_NAMES`, `LIMIT`, `OFFSET`).
+
+**Verworfen.** Eine zusätzliche Spalte mit einem Sortierschlüssel: Sie bräuchte eine Änderung bestehender Datenbanken. Sortieren in Python: Für jede Seite müssten alle Akten geladen werden.
+
+**Folgen.** Die Sortierregel ist an die Verbindungen der Anwendung gebunden; andere Werkzeuge, die die Datenbankdatei öffnen, kennen sie nicht und sortieren nach Zeichencodes.

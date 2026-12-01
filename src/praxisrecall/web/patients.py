@@ -31,7 +31,6 @@ from praxisrecall.domain.patients import (
 )
 from praxisrecall.domain.permissions import Permission
 from praxisrecall.services.patient_service import (
-    MAX_HITS,
     PatientView,
     PossibleDuplicateError,
 )
@@ -152,25 +151,19 @@ def _open_record(patient_id: int) -> PatientView:
 @requires(Permission.PATIENT_READ)
 def search() -> str:
     """
-    Search patients by name, date of birth or insurance number (D03).
+    List persons alphabetically or search them (D03, US-04, Ä-12).
 
     input arguments:
-    - none (query parameter q)
+    - none (query parameters q for the search term, seite for the page)
     dependencies:
-    - PatientService.search
+    - PatientService.find
     output arguments:
-    The rendered search page (HTML)
+    The rendered list (HTML)
     """
     term = request.args.get("q", "").strip()
-    patients = services().patients
-    hits = patients.search(term) if term else []
-    return render_template(
-        "patients.html",
-        term=term,
-        hits=hits,
-        truncated=len(hits) >= MAX_HITS,
-        total=patients.count(),
-    )
+    page = request.args.get("seite", "1")
+    result = services().patients.find(term, int(page) if page.isdigit() else 1)
+    return render_template("patients.html", term=term, result=result)
 
 
 @bp.route("/neu", methods=["GET", "POST"])

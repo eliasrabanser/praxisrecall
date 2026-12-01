@@ -29,9 +29,9 @@
         <td class="mono">{{ account.username }}</td>
         <td>{{ account.role.label }}</td>
         <td>
-          {% if not account.active %}<span class="badge badge-muted">deaktiviert</span>
-          {% elif account.locked %}<span class="badge badge-error">gesperrt</span>
-          {% else %}<span class="badge">aktiv</span>{% endif %}
+          {% if not account.active %}<span class="badge badge-muted">Deaktiviert</span>
+          {% elif account.locked %}<span class="badge badge-error">Gesperrt</span>
+          {% else %}<span class="badge">Aktiv</span>{% endif %}
           {% if account.is_test_account %}<span class="badge badge-info">Testzugang</span>{% endif %}
           {% if account.must_change_password %}<span class="badge badge-info">Passwortwechsel offen</span>{% endif %}
         </td>

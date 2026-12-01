@@ -472,7 +472,7 @@ class PatientService:
             add_access_entry(
                 uow.session,
                 user_id,
-                AccessAction.PATIENT_VIEWED,
+                AccessAction.VIEWED_MASTER_DATA,
                 self._clock(),
                 patient_id=patient.id,
             )

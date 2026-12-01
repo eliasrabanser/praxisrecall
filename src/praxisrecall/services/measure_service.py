@@ -12,6 +12,7 @@ from datetime import date
 
 from sqlalchemy import select
 
+from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.errors import ValidationError
 from praxisrecall.domain.measures import (
     check_exam,
@@ -163,7 +164,12 @@ class MeasureService(RecordServiceBase):
         NotFoundError
         """
         with self._database.unit_of_work(write=True) as uow:
-            patient = self._open(uow.session, user_id, patient_id)
+            patient = self._open(
+                uow.session,
+                user_id,
+                patient_id,
+                AccessAction.VIEWED_VACCINATIONS,
+            )
             return Register(
                 header=self._header(patient),
                 current=_newest_first(
@@ -186,7 +192,9 @@ class MeasureService(RecordServiceBase):
         NotFoundError
         """
         with self._database.unit_of_work(write=True) as uow:
-            patient = self._open(uow.session, user_id, patient_id)
+            patient = self._open(
+                uow.session, user_id, patient_id, AccessAction.VIEWED_EXAMS
+            )
             return Register(
                 header=self._header(patient),
                 current=_newest_first(

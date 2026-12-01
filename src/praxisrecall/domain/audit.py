@@ -19,11 +19,21 @@ class AccessAction(StrEnum):
     # Name of an action, not a secret.
     PASSWORD_CHANGED = "password_changed"  # noqa: S105
     PATIENT_VIEWED = "patient_viewed"
+    VIEWED_OVERVIEW = "viewed_overview"
+    VIEWED_DIAGNOSES = "viewed_diagnoses"
+    VIEWED_MEDICATION = "viewed_medication"
+    VIEWED_VITALS = "viewed_vitals"
+    VIEWED_VACCINATIONS = "viewed_vaccinations"
+    VIEWED_EXAMS = "viewed_exams"
+    VIEWED_ALLERGIES = "viewed_allergies"
+    VIEWED_MASTER_DATA = "viewed_master_data"
+    VIEWED_HISTORY = "viewed_history"
     PATIENT_CREATED = "patient_created"
     PATIENT_UPDATED = "patient_updated"
     CONSENT_CHANGED = "consent_changed"
     ENTRY_CREATED = "entry_created"
     ENTRY_UPDATED = "entry_updated"
+    RECORD_EXPORTED = "record_exported"
 
     @property
     def label(self) -> str:
@@ -39,9 +49,38 @@ _LABELS = {
     AccessAction.SESSION_EXPIRED: "Sitzung abgelaufen",
     AccessAction.PASSWORD_CHANGED: "Passwort geändert",
     AccessAction.PATIENT_VIEWED: "Akte geöffnet",
+    AccessAction.VIEWED_OVERVIEW: "Akte geöffnet: Übersicht",
+    AccessAction.VIEWED_DIAGNOSES: "Akte geöffnet: Diagnosen",
+    AccessAction.VIEWED_MEDICATION: "Akte geöffnet: Medikation",
+    AccessAction.VIEWED_VITALS: "Akte geöffnet: Vitalwerte",
+    AccessAction.VIEWED_VACCINATIONS: "Akte geöffnet: Impfungen",
+    AccessAction.VIEWED_EXAMS: "Akte geöffnet: Vorsorge",
+    AccessAction.VIEWED_ALLERGIES: "Akte geöffnet: Allergien",
+    AccessAction.VIEWED_MASTER_DATA: "Akte geöffnet: Stammdaten",
+    AccessAction.VIEWED_HISTORY: "Akte geöffnet: Änderungshistorie",
     AccessAction.PATIENT_CREATED: "Patient:in angelegt",
     AccessAction.PATIENT_UPDATED: "Stammdaten geändert",
     AccessAction.CONSENT_CHANGED: "Einwilligung geändert",
     AccessAction.ENTRY_CREATED: "Akteneintrag angelegt",
     AccessAction.ENTRY_UPDATED: "Akteneintrag geändert",
+    AccessAction.RECORD_EXPORTED: "Akte exportiert",
 }
+
+
+#: Actions that record the opening of a register of a record (Ä-14).
+#: PATIENT_VIEWED stems from entries written before registers were
+#: distinguished.
+RECORD_VIEWS = frozenset(
+    {
+        AccessAction.PATIENT_VIEWED,
+        AccessAction.VIEWED_OVERVIEW,
+        AccessAction.VIEWED_DIAGNOSES,
+        AccessAction.VIEWED_MEDICATION,
+        AccessAction.VIEWED_VITALS,
+        AccessAction.VIEWED_VACCINATIONS,
+        AccessAction.VIEWED_EXAMS,
+        AccessAction.VIEWED_ALLERGIES,
+        AccessAction.VIEWED_MASTER_DATA,
+        AccessAction.VIEWED_HISTORY,
+    }
+)

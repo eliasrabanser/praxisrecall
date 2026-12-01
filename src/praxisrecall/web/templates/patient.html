@@ -5,7 +5,10 @@
   <section class="panel" aria-labelledby="titel-stammdaten">
     <div class="panel-head">
       <h2 class="panel-title" id="titel-stammdaten">Stammdaten</h2>
-      {% if can(Permission.PATIENT_WRITE) %}<a href="{{ url_for('patients.edit', patient_id=patient.id) }}">Bearbeiten</a>{% endif %}
+      <span class="panel-links">
+        {% if can(Permission.HISTORY_READ) %}<a href="{{ url_for('history.entry', patient_id=patient.id, slug='stammdaten', entry_id=patient.id) }}">Versionen</a>{% endif %}
+        {% if can(Permission.PATIENT_WRITE) %}<a href="{{ url_for('patients.edit', patient_id=patient.id) }}">Bearbeiten</a>{% endif %}
+      </span>
     </div>
     <dl class="facts">
       <dt>Geburtsdatum</dt><dd class="mono">{{ patient.birth_date | date_de }}</dd>

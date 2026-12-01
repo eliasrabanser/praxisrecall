@@ -8,6 +8,7 @@ Doctors and medical assistants record and correct measurements
 from flask import Blueprint, abort, g, render_template, request, url_for
 from werkzeug.wrappers import Response
 
+from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.clock import to_local
 from praxisrecall.domain.errors import (
     ConcurrentModificationError,
@@ -143,6 +144,7 @@ def create(patient_id: int) -> str | Response:
             )
     return entry_form(
         patient_id,
+        AccessAction.VIEWED_VITALS,
         "Vitalwerte erfassen",
         _fields(),
         values,
@@ -199,6 +201,7 @@ def edit(patient_id: int, entry_id: int) -> str | Response:
             )
     return entry_form(
         patient_id,
+        AccessAction.VIEWED_VITALS,
         "Vitalwerte bearbeiten",
         _fields(),
         values,

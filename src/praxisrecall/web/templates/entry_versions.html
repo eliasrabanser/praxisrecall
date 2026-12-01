@@ -1,0 +1,26 @@
+{% extends "record_base.html" %}
+
+{% block record_content %}
+<p class="breadcrumb"><a href="{{ url_for('history.record', patient_id=record.patient.id) }}">Änderungshistorie</a> › {{ history.entity_label }}</p>
+<h2 class="section-title">{{ history.entity_label }}: {{ history.description }}</h2>
+<p class="panel-text">Alle Versionen mit Zeitpunkt und ändernder Person. Version 1 ist der ursprüngliche Inhalt; geänderte Felder sind gekennzeichnet.</p>
+
+<ol class="versions">
+  {% for version in history.versions %}
+  <li class="panel version">
+    <header class="change-head">
+      <strong>Version {{ version.number }}</strong>
+      <span class="mono">{{ version.changed_at | local_timestamp }}</span>
+      <span>{{ version.user_name }}</span>
+      <span class="badge{% if not version.created %} badge-info{% endif %}">{{ "Angelegt" if version.created else "Geändert" }}</span>
+    </header>
+    <dl class="facts change-fields">
+      {% for field in version.fields %}
+      <dt>{{ field.label }}</dt>
+      <dd>{{ field.new }}{% if field.changed %} <span class="badge badge-info">Geändert</span> <span class="value-before">vorher: {{ field.old }}</span>{% endif %}</dd>
+      {% endfor %}
+    </dl>
+  </li>
+  {% endfor %}
+</ol>
+{% endblock %}

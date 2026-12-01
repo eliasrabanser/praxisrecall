@@ -114,13 +114,38 @@ def test_overview_shows_allergies_diagnoses_and_medication(web, services):
 
 
 def test_every_register_records_the_access(web, services):
-    """Each opening of a register is protocolled (US-05 AK 2)."""
+    """Each opening names the register in the protocol (US-05, Ä-14)."""
     url, patient_id = new_patient(web, services)
-    before = actions(services, patient_id).count(AccessAction.PATIENT_VIEWED)
-    for register in ("", "/diagnosen", "/medikation", "/allergien"):
+    before = len(actions(services, patient_id))
+    registers = {
+        "": AccessAction.VIEWED_OVERVIEW,
+        "/diagnosen": AccessAction.VIEWED_DIAGNOSES,
+        "/medikation": AccessAction.VIEWED_MEDICATION,
+        "/allergien": AccessAction.VIEWED_ALLERGIES,
+        "/vitalwerte": AccessAction.VIEWED_VITALS,
+        "/impfungen": AccessAction.VIEWED_VACCINATIONS,
+        "/vorsorge": AccessAction.VIEWED_EXAMS,
+        "/stammdaten": AccessAction.VIEWED_MASTER_DATA,
+        "/historie": AccessAction.VIEWED_HISTORY,
+        "/diagnosen/neu": AccessAction.VIEWED_DIAGNOSES,
+    }
+    for register in registers:
         assert web.client.get(url + register).status_code == 200
-    after = actions(services, patient_id).count(AccessAction.PATIENT_VIEWED)
-    assert after - before == 4
+    assert actions(services, patient_id)[before:] == list(registers.values())
+
+
+def test_protocol_names_the_opened_register(web, services):
+    """The administration sees which register was opened (Ä-14)."""
+    url, _ = new_patient(web, services)
+    web.client.get(url)
+    web.client.get(f"{url}/medikation")
+    web.post("/abmelden")
+    web.login("brandt")
+    page = web.client.get("/verwaltung/zugriffsprotokoll").get_data(
+        as_text=True
+    )
+    assert "Akte geöffnet: Medikation" in page
+    assert "Akte geöffnet: Übersicht" in page
 
 
 def test_medical_assistant_reads_but_cannot_write(web, services):

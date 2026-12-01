@@ -17,6 +17,7 @@ from flask import (
 )
 from werkzeug.wrappers import Response
 
+from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.errors import (
     ConcurrentModificationError,
     ConflictError,
@@ -231,7 +232,9 @@ def _master_data_page(patient_id: int, consent_errors=None) -> str:
     The rendered register (HTML)
     """
     try:
-        header = services().records.header(g.user.id, patient_id)
+        header = services().records.header(
+            g.user.id, patient_id, AccessAction.VIEWED_MASTER_DATA
+        )
     except NotFoundError:
         abort(404)
     return render_template(
@@ -337,3 +340,37 @@ def consent(patient_id: int) -> str | Response:
     else:
         flash("Die Einwilligung wurde gespeichert.", "info")
     return redirect(url_for("patients.master_data", patient_id=patient_id))
+
+
+@bp.post("/<int:patient_id>/export")
+@requires(Permission.RECORD_EXPORT)
+def export(patient_id: int) -> Response:
+    """
+    Download the record as JSON file (US-20, specification chapter 5).
+
+    The export is triggered by a form with CSRF token, so that no
+    foreign link can start it, and is never cached by the browser.
+
+    input arguments:
+    - patient_id: primary key of the patient
+    dependencies:
+    - ExportService.export (records the export, US-20 AK 3)
+    output arguments:
+    The file "praxisrecall_export_<ID>_<JJJJMMTT>.json" as download
+    """
+    try:
+        exported = services().export.export(
+            g.user.id, g.user.username, patient_id
+        )
+    except NotFoundError:
+        abort(404)
+    return Response(
+        exported.content,
+        mimetype="application/json",
+        headers={
+            "Content-Disposition": (
+                f'attachment; filename="{exported.filename}"'
+            ),
+            "Cache-Control": "no-store",
+        },
+    )

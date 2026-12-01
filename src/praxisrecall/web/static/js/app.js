@@ -7,7 +7,8 @@
  * that failed validation and are not stored yet). Leaving the page
  * through a link or another form then opens the dialog #ungespeichert;
  * reloading, closing the tab or the back button show the warning of
- * the browser. Without JavaScript all forms work unchanged
+ * the browser. Forms marked data-download (the export) start a download
+ * and leave the page untouched, so they are never intercepted. Without JavaScript all forms work unchanged
  * (progressive enhancement, AE-20).
  */
 (() => {
@@ -82,7 +83,8 @@
     "submit",
     (event) => {
       const form = event.target;
-      if (forms.includes(form) || leaving || !isDirty()) {
+      const download = form.hasAttribute("data-download");
+      if (forms.includes(form) || download || leaving || !isDirty()) {
         return;
       }
       event.preventDefault();

@@ -172,7 +172,9 @@ class RecordServiceBase:
         """
         return to_local(self._clock()).date()
 
-    def _open(self, session, user_id: int, patient_id: int) -> Patient:
+    def _open(
+        self, session, user_id: int, patient_id: int, view: AccessAction
+    ) -> Patient:
         """
         Load a record and write the access to the protocol (NFA-03).
 
@@ -180,6 +182,7 @@ class RecordServiceBase:
         - session: session of the running writing unit of work
         - user_id: person opening the record
         - patient_id: primary key of the patient
+        - view: action naming the opened register (Ä-14)
         dependencies:
         - add_access_entry
         output arguments:
@@ -191,7 +194,7 @@ class RecordServiceBase:
         add_access_entry(
             session,
             user_id,
-            AccessAction.PATIENT_VIEWED,
+            view,
             self._clock(),
             patient_id=patient.id,
         )
@@ -221,20 +224,24 @@ class RecordServiceBase:
             ),
         )
 
-    def header(self, user_id: int, patient_id: int) -> RecordHeader:
+    def header(
+        self, user_id: int, patient_id: int, view: AccessAction
+    ) -> RecordHeader:
         """
         Open a record and return its header (forms of dialog D05).
 
         input arguments:
         - user_id: person opening the record
         - patient_id: primary key of the patient
+        - view: action naming the register the form belongs to
         dependencies:
         - _open, _header
         output arguments:
         Record header; raises NotFoundError
         """
         with self._database.unit_of_work(write=True) as uow:
-            return self._header(self._open(uow.session, user_id, patient_id))
+            patient = self._open(uow.session, user_id, patient_id, view)
+            return self._header(patient)
 
     @staticmethod
     def _entry(session, model, patient_id: int, entry_id: int):

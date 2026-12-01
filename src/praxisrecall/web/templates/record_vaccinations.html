@@ -17,7 +17,7 @@
         <td>{{ vaccination.vaccine }}</td>
         <td class="mono">{{ vaccination.batch_number or "–" }}</td>
         <td>{{ vaccination.performer }}</td>
-        {% if writer %}<td class="cell-action"><a href="{{ url_for('measures.vaccination_edit', patient_id=record.patient.id, entry_id=vaccination.id) }}">Bearbeiten</a></td>{% endif %}
+        {% if writer %}<td class="cell-action"><a href="{{ url_for('measures.vaccination_edit', patient_id=record.patient.id, entry_id=vaccination.id) }}">Bearbeiten</a>{% if can(Permission.HISTORY_READ) %} <a href="{{ url_for('history.entry', patient_id=record.patient.id, slug='impfung', entry_id=vaccination.id) }}">Versionen</a>{% endif %}</td>{% endif %}
       </tr>
       {% else %}
       <tr><td class="empty-state" colspan="6">Noch keine Impfungen dokumentiert.</td></tr>

@@ -963,6 +963,70 @@ a {
   margin: 0 0 1.25rem;
 }
 
+/* Change history (US-18, D06) and export (US-20) */
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.panel-links {
+  display: inline-flex;
+  gap: 1rem;
+}
+
+.change {
+  margin-bottom: 1rem;
+}
+
+.change-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 1rem;
+  margin-bottom: 0.5rem;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.change-title {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+}
+
+.change-link {
+  margin-left: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.change-fields dd {
+  white-space: pre-line;
+}
+
+.value-old {
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+.value-before {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.versions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.version {
+  margin-bottom: 1rem;
+}
+
 /* Marks outside reference ranges (GR-29) */
 
 .mark {

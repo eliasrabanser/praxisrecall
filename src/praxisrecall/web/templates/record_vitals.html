@@ -18,7 +18,7 @@
         <td>{% if vital.weight_kg is not none %}{{ vital.weight_kg | decimal_de(trim=true) }} kg{% else %}–{% endif %}</td>
         <td>{{ vital.bmi | decimal_de }} {{ mark(vital.bmi_flag) }}</td>
         <td>{% if vital.systolic is not none %}<span class="mono">{{ vital.systolic }}/{{ vital.diastolic }}</span> mmHg {{ mark(vital.pressure_flag) }}{% else %}–{% endif %}</td>
-        {% if writer %}<td class="cell-action"><a href="{{ url_for('vitals.edit', patient_id=record.patient.id, entry_id=vital.id) }}">Bearbeiten</a></td>{% endif %}
+        {% if writer %}<td class="cell-action"><a href="{{ url_for('vitals.edit', patient_id=record.patient.id, entry_id=vital.id) }}">Bearbeiten</a>{% if can(Permission.HISTORY_READ) %} <a href="{{ url_for('history.entry', patient_id=record.patient.id, slug='vitalwerte', entry_id=vital.id) }}">Versionen</a>{% endif %}</td>{% endif %}
       </tr>
       {% else %}
       <tr><td class="empty-state" colspan="6">Noch keine Vitalwerte erfasst.</td></tr>

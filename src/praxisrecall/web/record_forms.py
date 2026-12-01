@@ -69,12 +69,15 @@ def now_text() -> str:
     return services().records.now_local().strftime("%H:%M")
 
 
-def entry_form(patient_id, title, fields, values, errors, cancel, **extra):
+def entry_form(
+    patient_id, view, title, fields, values, errors, cancel, **extra
+):
     """
     Render the generic form of dialog D05 for one kind of entry.
 
     input arguments:
     - patient_id: primary key of the patient
+    - view: action naming the register of the form (Ä-14)
     - title: heading of the form
     - fields: descriptions of the form fields (list of dict)
     - values: values per field
@@ -87,7 +90,7 @@ def entry_form(patient_id, title, fields, values, errors, cancel, **extra):
     The rendered form (HTML)
     """
     try:
-        header = services().records.header(g.user.id, patient_id)
+        header = services().records.header(g.user.id, patient_id, view)
     except NotFoundError:
         abort(404)
     return render_template(

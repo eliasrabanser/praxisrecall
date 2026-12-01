@@ -9,6 +9,7 @@ documented by doctors only and are read-only for medical assistants
 from flask import Blueprint, abort, g, render_template, request, url_for
 from werkzeug.wrappers import Response
 
+from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.errors import (
     ConcurrentModificationError,
     NotFoundError,
@@ -191,8 +192,14 @@ def _save(kind, patient_id, entry_id, fields, values, title, version):
     extra = {"error": error}
     if version is not None:
         extra["version"] = version
+    view = (
+        AccessAction.VIEWED_VACCINATIONS
+        if kind == "vaccination"
+        else AccessAction.VIEWED_EXAMS
+    )
     return entry_form(
         patient_id,
+        view,
         title,
         describe(),
         values,

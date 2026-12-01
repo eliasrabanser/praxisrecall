@@ -26,6 +26,7 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 | AE-20 | JavaScript nur als progressive Verbesserung | 01.12.2026 | angenommen | NFA-11, NFA-18, Ä-08 |
 | AE-21 | Eine Tabelle für durchgeführte Maßnahmen | 01.12.2026 | angenommen | US-10, US-11, US-14 |
 | AE-22 | Namenslisten nach DIN 5007 über eine SQLite-Sortierregel | 01.12.2026 | angenommen | US-04, Ä-12 |
+| AE-23 | Export als geschützter Download ohne Zwischenspeicher | 01.12.2026 | angenommen | US-20, NFA-03 |
 
 ## AE-01 Schichtenarchitektur mit vier Paketen
 
@@ -226,3 +227,13 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 **Verworfen.** Eine zusätzliche Spalte mit einem Sortierschlüssel: Sie bräuchte eine Änderung bestehender Datenbanken. Sortieren in Python: Für jede Seite müssten alle Akten geladen werden.
 
 **Folgen.** Die Sortierregel ist an die Verbindungen der Anwendung gebunden; andere Werkzeuge, die die Datenbankdatei öffnen, kennen sie nicht und sortieren nach Zeichencodes.
+
+## AE-23 Export als geschützter Download ohne Zwischenspeicher
+
+**Kontext.** Der Export enthält die gesamte Akte einer Person (US-20) und wird protokolliert. Ein Aufruf über eine einfache Adresse könnte von einer fremden Seite oder durch ein Vorausladen des Browsers ausgelöst werden und würde dann einen Export protokollieren, den niemand angefordert hat.
+
+**Entscheidung.** Die Schaltfläche „Akte exportieren“ sendet ein Formular mit CSRF-Token per POST (AE-10). Die Antwort ist eine JSON-Datei als Download mit dem Namen aus der Spezifikation und dem Kopf `Cache-Control: no-store`, damit der Browser die Gesundheitsdaten nicht zwischenspeichert. Zeitstempel tragen die lokale Zeitzonenangabe nach RFC 3339; der BMI wird wie in der Anzeige aus Gewicht und zuletzt erfasster Größe abgeleitet. Das Formular ist von der Warnung vor ungespeicherten Änderungen ausgenommen (AE-20), weil ein Download die Seite nicht verlässt.
+
+**Verworfen.** Export über einen Link (GET): einfacher, aber ohne Schutz vor ungewollten Aufrufen.
+
+**Folgen.** Jeder Export erzeugt genau einen Eintrag „Akte exportiert“ im Zugriffsprotokoll.

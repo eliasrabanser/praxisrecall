@@ -16,6 +16,7 @@ from flask import (
 )
 from werkzeug.wrappers import Response
 
+from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.errors import (
     ConcurrentModificationError,
     ConflictError,
@@ -159,6 +160,7 @@ def diagnosis_new(patient_id: int) -> str | Response:
             )
     return entry_form(
         patient_id,
+        AccessAction.VIEWED_DIAGNOSES,
         "Diagnose hinzufügen",
         _diagnosis_fields(),
         values,
@@ -212,6 +214,7 @@ def diagnosis_edit(patient_id: int, entry_id: int) -> str | Response:
             )
     return entry_form(
         patient_id,
+        AccessAction.VIEWED_DIAGNOSES,
         "Diagnose bearbeiten",
         _diagnosis_fields(),
         values,
@@ -471,6 +474,7 @@ def medication_new(patient_id: int) -> str | Response:
             )
     return entry_form(
         patient_id,
+        AccessAction.VIEWED_MEDICATION,
         "Medikation hinzufügen",
         _medication_fields(),
         values,
@@ -529,6 +533,7 @@ def medication_edit(patient_id: int, entry_id: int) -> str | Response:
             )
     return entry_form(
         patient_id,
+        AccessAction.VIEWED_MEDICATION,
         "Medikation bearbeiten",
         _medication_fields(),
         values,

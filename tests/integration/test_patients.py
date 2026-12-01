@@ -97,7 +97,7 @@ def test_new_patient_opens_record_with_computed_age(web, services):
     assert json.loads(record.new_content)["insurance_number"] == "A123456789"
     assert actions(services, patient.id) == [
         AccessAction.PATIENT_CREATED,
-        AccessAction.PATIENT_VIEWED,
+        AccessAction.VIEWED_OVERVIEW,
     ]
 
 
@@ -292,7 +292,7 @@ def test_access_protocol_names_the_record(web):
     rows = table(web.client.get("/verwaltung/zugriffsprotokoll"))
     assert "Berger, Anna (geb. 12.04.1968)" in rows
     assert "Patient:in angelegt" in rows
-    assert "Akte geöffnet" in rows
+    assert "Akte geöffnet: Übersicht" in rows
 
 
 def test_start_page_offers_quick_search(web):

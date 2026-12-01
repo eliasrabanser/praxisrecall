@@ -12,6 +12,7 @@ from datetime import date
 
 from sqlalchemy import select
 
+from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.errors import (
     ConflictError,
     ValidationError,
@@ -196,7 +197,9 @@ class RecordService(RecordServiceBase):
         """
         today = self.today()
         with self._database.unit_of_work(write=True) as uow:
-            patient = self._open(uow.session, user_id, patient_id)
+            patient = self._open(
+                uow.session, user_id, patient_id, AccessAction.VIEWED_OVERVIEW
+            )
             medications = [
                 _medication_view(entry, today) for entry in patient.medications
             ]
@@ -225,7 +228,9 @@ class RecordService(RecordServiceBase):
         Register with open and closed diagnoses; raises NotFoundError
         """
         with self._database.unit_of_work(write=True) as uow:
-            patient = self._open(uow.session, user_id, patient_id)
+            patient = self._open(
+                uow.session, user_id, patient_id, AccessAction.VIEWED_DIAGNOSES
+            )
             views = [_diagnosis_view(entry) for entry in patient.diagnoses]
             return Register(
                 header=self._header(patient),
@@ -246,7 +251,9 @@ class RecordService(RecordServiceBase):
         Register with active and lifted entries; raises NotFoundError
         """
         with self._database.unit_of_work(write=True) as uow:
-            patient = self._open(uow.session, user_id, patient_id)
+            patient = self._open(
+                uow.session, user_id, patient_id, AccessAction.VIEWED_ALLERGIES
+            )
             views = [allergy_view(entry) for entry in patient.allergies]
             return Register(
                 header=self._header(patient),
@@ -269,7 +276,12 @@ class RecordService(RecordServiceBase):
         """
         today = self.today()
         with self._database.unit_of_work(write=True) as uow:
-            patient = self._open(uow.session, user_id, patient_id)
+            patient = self._open(
+                uow.session,
+                user_id,
+                patient_id,
+                AccessAction.VIEWED_MEDICATION,
+            )
             views = [
                 _medication_view(entry, today) for entry in patient.medications
             ]

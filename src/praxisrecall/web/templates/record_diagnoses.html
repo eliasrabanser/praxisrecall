@@ -19,7 +19,7 @@
         <td class="mono">{{ diagnosis.diagnosed_on | date_de }}</td>
         {% if writer %}
         <td class="cell-action">
-          <a href="{{ url_for('record.diagnosis_edit', patient_id=record.patient.id, entry_id=diagnosis.id) }}">Bearbeiten</a>
+          <a href="{{ url_for('record.diagnosis_edit', patient_id=record.patient.id, entry_id=diagnosis.id) }}">Bearbeiten</a>{% if can(Permission.HISTORY_READ) %} <a href="{{ url_for('history.entry', patient_id=record.patient.id, slug='diagnose', entry_id=diagnosis.id) }}">Versionen</a>{% endif %}
           {{ dated_action(url_for('record.diagnosis_close', patient_id=record.patient.id, entry_id=diagnosis.id), diagnosis, "Abschließen", today, action_errors) }}
         </td>
         {% endif %}

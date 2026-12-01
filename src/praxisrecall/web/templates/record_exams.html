@@ -15,7 +15,7 @@
         <td class="mono">{{ exam.performed_on | date_de }}</td>
         <td>{{ exam.measure_name }}<span class="cell-note mono">{{ exam.measure_code }}</span></td>
         <td class="cell-text">{{ exam.result }}</td>
-        {% if writer %}<td class="cell-action"><a href="{{ url_for('measures.exam_edit', patient_id=record.patient.id, entry_id=exam.id) }}">Bearbeiten</a></td>{% endif %}
+        {% if writer %}<td class="cell-action"><a href="{{ url_for('measures.exam_edit', patient_id=record.patient.id, entry_id=exam.id) }}">Bearbeiten</a>{% if can(Permission.HISTORY_READ) %} <a href="{{ url_for('history.entry', patient_id=record.patient.id, slug='vorsorge', entry_id=exam.id) }}">Versionen</a>{% endif %}</td>{% endif %}
       </tr>
       {% else %}
       <tr><td class="empty-state" colspan="4">Noch keine Untersuchungen dokumentiert.</td></tr>

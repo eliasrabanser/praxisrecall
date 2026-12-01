@@ -1,0 +1,36 @@
+{% extends "record_base.html" %}
+
+{% block record_content %}
+<div class="register-head">
+  <h2 class="section-title">Änderungshistorie</h2>
+  <p class="panel-text">Jede Anlage und Änderung mit Zeitpunkt und Person, die neueste zuerst. Die Historie lässt sich nicht ändern oder löschen.</p>
+</div>
+
+{% for change in history.changes %}
+<article class="panel change">
+  <header class="change-head">
+    <span class="mono">{{ change.changed_at | local_timestamp }}</span>
+    <span>{{ change.user_name }}</span>
+    <span class="badge{% if not change.created %} badge-info{% endif %}">{{ "Angelegt" if change.created else "Geändert" }}</span>
+  </header>
+  <h3 class="change-title">{{ change.entity_label }}: {{ change.description }}
+    <a class="change-link" href="{{ url_for('history.entry', patient_id=record.patient.id, slug=change.slug, entry_id=change.entity_id) }}">Alle Versionen</a></h3>
+  <dl class="facts change-fields">
+    {% for field in change.fields %}
+    <dt>{{ field.label }}</dt>
+    <dd>{% if change.created %}{{ field.new }}{% else %}<span class="value-old">{{ field.old }}</span> <span aria-hidden="true">→</span><span class="visually-hidden">geändert zu</span> {{ field.new }}{% endif %}</dd>
+    {% endfor %}
+  </dl>
+</article>
+{% else %}
+<p class="panel-text">Noch keine Änderungen.</p>
+{% endfor %}
+
+{% if history.pages > 1 %}
+<nav class="pagination" aria-label="Seiten der Änderungshistorie">
+  {% if history.page > 1 %}<a href="{{ url_for('history.record', patient_id=record.patient.id, seite=history.page - 1) }}">‹ Neuere Änderungen</a>{% else %}<span></span>{% endif %}
+  <span class="pagination-page">Seite {{ history.page }} von {{ history.pages }}</span>
+  {% if history.page < history.pages %}<a href="{{ url_for('history.record', patient_id=record.patient.id, seite=history.page + 1) }}">Ältere Änderungen ›</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

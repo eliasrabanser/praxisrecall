@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
+from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.clock import local_to_utc, to_local
 from praxisrecall.domain.errors import ValidationError
 from praxisrecall.domain.vitals import (
@@ -114,7 +115,9 @@ class VitalsService(RecordServiceBase):
         NotFoundError
         """
         with self._database.unit_of_work(write=True) as uow:
-            patient = self._open(uow.session, user_id, patient_id)
+            patient = self._open(
+                uow.session, user_id, patient_id, AccessAction.VIEWED_VITALS
+            )
             return Register(
                 header=self._header(patient),
                 current=vital_views(patient),

@@ -15,8 +15,10 @@ from praxisrecall.config import Settings
 from praxisrecall.persistence.database import Database
 from praxisrecall.services.account_service import AccountService
 from praxisrecall.services.audit_service import AuditService
+from praxisrecall.services.export_service import ExportService
 from praxisrecall.services.measure_service import MeasureService
 from praxisrecall.services.patient_service import PatientService
+from praxisrecall.services.record_history import HistoryService
 from praxisrecall.services.record_service import RecordService
 from praxisrecall.services.system_service import SystemService
 from praxisrecall.services.user_admin_service import (
@@ -45,6 +47,8 @@ class AppServices:
     - records: service for the registers of the medical record
     - vitals: service for vital signs
     - measures: service for vaccinations and examinations
+    - history: service for the change history of a record
+    - export: service for the export of a record
     """
 
     settings: Settings
@@ -58,6 +62,8 @@ class AppServices:
     records: RecordService
     vitals: VitalsService
     measures: MeasureService
+    history: HistoryService
+    export: ExportService
 
 
 def services() -> AppServices:

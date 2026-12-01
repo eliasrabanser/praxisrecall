@@ -104,13 +104,29 @@ def test_bmi_uses_the_latest_earlier_height(web, services):
     assert "24,8" in register
 
 
-def test_overview_shows_the_latest_vitals(web, services):
-    """The overview shows the latest vital signs (US-05 AK 1)."""
+def test_overview_shows_the_latest_value_of_every_vital_sign(web, services):
+    """Every value comes from its latest measurement (US-05, Ä-15)."""
     url = new_record(web, services)
-    web.post(f"{url}/vitalwerte/neu", VITALS)
+    earlier = {**VITALS, "measured_on": "15.08.2026", "measured_time": "08:10"}
+    web.post(f"{url}/vitalwerte/neu", earlier)
+    later = {
+        **VITALS,
+        "measured_time": "07:30",
+        "height_cm": "",
+        "weight_kg": "70",
+        "systolic": "",
+        "diastolic": "",
+    }
+    web.post(f"{url}/vitalwerte/neu", later)
     overview = page(web, url)
-    assert "Vitalwerte · 01.12.2026" in overview
-    assert "28,9" in overview
+    card = overview.split('id="titel-vitalwerte"')[1].split("</section>")[0]
+    assert "168 cm" in card
+    assert "gemessen am 15.08.2026" in card
+    assert "70 kg" in card
+    assert "gemessen am 01.12.2026" in card
+    assert "24,8" in card
+    assert "138/86" in card
+    assert "Hochnormal" in card
 
 
 def test_implausible_vitals_are_rejected(web, services):

@@ -200,7 +200,10 @@ def test_diagnosis_is_closed_instead_of_deleted(web, services):
     register = page(web, f"{url}/diagnosen")
     assert "Abgeschlossene Diagnosen" in register
     assert "03.03.2019 – 15.11.2026" in register
-    assert "Keine offenen Diagnosen." in page(web, url)
+    overview = page(web, url)
+    assert "Keine offenen Diagnosen." in overview
+    assert "1 abgeschlossene Diagnose</a>" in overview
+    assert f"{url}/diagnosen#abgeschlossen" in overview
     assert len(stored(services, Diagnosis)) == 1
     assert [r.old_content is None for r in changes(services, "diagnosis")] == [
         True,
@@ -283,7 +286,9 @@ def test_medication_is_discontinued_instead_of_deleted(web, services):
     register = page(web, f"{url}/medikation")
     assert "Abgesetzte Medikation" in register
     assert "01.03.2019 – 01.12.2026" in register
-    assert "1 abgesetztes Medikament in der Historie" in page(web, url)
+    overview = page(web, url)
+    assert "1 abgesetztes Medikament</a>" in overview
+    assert f"{url}/medikation#abgesetzt" in overview
 
 
 def test_external_prescription_names_the_place(web, services):

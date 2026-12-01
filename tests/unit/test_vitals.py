@@ -142,3 +142,37 @@ def test_age_on_the_day_of_measurement():
 
     assert age_at(date(2008, 12, 2), date(2026, 12, 1)) == 17
     assert age_at(date(2008, 12, 1), date(2026, 12, 1)) == 18
+
+
+def test_latest_value_of_every_vital_sign():
+    """Each vital sign takes its latest available value (Ä-15)."""
+    from praxisrecall.services.vitals_service import VitalView, latest_vitals
+
+    def view(day, **values):
+        defaults = {
+            "height_cm": None,
+            "weight_kg": None,
+            "systolic": None,
+            "diastolic": None,
+            "bmi": None,
+        }
+        return VitalView(
+            id=day,
+            measured_at=datetime(2026, 11, day),
+            bmi_flag=None,
+            pressure_flag=None,
+            version=1,
+            **{**defaults, **values},
+        )
+
+    newest_first = [
+        view(30, weight_kg=70.0, bmi=Decimal("24.8")),
+        view(20, systolic=138, diastolic=86),
+        view(10, height_cm=168.0, weight_kg=81.5, bmi=Decimal("28.9")),
+    ]
+    latest = latest_vitals(newest_first)
+    assert latest.height.measured_at.day == 10
+    assert latest.weight.measured_at.day == 30
+    assert latest.bmi.bmi == Decimal("24.8")
+    assert latest.blood_pressure.measured_at.day == 20
+    assert latest_vitals([]).empty

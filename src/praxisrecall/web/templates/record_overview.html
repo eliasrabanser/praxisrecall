@@ -10,6 +10,9 @@
     {% else %}
     <p class="panel-text">Keine offenen Diagnosen.</p>
     {% endfor %}
+    {% if overview.closed_count %}
+    <p class="panel-text"><a href="{{ url_for('record.diagnoses', patient_id=record.patient.id) }}#abgeschlossen">{{ overview.closed_count }} abgeschlossene Diagnose{{ "" if overview.closed_count == 1 else "n" }}</a></p>
+    {% endif %}
   </section>
 
   <section class="panel" aria-labelledby="titel-medikation">
@@ -20,22 +23,23 @@
     <p class="panel-text">Keine aktuelle Medikation.</p>
     {% endfor %}
     {% if overview.discontinued_count %}
-    <p class="panel-text"><a href="{{ url_for('record.medications', patient_id=record.patient.id) }}">{{ overview.discontinued_count }} abgesetzte{{ "s" if overview.discontinued_count == 1 else "" }} Medikament{{ "" if overview.discontinued_count == 1 else "e" }} in der Historie</a></p>
+    <p class="panel-text"><a href="{{ url_for('record.medications', patient_id=record.patient.id) }}#abgesetzt">{{ overview.discontinued_count }} abgesetzte{{ "s" if overview.discontinued_count == 1 else "" }} Medikament{{ "" if overview.discontinued_count == 1 else "e" }}</a></p>
     {% endif %}
   </section>
 
   <section class="panel" aria-labelledby="titel-vitalwerte">
-    {% set vital = overview.latest_vitals %}
-    <h2 class="panel-title" id="titel-vitalwerte">Vitalwerte{% if vital %} · {{ vital.measured_at | local_date }}{% endif %}</h2>
-    {% if vital %}
-    <dl class="facts">
-      {% if vital.height_cm is not none %}<dt>Größe</dt><dd>{{ vital.height_cm | decimal_de(trim=true) }} cm</dd>{% endif %}
-      {% if vital.weight_kg is not none %}<dt>Gewicht</dt><dd>{{ vital.weight_kg | decimal_de(trim=true) }} kg</dd>{% endif %}
-      {% if vital.bmi is not none %}<dt>BMI</dt><dd>{{ vital.bmi | decimal_de }} {{ mark(vital.bmi_flag) }}</dd>{% endif %}
-      {% if vital.systolic is not none %}<dt>Blutdruck</dt><dd><span class="mono">{{ vital.systolic }}/{{ vital.diastolic }}</span> {{ mark(vital.pressure_flag) }}</dd>{% endif %}
-    </dl>
-    {% else %}
+    {% set vitals = overview.vitals %}
+    <h2 class="panel-title" id="titel-vitalwerte">Vitalwerte</h2>
+    {% if vitals.empty %}
     <p class="panel-text">Noch keine Vitalwerte erfasst.</p>
+    {% else %}
+    <dl class="facts">
+      {% if vitals.height %}<dt>Größe</dt><dd>{{ vitals.height.height_cm | decimal_de(trim=true) }} cm<span class="value-date">gemessen am {{ vitals.height.measured_at | local_date }}</span></dd>{% endif %}
+      {% if vitals.weight %}<dt>Gewicht</dt><dd>{{ vitals.weight.weight_kg | decimal_de(trim=true) }} kg<span class="value-date">gemessen am {{ vitals.weight.measured_at | local_date }}</span></dd>{% endif %}
+      {% if vitals.bmi %}<dt>BMI</dt><dd>{{ vitals.bmi.bmi | decimal_de }} {{ mark(vitals.bmi.bmi_flag) }}<span class="value-date">gemessen am {{ vitals.bmi.measured_at | local_date }}</span></dd>{% endif %}
+      {% if vitals.blood_pressure %}<dt>Blutdruck</dt><dd><span class="mono">{{ vitals.blood_pressure.systolic }}/{{ vitals.blood_pressure.diastolic }}</span> mmHg {{ mark(vitals.blood_pressure.pressure_flag) }}<span class="value-date">gemessen am {{ vitals.blood_pressure.measured_at | local_date }}</span></dd>{% endif %}
+    </dl>
+    <p class="panel-text"><a href="{{ url_for('vitals.register', patient_id=record.patient.id) }}">Alle Messungen</a></p>
     {% endif %}
   </section>
 </div>

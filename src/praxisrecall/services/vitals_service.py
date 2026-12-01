@@ -98,6 +98,61 @@ def vital_views(patient: Patient) -> list[VitalView]:
     return sorted(views, key=lambda view: view.measured_at, reverse=True)
 
 
+@dataclass(frozen=True)
+class LatestVitals:
+    """
+    Latest available value of every vital sign (overview, US-05, Ä-15).
+
+    The values may come from different measurements; each view carries
+    its own point in time. The BMI belongs to the latest measurement
+    with weight and known height (GR-11).
+
+    attributes:
+    - height: measurement with the latest height, or None
+    - weight: measurement with the latest weight, or None
+    - bmi: measurement with the latest BMI, or None
+    - blood_pressure: measurement with the latest blood pressure, or
+      None
+    """
+
+    height: VitalView | None
+    weight: VitalView | None
+    bmi: VitalView | None
+    blood_pressure: VitalView | None
+
+    @property
+    def empty(self) -> bool:
+        """Return True if no vital sign has been recorded."""
+        return (
+            self.height is None
+            and self.weight is None
+            and (self.blood_pressure is None)
+        )
+
+
+def latest_vitals(views: list[VitalView]) -> LatestVitals:
+    """
+    Pick the latest value of every vital sign.
+
+    input arguments:
+    - views: measurements, newest first (vital_views)
+    dependencies:
+    - none
+    output arguments:
+    Latest values with their measurements (LatestVitals)
+    """
+
+    def latest(present) -> VitalView | None:
+        return next((view for view in views if present(view)), None)
+
+    return LatestVitals(
+        height=latest(lambda view: view.height_cm is not None),
+        weight=latest(lambda view: view.weight_kg is not None),
+        bmi=latest(lambda view: view.bmi is not None),
+        blood_pressure=latest(lambda view: view.systolic is not None),
+    )
+
+
 class VitalsService(RecordServiceBase):
     """Use cases of the register of vital signs."""
 

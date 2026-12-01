@@ -1027,6 +1027,12 @@ a {
   margin-bottom: 1rem;
 }
 
+.value-date {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
 /* Marks outside reference ranges (GR-29) */
 
 .mark {

@@ -44,7 +44,11 @@ from praxisrecall.services.record_base import (
     allergy_view,
     snapshot,
 )
-from praxisrecall.services.vitals_service import VitalView, vital_views
+from praxisrecall.services.vitals_service import (
+    LatestVitals,
+    latest_vitals,
+    vital_views,
+)
 
 #: Kinds of entries in the change history.
 ENTITY_DIAGNOSIS = "diagnosis"
@@ -114,15 +118,17 @@ class RecordOverview:
     - header: record header
     - open_diagnoses: diagnoses that are not closed
     - current_medications: current medication
-    - discontinued_count: number of medications in the history
-    - latest_vitals: latest measurement of vital signs, or None
+    - closed_count: number of closed diagnoses
+    - discontinued_count: number of discontinued medications
+    - vitals: latest value of every vital sign (Ä-15)
     """
 
     header: RecordHeader
     open_diagnoses: list[DiagnosisView]
+    closed_count: int
     current_medications: list[MedicationView]
     discontinued_count: int
-    latest_vitals: VitalView | None = None
+    vitals: LatestVitals
 
 
 def _diagnosis_view(entry: Diagnosis) -> DiagnosisView:
@@ -210,9 +216,12 @@ class RecordService(RecordServiceBase):
                     for entry in patient.diagnoses
                     if entry.closed_on is None
                 ],
+                closed_count=sum(
+                    entry.closed_on is not None for entry in patient.diagnoses
+                ),
                 current_medications=[m for m in medications if m.current],
                 discontinued_count=sum(not m.current for m in medications),
-                latest_vitals=next(iter(vital_views(patient)), None),
+                vitals=latest_vitals(vital_views(patient)),
             )
 
     def diagnoses(self, user_id: int, patient_id: int) -> Register:

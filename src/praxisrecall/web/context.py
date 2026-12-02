@@ -19,8 +19,10 @@ from praxisrecall.services.calendar_service import CalendarService
 from praxisrecall.services.export_service import ExportService
 from praxisrecall.services.measure_service import MeasureService
 from praxisrecall.services.patient_service import PatientService
+from praxisrecall.services.recall_service import RecallService
 from praxisrecall.services.record_history import HistoryService
 from praxisrecall.services.record_service import RecordService
+from praxisrecall.services.rule_service import RuleService
 from praxisrecall.services.system_service import SystemService
 from praxisrecall.services.user_admin_service import (
     UserAdministrationService,
@@ -51,6 +53,8 @@ class AppServices:
     - history: service for the change history of a record
     - export: service for the export of a record
     - calendar: service for office hours, appointments and calendar
+    - recall: service for the overview of due measures
+    - rules: service for the administration of recall rules
     """
 
     settings: Settings
@@ -67,6 +71,8 @@ class AppServices:
     history: HistoryService
     export: ExportService
     calendar: CalendarService
+    recall: RecallService
+    rules: RuleService
 
 
 def services() -> AppServices:

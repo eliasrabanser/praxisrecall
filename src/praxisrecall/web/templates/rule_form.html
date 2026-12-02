@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "_forms.html" import input_field, select_field %}
+{% from "_hints.html" import hint_icon %}
+
+{% block title %}{{ rule.data.name if rule else "Regel anlegen" }}{% endblock %}
+
+{% block content %}
+<header class="page-header page-header-actions">
+  <div>
+    <p class="breadcrumb"><a href="{{ url_for('rules.overview') }}">Recall-Regeln</a>{% if rule %} / <span class="mono">{{ rule.key }}</span>{% endif %}</p>
+    <h1 class="page-title">{{ rule.data.name if rule else "Regel anlegen" }}</h1>
+  </div>
+  {% if rule %}
+  <p class="rule-changed">{% if rule.changed_at %}zuletzt geändert <span class="mono">{{ rule.changed_at.strftime("%d.%m.%Y") }}</span> · {{ rule.changed_by }}{% else %}seit Auslieferung unverändert{% endif %}</p>
+  {% endif %}
+</header>
+
+{% if error %}
+<p class="message message-error" role="alert">{{ error }}</p>
+{% endif %}
+
+{% if sentence %}
+<p class="rule-sentence">{% for text, style in sentence %}{% if style == "code" %}<code>{{ text }}</code>{% elif style == "value" %}<span class="rule-value">{{ text }}</span>{% else %}{{ text }}{% endif %}{% endfor %}</p>
+{% endif %}
+
+<div class="rule-layout">
+  <form class="form panel" method="post" action="{{ url_for('rules.edit_rule', rule_id=rule.id) if rule else url_for('rules.new_rule') }}" data-unsaved-warning{% if entered %} data-unsaved{% endif %}>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="visually-hidden" type="submit" name="aktion" value="speichern" tabindex="-1" aria-hidden="true">Regel speichern</button>
+    {% if rule %}<input type="hidden" name="version" value="{{ rule.version }}">{% endif %}
+    <div class="form-grid">
+      {{ input_field("name", "Bezeichnung", form.name, errors) }}
+      {{ input_field("measure_code", "Maßnahmen-Code", form.measure_code, errors, maxlength=40, autocomplete="off", datalist="massnahmen-codes", hint="Großbuchstaben, Ziffern und Unterstrich; Impfungen beginnen mit IMPF_") }}
+      {{ input_field("min_age", "Alter ab", form.min_age, errors, maxlength=3, inputmode="numeric", autocomplete="off", hint="in Jahren, 0 bis 120") }}
+      {{ input_field("max_age", "Alter bis", form.max_age, errors, required=false, maxlength=3, inputmode="numeric", autocomplete="off", placeholder="ohne Obergrenze", hint="in Jahren; leer ohne Obergrenze") }}
+      {{ select_field("sex", "Geschlecht", sex_options, form.sex, errors, required=false, empty="alle") }}
+      {{ input_field("icd10_prefix", "Diagnose (ICD-10-Präfix)", form.icd10_prefix, errors, required=false, maxlength=3, autocomplete="off", placeholder="keine", hint="z. B. E11; die Regel gilt dann nur bei offener Diagnose") }}
+      {{ input_field("interval_months", "Intervall in Monaten", form.interval_months, errors, required=false, maxlength=3, inputmode="numeric", autocomplete="off", hint="1 bis 240; bei einmaligen Maßnahmen optional") }}
+      {{ select_field("appointment_kind", "Terminart", kind_options, form.appointment_kind, errors) }}
+    </div>
+    <datalist id="massnahmen-codes">
+      {% for code, name in codes %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
+    </datalist>
+    <div class="check-list">
+      <div class="field field-check">
+        <input id="one_time" name="one_time" type="checkbox" value="1"{% if form.one_time %} checked{% endif %}>
+        <label for="one_time">Einmalige Maßnahme im Altersbereich</label>
+      </div>
+      <div class="field field-check">
+        <input id="due_without_prior_event" name="due_without_prior_event" type="checkbox" value="1"{% if form.due_without_prior_event %} checked{% endif %}>
+        <label for="due_without_prior_event">Ohne Vorereignis fällig (ab Altersgrenze, bei Diagnoseregeln ab Diagnosedatum + Intervall)</label>
+      </div>
+      <div class="field field-check">
+        <input id="active" name="active" type="checkbox" value="1"{% if form.active %} checked{% endif %}>
+        <label for="active">Regel aktiv</label>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="button" type="submit" name="aktion" value="speichern">Regel speichern</button>
+      <button class="button button-secondary" type="submit" name="aktion" value="vorschau">Auswirkung berechnen</button>
+      <a class="button button-secondary" href="{{ url_for('rules.overview') }}">Verwerfen</a>
+    </div>
+    <p class="field-hint"><span aria-hidden="true">*</span> Pflichtfeld</p>
+  </form>
+
+  <aside class="panel rule-preview" aria-labelledby="titel-auswirkung">
+    <h2 class="panel-title" id="titel-auswirkung">Auswirkung bei Speichern</h2>
+    {% if preview %}
+    <p class="preview-total"><span class="preview-number">{{ preview.applicable }}</span> {{ "Person" if preview.applicable == 1 else "Personen" }} betroffen</p>
+    <dl class="preview-counts">
+      <dt><span class="chip chip-over">{{ hint_icon("over") }}überfällig</span></dt><dd>{{ preview.overdue }}</dd>
+      <dt><span class="chip chip-due">{{ hint_icon("due") }}fällig in {{ lead_days }} Tagen</span></dt><dd>{{ preview.due }}</dd>
+      <dt><span class="chip chip-gap">{{ hint_icon("gap") }}Daten unvollständig</span></dt><dd>{{ preview.incomplete }}</dd>
+      <dt>ohne Hinweis<span class="cell-note">erledigt oder erst nach {{ lead_days }} Tagen fällig</span></dt><dd>{{ preview.without_hint }}</dd>
+    </dl>
+    <p class="panel-text">{% if entered %}Berechnet für die eingegebenen Werte.{% else %}Berechnet für die gespeicherte Regel.{% endif %}{% if form.active != "1" %} Die Regel ist deaktiviert; Hinweise entstehen erst nach dem Aktivieren.{% endif %}</p>
+    {% elif errors %}
+    <p class="panel-text">Die Auswirkung lässt sich berechnen, sobald alle Angaben gültig sind.</p>
+    {% else %}
+    <p class="panel-text">Nach „Auswirkung berechnen“ zeigt die Vorschau, wie viele Personen die Regel betrifft.</p>
+    {% endif %}
+    <p class="panel-text">Nur Anzahlen; Akteninhalte sind für die Administration nicht sichtbar.</p>
+  </aside>
+</div>
+
+{% if rule and rule.changes %}
+<section class="panel section-gap" aria-labelledby="titel-aenderungen">
+  <h2 class="panel-title" id="titel-aenderungen">Änderungen</h2>
+  <ol class="change-list">
+    {% for change in rule.changes %}
+    <li>
+      <p class="change-head"><span class="mono">{{ change.changed_at.strftime("%d.%m.%Y, %H:%M") }}</span> Uhr · {{ change.user_name }} · {{ "angelegt" if change.created else "geändert" }}</p>
+      {% if not change.created %}
+      <ul class="change-fields">
+        {% for item in change.fields %}<li>{{ item.label }}: {{ item.old }} → {{ item.new }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+{% endblock %}

@@ -9,7 +9,7 @@
 </div>
 <div class="table-wrap">
   <table class="data-table">
-    <thead><tr><th scope="col">ICD-10</th><th scope="col">Bezeichnung</th><th scope="col">Art</th><th scope="col">Festgestellt</th>{% if writer %}<th scope="col"><span class="visually-hidden">Aktionen</span></th>{% endif %}</tr></thead>
+    <thead><tr><th scope="col" class="nowrap">ICD-10</th><th scope="col">Bezeichnung</th><th scope="col">Art</th><th scope="col">Festgestellt</th>{% if writer %}<th scope="col"><span class="visually-hidden">Aktionen</span></th>{% endif %}</tr></thead>
     <tbody>
       {% for diagnosis in register.current %}
       <tr>
@@ -19,8 +19,11 @@
         <td class="mono">{{ diagnosis.diagnosed_on | date_de }}</td>
         {% if writer %}
         <td class="cell-action">
-          <a href="{{ url_for('record.diagnosis_edit', patient_id=record.patient.id, entry_id=diagnosis.id) }}">Bearbeiten</a>{% if can(Permission.HISTORY_READ) %} <a href="{{ url_for('history.entry', patient_id=record.patient.id, slug='diagnose', entry_id=diagnosis.id) }}">Versionen</a>{% endif %}
-          {{ dated_action(url_for('record.diagnosis_close', patient_id=record.patient.id, entry_id=diagnosis.id), diagnosis, "Abschließen", today, action_errors) }}
+          <div class="entry-actions">
+            <a href="{{ url_for('record.diagnosis_edit', patient_id=record.patient.id, entry_id=diagnosis.id) }}">Bearbeiten</a>{% if can(Permission.HISTORY_READ) %}
+            <a href="{{ url_for('history.entry', patient_id=record.patient.id, slug='diagnose', entry_id=diagnosis.id) }}">Versionen</a>{% endif %}
+            {{ dated_action(url_for('record.diagnosis_close', patient_id=record.patient.id, entry_id=diagnosis.id), diagnosis, "Abschließen", today, action_errors) }}
+          </div>
         </td>
         {% endif %}
       </tr>
@@ -35,7 +38,7 @@
 <h2 class="section-title section-gap" id="abgeschlossen">Abgeschlossene Diagnosen</h2>
 <div class="table-wrap">
   <table class="data-table">
-    <thead><tr><th scope="col">ICD-10</th><th scope="col">Bezeichnung</th><th scope="col">Art</th><th scope="col">Zeitraum</th></tr></thead>
+    <thead><tr><th scope="col" class="nowrap">ICD-10</th><th scope="col">Bezeichnung</th><th scope="col">Art</th><th scope="col">Zeitraum</th></tr></thead>
     <tbody>
       {% for diagnosis in register.earlier %}
       <tr class="row-muted">

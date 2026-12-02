@@ -414,7 +414,7 @@ def _medication_fields() -> list[dict]:
             "label": "Verordnet von",
             "options": doctors,
             "required": False,
-            "empty": "externe Stelle (unten angeben)",
+            "empty": "externe Stelle (Feld „Externe Stelle“ ausfüllen)",
         },
         {
             "name": "external_source",

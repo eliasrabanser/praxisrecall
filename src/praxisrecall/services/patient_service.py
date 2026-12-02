@@ -37,6 +37,7 @@ from praxisrecall.persistence.models import Consent, Patient
 from praxisrecall.persistence.versioning import ensure_version
 from praxisrecall.services.audit_service import add_access_entry
 from praxisrecall.services.history_service import record_change
+from praxisrecall.services.recall_check import run_check
 
 #: Kinds of entries in the change history.
 ENTITY_PATIENT = "patient"
@@ -573,13 +574,16 @@ class PatientService:
         """
         Change master data (US-03, GR-07, GR-08).
 
+        A changed date of birth or sex can change the applicable recall
+        rules, so the recall check runs again for the person.
+
         input arguments:
         - user_id: person changing the data
         - patient_id: primary key of the patient
         - expected_version: version the form was opened with
         - entered: master data as entered
         dependencies:
-        - ensure_version, record_change, add_access_entry
+        - ensure_version, record_change, add_access_entry, run_check
         output arguments:
         none; raises NotFoundError, ConcurrentModificationError or
         ValidationError
@@ -612,6 +616,7 @@ class PatientService:
                 now,
                 patient_id=patient.id,
             )
+            run_check(uow.session, to_local(now).date(), now, [patient.id])
 
     def _change_consent(self, user_id, patient_id, channel, date_text, grant):
         """

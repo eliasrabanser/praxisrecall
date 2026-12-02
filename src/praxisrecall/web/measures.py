@@ -92,7 +92,7 @@ def _vaccination_fields() -> list[dict]:
             "label": "Impfverantwortliche Ärzt:in",
             "options": doctors,
             "required": False,
-            "empty": "externe Stelle (unten angeben)",
+            "empty": "externe Stelle (Feld „Externe Stelle“ ausfüllen)",
         },
         {
             "name": "external_source",
@@ -229,6 +229,20 @@ def vaccinations(patient_id: int) -> str:
     return _register("record_vaccinations.html", "vaccinations", patient_id)
 
 
+def _preset_code() -> str:
+    """
+    Read the measure code preset by a hint with incomplete data (US-14).
+
+    input arguments:
+    - none (parameter code)
+    dependencies:
+    - none
+    output arguments:
+    Code in upper case, or "" without parameter
+    """
+    return request.args.get("code", "").strip().upper()[:40]
+
+
 @bp.route("/impfungen/neu", methods=["GET", "POST"])
 @requires(Permission.VACCINATION_VITALS_WRITE)
 def vaccination_new(patient_id: int) -> str | Response:
@@ -246,6 +260,7 @@ def vaccination_new(patient_id: int) -> str | Response:
     values = {
         "performed_on": today_text(),
         "vaccinated_by": str(g.user.id) if doctor else "",
+        "measure_code": _preset_code(),
     }
     return _save(
         "vaccination",
@@ -329,7 +344,7 @@ def exam_new(patient_id: int) -> str | Response:
         patient_id,
         None,
         EXAM_FIELDS,
-        {"performed_on": today_text()},
+        {"performed_on": today_text(), "measure_code": _preset_code()},
         "Vorsorgeuntersuchung dokumentieren",
         None,
     )

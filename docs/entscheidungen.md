@@ -31,6 +31,7 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 | AE-25 | Termine in UTC, Sprechzeiten als lokale Uhrzeiten | 02.12.2026 | angenommen | US-12, GR-14 bis GR-16 |
 | AE-26 | Vorgeschlagene Dauer je Terminart | 02.12.2026 | angenommen | US-12, NFA-11, Ä-20 |
 | AE-27 | Kalender als Tabelle in Fünf-Minuten-Zeilen mit passiver Aktualisierung | 02.12.2026 | angenommen | US-13, NFA-05, NFA-06 |
+| AE-28 | Recall-Prüfung als Domänenfunktion mit gespeicherten Hinweisen | 02.12.2026 | angenommen | US-14, US-16, GR-19 bis GR-23, GR-28, GR-33, NFA-15, NFA-16 |
 
 ## AE-01 Schichtenarchitektur mit vier Paketen
 
@@ -281,3 +282,13 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 **Verworfen.** `'unsafe-inline'` für Stile: schwächt den Schutz gegen eingeschleuste Inhalte. Server-Sent Events oder WebSockets: Änderungen erschienen sofort, aber jede offene Verbindung belegt bei Waitress dauerhaft einen Thread, und die geforderten 30 Sekunden erreicht auch die regelmäßige Abfrage.
 
 **Folgen.** Der Kalender funktioniert vollständig ohne JavaScript, dann mit Aktualisierung durch Neuladen (AE-20). Die Rasterberechnung ist eine reine Funktion und mit Unit-Tests prüfbar. Abgesagte Termine stehen in einer Liste unter dem Raster.
+
+## AE-28 Recall-Prüfung als Domänenfunktion mit gespeicherten Hinweisen
+
+**Kontext.** Die Recall-Prüfung läuft beim Öffnen der Fälligkeitsübersicht für alle Personen und beim Öffnen einer Akte für eine Person (Spezifikation, Abschnitt 3.1). Mehrere Arbeitsplätze können sie gleichzeitig anstoßen, ohne dass doppelte Hinweise entstehen dürfen (GR-33, NFA-16). Die Zahl überfälliger Hinweise in der Navigation soll ohne eigene Prüfung auskommen (GR-28, NFA-15), und die Vorschau der Regelverwaltung (D12) braucht dieselbe Logik, ohne etwas zu speichern.
+
+**Entscheidung.** Die Regeln GR-19 bis GR-22 bilden eine Funktion im Paket `domain`, die eine Regel für die Daten einer Person bewertet und keine Datenbank kennt. Der Service lädt die Daten aller zu prüfenden Personen mit drei Abfragen (Personen, offene Diagnosen, letzte Maßnahme je Code), unabhängig von ihrer Zahl, und speichert das Ergebnis als Fälligkeitshinweis. Die Prüfung läuft in einer schreibenden Transaktion, die parallele Prüfungen nacheinander ausführt; ein Teilindex über Person und Regel für nicht geschlossene Hinweise schließt Dubletten zusätzlich in der Datenbank aus. Hinweise, deren Grundlage entfallen ist, werden mit Zeitpunkt geschlossen und bleiben erhalten.
+
+**Verworfen.** Hinweise nur berechnen und nicht speichern: Die Navigation müsste bei jedem Seitenaufruf alle Akten prüfen, und der Status „eingeplant“ braucht eine dauerhafte Verknüpfung mit dem Termin (GR-23). Prüfung durch einen zeitgesteuerten Hintergrundprozess: zusätzliche Komponente, und die Übersicht wäre beim Öffnen nicht aktuell.
+
+**Folgen.** Fälligkeitsübersicht, Akte und Vorschau rechnen mit derselben Funktion und stimmen deshalb überein. Mit 5.000 Personen dauert die Prüfung aller Akten im Test unter einer Sekunde. Damit die gespeicherten Hinweise auch zwischen zwei Aufrufen der Übersicht stimmen, prüft die Anwendung eine Person zusätzlich nach jeder Änderung ihrer Akte (Ä-22).

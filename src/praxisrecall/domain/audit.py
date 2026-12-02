@@ -38,6 +38,7 @@ class AccessAction(StrEnum):
     APPOINTMENT_CREATED = "appointment_created"
     APPOINTMENT_CANCELLED = "appointment_cancelled"
     APPOINTMENT_COMPLETED = "appointment_completed"
+    VIEWED_DUE_LIST = "viewed_due_list"
 
     @property
     def label(self) -> str:
@@ -72,6 +73,7 @@ _LABELS = {
     AccessAction.APPOINTMENT_CREATED: "Termin angelegt",
     AccessAction.APPOINTMENT_CANCELLED: "Termin abgesagt",
     AccessAction.APPOINTMENT_COMPLETED: "Termin abgeschlossen",
+    AccessAction.VIEWED_DUE_LIST: "Fälligkeitsübersicht geöffnet",
 }
 
 

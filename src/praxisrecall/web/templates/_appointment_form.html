@@ -1,5 +1,6 @@
 {# Booking dialog D08 as side panel over the calendar (figure 6). #}
 {% from "_forms.html" import input_field, select_field %}
+{% from "_hints.html" import hint_icon %}
 <header class="side-panel-head">
   <h2 class="side-panel-title" id="panel-titel">Termin anlegen</h2>
   <a class="side-panel-close" href="{{ close_url }}" data-panel-close>Schließen <span class="kbd" aria-hidden="true">Esc</span></a>
@@ -8,6 +9,12 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <button class="visually-hidden" type="submit" name="aktion" value="speichern" tabindex="-1" aria-hidden="true">Termin speichern</button>
   {% if fixed %}<input type="hidden" name="fest" value="1">{% endif %}
+  {% if hint %}
+  <input type="hidden" name="hinweis" value="{{ hint.id }}">
+  {% if origin %}<input type="hidden" name="zurueck" value="{{ origin }}">{% endif %}
+  {% if category %}<input type="hidden" name="filter" value="{{ category }}">{% endif %}
+  <p class="hint-source"><span class="chip chip-{{ 'over' if hint.hint_kind.value == 'overdue' else 'due' }}">{{ hint_icon('over' if hint.hint_kind.value == 'overdue' else 'due') }}{{ hint.hint_kind.label }}</span><span>Aus dem Hinweis <strong>{{ hint.rule_name }}</strong> ({{ hint.rule_key }}){% if hint.due_on %} · fällig {{ "seit" if hint.hint_kind.value == "overdue" else "am" }} <span class="mono">{{ hint.due_on | date_de }}</span>{% endif %}</span></p>
+  {% endif %}
 
   {% if conflict %}
   <div class="conflict" role="alert">

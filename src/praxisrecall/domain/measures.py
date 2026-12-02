@@ -75,13 +75,12 @@ def suggestions(vaccination: bool) -> list[tuple[str, str]]:
     ]
 
 
-def check_code(text: str, vaccination: bool, errors: dict) -> str | None:
+def check_code_format(text: str, errors: dict) -> str | None:
     """
-    Check a measure code (Ä-09).
+    Check the format of a measure code (Ä-09).
 
     input arguments:
     - text: code as entered
-    - vaccination: True for vaccinations, False for examinations
     - errors: dictionary that receives messages per field
     dependencies:
     - none
@@ -94,6 +93,25 @@ def check_code(text: str, vaccination: bool, errors: dict) -> str | None:
         return None
     if not _CODE.fullmatch(code):
         errors["measure_code"] = MSG_CODE
+        return None
+    return code
+
+
+def check_code(text: str, vaccination: bool, errors: dict) -> str | None:
+    """
+    Check a measure code of a vaccination or examination (Ä-09).
+
+    input arguments:
+    - text: code as entered
+    - vaccination: True for vaccinations, False for examinations
+    - errors: dictionary that receives messages per field
+    dependencies:
+    - check_code_format
+    output arguments:
+    Code in upper case, or None if invalid
+    """
+    code = check_code_format(text, errors)
+    if code is None:
         return None
     if code.startswith(VACCINATION_PREFIX) != vaccination:
         errors["measure_code"] = (

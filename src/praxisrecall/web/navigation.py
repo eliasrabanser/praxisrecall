@@ -2,7 +2,8 @@
 Navigation of the sidebar (specification, section 6.1).
 
 The navigation shows only the areas the role of the logged-in person
-may access; the server checks every request independently of it.
+may access; the server checks every request independently of it. The
+area "Fälligkeiten" carries the number of overdue hints (GR-28).
 """
 
 from dataclasses import dataclass
@@ -11,6 +12,7 @@ from flask import Flask, g
 
 from praxisrecall.domain.accounts import SessionUser
 from praxisrecall.domain.permissions import Permission, has_permission
+from praxisrecall.web.context import services
 
 #: Endpoints of the patient search and of all registers of a record.
 RECORD_PREFIXES = (
@@ -87,10 +89,19 @@ def navigation_for(user: SessionUser | None) -> list[NavItem]:
             prefix="calendar.",
         ),
         NavItem(
+            "Fälligkeiten", "due.overview", Permission.DUE_LIST, prefix="due."
+        ),
+        NavItem(
             "Benutzer",
             "admin.users",
             Permission.USER_ADMINISTRATION,
             prefix="admin.user",
+        ),
+        NavItem(
+            "Recall-Regeln",
+            "rules.overview",
+            Permission.RULE_ADMINISTRATION,
+            prefix="rules.",
         ),
         NavItem(
             "Zugriffsprotokoll", "admin.access_log", Permission.ACCESS_LOG_READ
@@ -111,12 +122,19 @@ def register_navigation(app: Flask) -> None:
     input arguments:
     - app: Flask application
     dependencies:
-    - navigation_for
+    - navigation_for, RecallService.overdue_count
     output arguments:
     none
     """
 
     @app.context_processor
     def inject_navigation() -> dict:
-        """Add the navigation of the logged-in person to the context."""
-        return {"navigation": navigation_for(g.get("user"))}
+        """Add the navigation and the overdue hints (GR-28) to the context."""
+        user = g.get("user")
+        overdue = (
+            services().recall.overdue_count()
+            if user is not None
+            and has_permission(user.role, Permission.DUE_LIST)
+            else 0
+        )
+        return {"navigation": navigation_for(user), "overdue_count": overdue}

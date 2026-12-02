@@ -1,7 +1,37 @@
 {% extends "record_base.html" %}
 {% from "_marks.html" import mark %}
+{% from "_hints.html" import hint_chip, hint_action %}
 
 {% block record_content %}
+<section class="panel section-gap-bottom" aria-labelledby="titel-faellig">
+  <h2 class="panel-title" id="titel-faellig">Fällige Maßnahmen</h2>
+  {% if overview.hints %}
+  <div class="table-scroll">
+    <table class="data-table due-table due-table-record">
+      <caption class="visually-hidden">Fällige Maßnahmen von {{ record.patient.first_name }} {{ record.patient.last_name }}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Fällig</th>
+          <th scope="col">Maßnahme und Begründung</th>
+          <th scope="col"><span class="visually-hidden">Aktion</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for hint in overview.hints %}
+        <tr>
+          <td class="due-status"><span class="mono due-date">{{ hint.due_on | date_de if hint.due_on else "–" }}</span>{{ hint_chip(hint) }}</td>
+          <td><span class="due-measure">{{ hint.rule_name }}</span><span class="cell-note">{{ hint.reason }}</span><span class="cell-note mono">{{ hint.rule_key }}</span></td>
+          <td class="cell-action due-action">{{ hint_action(hint, "akte") }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="panel-text">Zurzeit ist keine Maßnahme fällig.</p>
+  {% endif %}
+</section>
+
 <div class="record-grid">
   <section class="panel" aria-labelledby="titel-diagnosen">
     <h2 class="panel-title" id="titel-diagnosen">Aktuelle Diagnosen</h2>

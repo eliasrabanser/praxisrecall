@@ -49,6 +49,7 @@ from praxisrecall.persistence.models import (
 from praxisrecall.persistence.versioning import ensure_version
 from praxisrecall.services.audit_service import add_access_entry
 from praxisrecall.services.history_service import record_change
+from praxisrecall.services.recall_check import link_hint, run_check
 from praxisrecall.services.record_base import (
     RecordServiceBase,
     Register,
@@ -705,13 +706,16 @@ class CalendarService(RecordServiceBase):
         """
         Book an appointment after the conflict check (US-12, GR-14 to GR-18).
 
+        Booked from a recall hint, the appointment is linked with the
+        hint, which is planned from then on (US-15 AK 2, GR-23).
+
         input arguments:
         - user_id: person booking the appointment
         - entered: form values patient_id, doctor_id, appointment_date,
-          start_time, minutes and kind
+          start_time, minutes and kind; hint_id if booked from a hint
         dependencies:
         - check_appointment_time, fits_office_hours, overlaps,
-          next_free_start, record_change, add_access_entry
+          next_free_start, record_change, add_access_entry, link_hint
         output arguments:
         View of the new appointment; raises ValidationError or
         AppointmentConflictError
@@ -772,6 +776,9 @@ class CalendarService(RecordServiceBase):
             session.add(entry)
             session.flush()
             self._log(session, user_id, entry, None, now)
+            hint_id = _number(entered.get("hint_id"))
+            if hint_id is not None:
+                link_hint(session, hint_id, entry)
             return appointment_view(entry)
 
     @staticmethod
@@ -846,13 +853,16 @@ class CalendarService(RecordServiceBase):
         """
         Cancel or complete a planned appointment (US-12 AK 7, GR-17).
 
+        A recall hint planned with the appointment is open again after
+        the recall check that follows (GR-23).
+
         input arguments:
         - user_id: person acting
         - appointment_id: primary key of the appointment
         - expected: version the calendar was opened with (GR-08)
         - status: new status, cancelled or completed
         dependencies:
-        - ensure_version, can_complete, _log
+        - ensure_version, can_complete, _log, run_check
         output arguments:
         View of the changed appointment; raises NotFoundError,
         ConcurrentModificationError or ConflictError
@@ -871,7 +881,9 @@ class CalendarService(RecordServiceBase):
             before = snapshot(entry)
             entry.status = status
             uow.session.flush()
-            self._log(uow.session, user_id, entry, before, self._clock())
+            now = self._clock()
+            self._log(uow.session, user_id, entry, before, now)
+            run_check(uow.session, self.today(), now, [entry.patient_id])
             return appointment_view(entry)
 
     def cancel(self, user_id: int, appointment_id: int, expected: int):

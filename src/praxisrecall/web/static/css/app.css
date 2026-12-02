@@ -186,7 +186,7 @@ a {
 
 .content {
   width: 100%;
-  max-width: 72rem;
+  max-width: 80rem;
   padding: 2rem 2.5rem 3rem;
 }
 
@@ -878,6 +878,21 @@ a {
 
 .row-muted td {
   color: var(--color-muted);
+}
+
+/* Short headings such as "ICD-10" stay on one line. */
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Actions of an entry wrap onto a second line instead of widening the
+   table beyond the page. */
+.entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem 0.75rem;
 }
 
 .inline-action {
@@ -1604,6 +1619,281 @@ a {
   width: 100%;
 }
 
+/* Recall hints (D04, D09): symbol, text and colour per kind and status
+   (NFA-13); shapes as in the mock-ups of the specification. */
+
+.ico {
+  flex: none;
+  width: 0.78em;
+  height: 0.78em;
+  fill: currentColor;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  padding: 0.0625rem 0.5625rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip-over {
+  background: #f7dcd6;
+  color: #8e1f1f;
+}
+
+.chip-due {
+  background: #f6e6b8;
+  color: #5c3f00;
+}
+
+.chip-plan {
+  background: #d9e9f2;
+  color: #1d4e6b;
+}
+
+.chip-gap {
+  background: #e4e7ec;
+  color: #3f4756;
+}
+
+.hint-distance {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+}
+
+.hint-distance.is-over {
+  color: #8e1f1f;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.due-table td {
+  vertical-align: top;
+}
+
+.due-status {
+  width: 12rem;
+}
+
+.due-table-record .due-status {
+  width: 11rem;
+}
+
+.due-date {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.due-person,
+.due-measure {
+  font-weight: 600;
+}
+
+.due-action {
+  width: 1%;
+}
+
+.hint-appointment {
+  display: grid;
+  justify-items: end;
+}
+
+.hint-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-cream);
+  font-size: 0.9375rem;
+}
+
+/* Filter bar of D09 with the number of hints per category. */
+
+.due-filter {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0 0 1.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.due-filter a {
+  padding: 0.375rem 0.75rem;
+  border-radius: 3px;
+  color: var(--color-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.due-filter a:hover {
+  background: var(--color-cream);
+}
+
+.due-filter a[aria-current="page"] {
+  background: var(--color-navy);
+  color: var(--color-on-navy);
+}
+
+.due-count {
+  margin-left: 0.25rem;
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+.due-count.is-overdue {
+  color: #b3362f;
+}
+
+.due-filter a[aria-current="page"] .due-count.is-overdue {
+  color: #ffb4a8;
+}
+
+.due-summary {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.due-summary li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* Number of overdue hints in the navigation (GR-28). */
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.nav-count {
+  min-width: 1.75rem;
+  padding: 0 0.4375rem;
+  border-radius: 999px;
+  background: #b3362f;
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Rule administration (D12): sentence, form and preview. */
+
+.rule-changed {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.rule-sentence {
+  max-width: 60rem;
+  margin: 0 0 1.5rem;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.rule-sentence code {
+  padding: 0 0.375rem;
+  border-radius: 3px;
+  background: #e4e7ec;
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  font-weight: 500;
+}
+
+.rule-value {
+  text-decoration: underline;
+  text-decoration-color: var(--color-gold);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+.rule-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.check-list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.preview-total {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  color: var(--color-muted);
+}
+
+.preview-number {
+  color: var(--color-ink);
+  font-family: var(--font-serif);
+  font-size: 2.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.preview-counts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin: 0 0 1rem;
+}
+
+.preview-counts dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-align: right;
+}
+
+.change-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.change-head {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.change-fields {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
 @media (max-width: 50rem) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
@@ -1626,7 +1916,8 @@ a {
     padding: 1.5rem 1rem 2rem;
   }
 
-  .panel-grid {
+  .panel-grid,
+  .rule-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 }

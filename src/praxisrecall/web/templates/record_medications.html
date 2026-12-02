@@ -19,12 +19,14 @@
         <td>{{ medication.prescriber }}</td>
         {% if writer %}
         <td class="cell-action">
-          <a href="{{ url_for('record.medication_edit', patient_id=record.patient.id, entry_id=medication.id) }}">Bearbeiten</a>{% if can(Permission.HISTORY_READ) %} <a href="{{ url_for('history.entry', patient_id=record.patient.id, slug='medikation', entry_id=medication.id) }}">Versionen</a>{% endif %}
-          <form class="inline-form" method="post" action="{{ url_for('record.medication_discontinue', patient_id=record.patient.id, entry_id=medication.id) }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <input type="hidden" name="version" value="{{ medication.version }}">
-            <button class="link-button" type="submit">Absetzen</button>
-          </form>
+          <div class="entry-actions">
+            <a href="{{ url_for('record.medication_edit', patient_id=record.patient.id, entry_id=medication.id) }}">Bearbeiten</a>{% if can(Permission.HISTORY_READ) %} <a href="{{ url_for('history.entry', patient_id=record.patient.id, slug='medikation', entry_id=medication.id) }}">Versionen</a>{% endif %}
+            <form class="inline-form" method="post" action="{{ url_for('record.medication_discontinue', patient_id=record.patient.id, entry_id=medication.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="version" value="{{ medication.version }}">
+              <button class="link-button" type="submit">Absetzen</button>
+            </form>
+          </div>
         </td>
         {% endif %}
       </tr>

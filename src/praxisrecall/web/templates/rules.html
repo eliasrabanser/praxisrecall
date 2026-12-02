@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Recall-Regeln{% endblock %}
+
+{% block content %}
+<header class="page-header page-header-actions">
+  <div>
+    <h1 class="page-title">Recall-Regeln</h1>
+    <p class="lead">Regeln legen fest, für wen und in welchem Abstand eine Maßnahme fällig wird. Änderungen wirken sofort auf die Fälligkeiten.</p>
+  </div>
+  <a class="button" href="{{ url_for('rules.new_rule') }}">Regel anlegen</a>
+</header>
+
+<div class="table-wrap">
+  <table class="data-table">
+    <caption class="visually-hidden">Recall-Regeln</caption>
+    <thead>
+      <tr>
+        <th scope="col">Regel</th>
+        <th scope="col">Maßnahme</th>
+        <th scope="col">Bedingung</th>
+        <th scope="col">Intervall</th>
+        <th scope="col">Ohne Vorereignis</th>
+        <th scope="col">Terminart</th>
+        <th scope="col">Status</th>
+        <th scope="col">Zuletzt geändert</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for rule in rules %}
+      {% set data = rule.data %}
+      <tr>
+        <td class="mono">{{ rule.key }}</td>
+        <td><a href="{{ url_for('rules.edit_rule', rule_id=rule.id) }}">{{ data.name }}</a><span class="cell-note mono">{{ data.measure_code }}</span></td>
+        <td>{{ condition_text(data) }}</td>
+        <td>{{ interval_text(data) }}</td>
+        <td>{% if data.due_without_prior_event %}fällig{% if data.icd10_prefix %} ab Diagnose{% endif %}{% else %}Daten unvollständig{% endif %}</td>
+        <td><span class="kind kind-{{ data.appointment_kind.value }}">{{ data.appointment_kind.label }}</span></td>
+        <td>{% if data.active %}<span class="badge badge-info">aktiv</span>{% else %}<span class="badge badge-muted">deaktiviert</span>{% endif %}</td>
+        <td>{% if rule.changed_at %}{{ rule.changed_at.strftime("%d.%m.%Y") }}<span class="cell-note">{{ rule.changed_by }}</span>{% else %}<span class="cell-note">seit Auslieferung unverändert</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

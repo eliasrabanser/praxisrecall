@@ -9,6 +9,7 @@ from flask import Blueprint, Response, g, jsonify, render_template
 
 from praxisrecall import APP_NAME, __version__
 from praxisrecall.domain.permissions import Permission, has_permission
+from praxisrecall.domain.recall import DueFilter
 from praxisrecall.domain.roles import Role
 from praxisrecall.web.access import login_required, public, requires
 from praxisrecall.web.context import services
@@ -22,16 +23,21 @@ def index() -> str:
     """
     Show the role-dependent start page (D02).
 
+    The numbers of due measures stem from the stored hints and start no
+    recall check of their own (NFA-15).
+
     input arguments:
     - none
     dependencies:
-    - CalendarService.day_list, template start.html
+    - CalendarService.day_list, RecallService.counts, template start.html
     output arguments:
     The rendered start page (HTML)
     """
     calendar = services().calendar
     clinical = has_permission(g.user.role, Permission.CALENDAR_READ)
     doctor = g.user.role is Role.DOCTOR
+    due = has_permission(g.user.role, Permission.DUE_LIST)
+    counts = services().recall.counts() if due else {}
     return render_template(
         "start.html",
         administration=g.user.role is Role.ADMINISTRATION,
@@ -43,6 +49,9 @@ def index() -> str:
         if clinical
         else [],
         show_doctor=not doctor,
+        due_counts=counts,
+        due_total=counts.get(DueFilter.ALL, 0),
+        due_filters=[item for item in DueFilter if item is not DueFilter.ALL],
     )
 
 

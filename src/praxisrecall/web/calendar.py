@@ -36,8 +36,10 @@ from praxisrecall.domain.errors import (
     ValidationError,
 )
 from praxisrecall.domain.permissions import Permission
+from praxisrecall.domain.recall import DueFilter
 from praxisrecall.domain.roles import Role
 from praxisrecall.services.calendar_service import AppointmentConflictError
+from praxisrecall.services.recall_check import BookingHint
 from praxisrecall.web.access import passive, requires
 from praxisrecall.web.calendar_layout import build_grid, build_timeline
 from praxisrecall.web.context import services
@@ -219,7 +221,8 @@ def _render(state: dict, panel: str | None = None, **context) -> str:
         links=_navigation(state),
         kinds=list(AppointmentKind),
         panel=panel,
-        close_url=url_for("calendar.view", **_query(state)),
+        close_url=context.pop("close_url", None)
+        or url_for("calendar.view", **_query(state)),
         **context,
     )
 
@@ -285,19 +288,58 @@ def _minute_options() -> list[tuple[str, str]]:
     ]
 
 
-def _form_defaults(state: dict) -> dict[str, str]:
+def _hint() -> BookingHint | None:
     """
-    Prefill the booking dialog from the address (D08).
+    Load the recall hint an appointment is booked from (US-15).
+
+    input arguments:
+    - none (parameter hinweis of address or form)
+    dependencies:
+    - RecallService.booking_hint
+    output arguments:
+    The hint, or None without parameter or if the hint is not open
+    """
+    key = _number(request.values.get("hinweis"))
+    return services().recall.booking_hint(key) if key is not None else None
+
+
+def _origin(patient_id: int | None) -> str | None:
+    """
+    Return the page a booking from a hint returns to (D04 or D09).
+
+    input arguments:
+    - patient_id: person of the hint, or None
+    dependencies:
+    - none (parameters zurueck and filter)
+    output arguments:
+    Address of the overview of due measures or of the record, or None
+    """
+    origin = request.values.get("zurueck", "")
+    if origin == "faelligkeiten":
+        category = request.values.get("filter", "")
+        known = {item.value for item in DueFilter}
+        return url_for(
+            "due.overview", filter=category if category in known else None
+        )
+    if origin == "akte" and patient_id is not None:
+        return url_for("patients.record", patient_id=patient_id)
+    return None
+
+
+def _form_defaults(state: dict, hint: BookingHint | None) -> dict[str, str]:
+    """
+    Prefill the booking dialog from the address or a hint (D08, US-15).
 
     input arguments:
     - state: calendar state (see _state)
+    - hint: recall hint the appointment is booked from, or None
     dependencies:
     - none
     output arguments:
     Form values (dict)
     """
     args = request.args
-    kind = args.get("terminart", "")
+    kind = hint.kind.value if hint else args.get("terminart", "")
     minutes = (
         str(AppointmentKind(kind).default_minutes)
         if kind in {item.value for item in AppointmentKind}
@@ -306,7 +348,9 @@ def _form_defaults(state: dict) -> dict[str, str]:
     doctor = state["arzt"] or _default_doctor(state["doctors"])
     day = state["datum"] if args.get("zeit") or args.get("datum") else None
     return {
-        "patient_id": args.get("patient", ""),
+        "patient_id": str(hint.patient_id)
+        if hint
+        else args.get("patient", ""),
         "doctor_id": str(doctor or ""),
         "appointment_date": day.strftime("%d.%m.%Y") if day else "",
         "start_time": args.get("zeit", ""),
@@ -315,20 +359,23 @@ def _form_defaults(state: dict) -> dict[str, str]:
     }
 
 
-def _booking_page(state, values, fixed, **context) -> str:
+def _booking_page(state, values, fixed, hint=None, **context) -> str:
     """
     Render the booking dialog over the calendar (D08).
 
     After every submit the form shows entries of the person, so the
-    warning before unsaved changes applies from the start.
+    warning before unsaved changes applies from the start. Booked from
+    a recall hint, person and kind of appointment are preset and
+    read-only (US-15 AK 1).
 
     input arguments:
     - state: calendar state (see _state)
     - values: form values
     - fixed: True if the patient is preset and read-only
+    - hint: recall hint the appointment is booked from, or None
     - context: errors, conflict, timeline, search hits
     dependencies:
-    - CalendarService.patient_label, _render
+    - CalendarService.patient_label, _origin, _render
     output arguments:
     The rendered page (HTML)
     """
@@ -338,7 +385,11 @@ def _booking_page(state, values, fixed, **context) -> str:
         "_appointment_form.html",
         values=values,
         fixed=fixed and patient is not None,
-        fixed_kind=None,
+        fixed_kind=hint.kind if hint else None,
+        hint=hint,
+        origin=request.values.get("zurueck", ""),
+        category=request.values.get("filter", ""),
+        close_url=_origin(hint.patient_id if hint else None),
         patient=patient,
         doctor_options=[(str(key), name) for key, name in state["doctors"]],
         kind_options=[(kind.value, kind.label) for kind in AppointmentKind],
@@ -363,18 +414,32 @@ def new_appointment() -> str | Response:
 
     input arguments:
     - none (parameters of the calendar state, prefill parameters
-      patient, fest, zeit, terminart; form fields of FIELDS, aktion,
-      patient_suche, vorschlag)
+      patient, fest, zeit, terminart, hinweis, zurueck, filter; form
+      fields of FIELDS, aktion, patient_suche, vorschlag)
     dependencies:
-    - CalendarService.book, PatientService.find
+    - CalendarService.book, PatientService.find, _hint, _origin
     output arguments:
-    The dialog, or a redirect to the calendar after saving
+    The dialog, or a redirect after saving: back to D09 or D04 when
+    booked from a hint, otherwise to the calendar
     """
     state = _state()
-    fixed = request.values.get("fest") == "1"
+    hint = _hint()
+    if request.values.get("hinweis") and hint is None:
+        flash(
+            "Aus diesem Hinweis lässt sich kein Termin mehr anlegen; er ist "
+            "bereits eingeplant oder erledigt.",
+            "info",
+        )
+        return redirect(
+            _origin(None) or url_for("calendar.view", **_query(state))
+        )
+    fixed = hint is not None or request.values.get("fest") == "1"
     if request.method == "GET":
-        return _booking_page(state, _form_defaults(state), fixed)
+        return _booking_page(state, _form_defaults(state, hint), fixed, hint)
     values = {field: request.form.get(field, "").strip() for field in FIELDS}
+    if hint is not None:
+        values["patient_id"] = str(hint.patient_id)
+        values["kind"] = hint.kind.value
     action = request.form.get("aktion", "speichern")
     if action == "suchen":
         term = request.form.get("patient_suche", "").strip()
@@ -384,23 +449,28 @@ def new_appointment() -> str | Response:
             else []
         )
         return _booking_page(
-            state, values, fixed, hits=hits, term=term, searched=True
+            state, values, fixed, hint, hits=hits, term=term, searched=True
         )
     if action == "patient_aendern" and not fixed:
         values["patient_id"] = ""
-        return _booking_page(state, values, fixed)
+        return _booking_page(state, values, fixed, hint)
     if action == "vorschlag":
         values["start_time"] = request.form.get("vorschlag", "")
-        return _booking_page(state, values, fixed)
+        return _booking_page(state, values, fixed, hint)
     try:
-        booked = services().calendar.book(g.user.id, values)
+        booked = services().calendar.book(
+            g.user.id, dict(values, hint_id=str(hint.id) if hint else "")
+        )
     except ValidationError as failure:
-        return _booking_page(state, values, fixed, errors=failure.field_errors)
+        return _booking_page(
+            state, values, fixed, hint, errors=failure.field_errors
+        )
     except AppointmentConflictError as conflict:
         return _booking_page(
             state,
             values,
             fixed,
+            hint,
             errors={"start_time": conflict.message},
             conflict=conflict,
             timeline=build_timeline(conflict),
@@ -411,7 +481,8 @@ def new_appointment() -> str | Response:
         "info",
     )
     return redirect(
-        url_for(
+        (_origin(booked.patient_id) if hint else None)
+        or url_for(
             "calendar.view",
             ansicht="woche",
             datum=booked.start.date().isoformat(),

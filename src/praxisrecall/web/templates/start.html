@@ -15,6 +15,10 @@
     <span class="tile-title">Benutzerverwaltung</span>
     <span class="tile-text">Konten anlegen, Rollen zuweisen, Konten deaktivieren</span>
   </a>
+  <a class="panel tile" href="{{ url_for('rules.overview') }}">
+    <span class="tile-title">Recall-Regeln</span>
+    <span class="tile-text">Regeln für Fälligkeiten anlegen, ändern und deaktivieren</span>
+  </a>
   <a class="panel tile" href="{{ url_for('admin.access_log') }}">
     <span class="tile-title">Zugriffsprotokoll</span>
     <span class="tile-text">Zugriffe nach Zeitraum und Person filtern</span>
@@ -45,8 +49,20 @@
     {% endfor %}
   </section>
   <section class="panel" aria-labelledby="titel-faelligkeiten">
-    <h2 class="panel-title" id="titel-faelligkeiten">Fällige Maßnahmen</h2>
-    <p class="empty-state">Keine fälligen Maßnahmen.</p>
+    <div class="panel-head">
+      <h2 class="panel-title" id="titel-faelligkeiten">Fällige Maßnahmen</h2>
+      <a href="{{ url_for('due.overview') }}">Zur Übersicht</a>
+    </div>
+    {% if due_total %}
+    <ul class="due-summary">
+      {% for category in due_filters %}
+      <li><a href="{{ url_for('due.overview', filter=category.value) }}">{{ category.label }}</a><span class="due-count{% if category.value == 'ueberfaellig' and due_counts[category] %} is-overdue{% endif %}">{{ due_counts[category] }}</span></li>
+      {% endfor %}
+    </ul>
+    <p class="panel-text">Stand der letzten Prüfung; die Übersicht prüft beim Öffnen alle Akten neu.</p>
+    {% else %}
+    <p class="empty-state">Keine fälligen Maßnahmen. Die Übersicht prüft beim Öffnen alle Akten.</p>
+    {% endif %}
   </section>
 </div>
 {% endif %}

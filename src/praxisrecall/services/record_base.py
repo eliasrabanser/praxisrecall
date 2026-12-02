@@ -22,6 +22,7 @@ from praxisrecall.persistence.models import Allergy, Patient
 from praxisrecall.services.audit_service import add_access_entry
 from praxisrecall.services.history_service import record_change
 from praxisrecall.services.patient_service import PatientView, patient_view
+from praxisrecall.services.recall_check import run_check
 
 
 @dataclass(frozen=True)
@@ -284,6 +285,10 @@ class RecordServiceBase:
         """
         Write change history and access protocol for a change.
 
+        Afterwards the recall check runs again for the person, so that
+        a documented vaccination or examination takes effect at once
+        (GR-12) and the stored hints stay current.
+
         input arguments:
         - session: session of the running writing unit of work
         - user_id: person making the change
@@ -291,7 +296,7 @@ class RecordServiceBase:
         - entry: created or changed entry (already flushed)
         - before: content before the change, or None at creation
         dependencies:
-        - record_change, add_access_entry
+        - record_change, add_access_entry, run_check
         output arguments:
         none
         """
@@ -308,6 +313,7 @@ class RecordServiceBase:
             now,
             patient_id=entry.patient_id,
         )
+        run_check(session, self.today(), now, [entry.patient_id])
 
     def now_local(self) -> datetime:
         """

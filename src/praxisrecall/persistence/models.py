@@ -12,7 +12,7 @@ from datetime import date, datetime, time
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import DDL, Enum, ForeignKey, Index, String, Text, event
+from sqlalchemy import DDL, Enum, ForeignKey, Index, String, Text, event, text
 from sqlalchemy.orm import (
     DeclarativeBase,
     Mapped,
@@ -24,12 +24,13 @@ from sqlalchemy.orm import (
 from praxisrecall.domain.appointments import AppointmentKind, AppointmentStatus
 from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.patients import ContactChannel, InsuranceType, Sex
+from praxisrecall.domain.recall import HintKind, HintStatus
 from praxisrecall.domain.record import DiagnosisKind
 from praxisrecall.domain.roles import Role
 from praxisrecall.persistence.versioning import VersionedMixin
 
 #: Version of the database schema; increased with every schema change.
-SCHEMA_VERSION = 7
+SCHEMA_VERSION = 8
 
 
 def _enum_column(enum_class: type[StrEnum]) -> Enum:
@@ -506,6 +507,108 @@ class Appointment(VersionedMixin, Base):
     created_at: Mapped[datetime]
     patient: Mapped[Patient] = relationship()
     doctor: Mapped[UserAccount] = relationship()
+
+
+class RecallRule(VersionedMixin, Base):
+    """
+    Configurable rule for whom and when a measure is due (Recall-Regel).
+
+    The administration maintains the rules without changing the program
+    (US-16); deactivated rules create no hints (GR-24).
+
+    attributes:
+    - id: primary key; shown as RR-01, RR-02, ...
+    - name: name of the measure
+    - measure_code: code that links the rule to performed measures
+    - min_age, max_age: age limits in years; max_age None without limit
+    - sex: required sex, or None for all persons
+    - icd10_prefix: prefix of a required open diagnosis, or None
+    - interval_months: months between two measures, or None for
+      one-time rules
+    - appointment_kind: kind of appointment booked from a hint (US-15)
+    - one_time: True if the measure is performed once in the age range
+    - due_without_prior_event: True if the measure is due without a
+      prior measure (GR-20)
+    - active: False for deactivated rules
+    - created_at: point in time of the creation (UTC)
+    - version: version for the optimistic lock (GR-08)
+    """
+
+    __tablename__ = "recall_rule"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    measure_code: Mapped[str] = mapped_column(String(40))
+    min_age: Mapped[int]
+    max_age: Mapped[int | None]
+    sex: Mapped[Sex | None] = mapped_column(_enum_column(Sex))
+    icd10_prefix: Mapped[str | None] = mapped_column(String(3))
+    interval_months: Mapped[int | None]
+    appointment_kind: Mapped[AppointmentKind] = mapped_column(
+        _enum_column(AppointmentKind)
+    )
+    one_time: Mapped[bool]
+    due_without_prior_event: Mapped[bool]
+    active: Mapped[bool]
+    created_at: Mapped[datetime]
+
+    @property
+    def key(self) -> str:
+        """Return the identifier shown to users, e.g. "RR-03"."""
+        return f"RR-{self.id:02d}"
+
+
+class RecallHint(Base):
+    """
+    Result of the recall check for a person and a rule (Fälligkeitshinweis).
+
+    A partial unique index allows at most one hint that is not closed per
+    person and rule (GR-33), even if several workstations start the
+    check at the same time (NFA-16).
+
+    attributes:
+    - id: primary key
+    - patient_id: person the hint is about
+    - rule_id: recall rule that created the hint
+    - kind: due, overdue or incomplete data (Hinweistyp)
+    - status: open, planned or closed (Hinweisstatus)
+    - due_on: due date, or None for incomplete data
+    - reason: German explanation from rule, prior event and interval
+    - appointment_id: appointment booked from the hint (GR-23), or None
+    - created_at: point in time of the creation (UTC)
+    - closed_at: point in time the hint was closed (UTC), or None
+    - patient, rule, appointment: related objects
+    """
+
+    __tablename__ = "recall_hint"
+    __table_args__ = (
+        Index(
+            "uq_recall_hint_open",
+            "patient_id",
+            "rule_id",
+            unique=True,
+            sqlite_where=text("status != 'closed'"),
+        ),
+        Index("ix_recall_hint_status_kind", "status", "kind"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(
+        ForeignKey("patient.id"), index=True
+    )
+    rule_id: Mapped[int] = mapped_column(ForeignKey("recall_rule.id"))
+    kind: Mapped[HintKind] = mapped_column(_enum_column(HintKind))
+    status: Mapped[HintStatus] = mapped_column(_enum_column(HintStatus))
+    due_on: Mapped[date | None]
+    reason: Mapped[str] = mapped_column(String(300))
+    appointment_id: Mapped[int | None] = mapped_column(
+        ForeignKey("appointment.id")
+    )
+    created_at: Mapped[datetime]
+    closed_at: Mapped[datetime | None]
+    patient: Mapped[Patient] = relationship()
+    rule: Mapped[RecallRule] = relationship()
+    appointment: Mapped[Appointment | None] = relationship()
 
 
 class ChangeRecord(Base):

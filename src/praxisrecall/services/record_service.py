@@ -37,6 +37,7 @@ from praxisrecall.persistence.models import (
     UserAccount,
 )
 from praxisrecall.persistence.versioning import ensure_version
+from praxisrecall.services.recall_check import HintView, hint_views, run_check
 from praxisrecall.services.record_base import (
     RecordHeader,
     RecordServiceBase,
@@ -116,6 +117,7 @@ class RecordOverview:
 
     attributes:
     - header: record header
+    - hints: due measures of the person, sorted by due date
     - open_diagnoses: diagnoses that are not closed
     - current_medications: current medication
     - closed_count: number of closed diagnoses
@@ -124,6 +126,7 @@ class RecordOverview:
     """
 
     header: RecordHeader
+    hints: list[HintView]
     open_diagnoses: list[DiagnosisView]
     closed_count: int
     current_medications: list[MedicationView]
@@ -193,11 +196,15 @@ class RecordService(RecordServiceBase):
         """
         Open the overview of a record (US-05).
 
+        Opening a record starts the recall check for the person, so the
+        overview begins with the current due measures (specification
+        3.1, D04).
+
         input arguments:
         - user_id: person opening the record
         - patient_id: primary key of the patient
         dependencies:
-        - _open, _header
+        - _open, _header, run_check, hint_views
         output arguments:
         Overview register; raises NotFoundError
         """
@@ -206,11 +213,13 @@ class RecordService(RecordServiceBase):
             patient = self._open(
                 uow.session, user_id, patient_id, AccessAction.VIEWED_OVERVIEW
             )
+            run_check(uow.session, today, self._clock(), [patient.id])
             medications = [
                 _medication_view(entry, today) for entry in patient.medications
             ]
             return RecordOverview(
                 header=self._header(patient),
+                hints=hint_views(uow.session, today, patient.id),
                 open_diagnoses=[
                     _diagnosis_view(entry)
                     for entry in patient.diagnoses

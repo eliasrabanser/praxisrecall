@@ -21,8 +21,10 @@ from praxisrecall.services.calendar_service import CalendarService
 from praxisrecall.services.export_service import ExportService
 from praxisrecall.services.measure_service import MeasureService
 from praxisrecall.services.patient_service import PatientService
+from praxisrecall.services.recall_service import RecallService
 from praxisrecall.services.record_history import HistoryService
 from praxisrecall.services.record_service import RecordService
+from praxisrecall.services.rule_service import RuleService
 from praxisrecall.services.system_service import SystemService
 from praxisrecall.services.user_admin_service import (
     UserAdministrationService,
@@ -32,10 +34,12 @@ from praxisrecall.web import (
     admin,
     auth,
     calendar,
+    due,
     history,
     measures,
     patients,
     record,
+    rules,
     views,
     vitals,
 )
@@ -56,7 +60,8 @@ def create_app(
     Create and configure the Flask application (application factory).
 
     Creates missing directories and tables, counts the start of the
-    application and creates the test accounts on the first start.
+    application and creates the test accounts and the standard recall
+    rules on the first start.
 
     input arguments:
     - settings: settings to use; read from the environment if None
@@ -74,6 +79,8 @@ def create_app(
     system.register_start()
     accounts = AccountService(database, clock)
     accounts.ensure_test_accounts()
+    rule_service = RuleService(database, clock)
+    rule_service.ensure_standard_rules()
 
     app = Flask(__name__)
     app.config["SECRET_KEY"] = load_or_create_secret_key(
@@ -95,6 +102,8 @@ def create_app(
         history=HistoryService(database, clock),
         export=ExportService(database, clock),
         calendar=CalendarService(database, clock),
+        recall=RecallService(database, clock),
+        rules=rule_service,
     )
     register_security(app)
     register_csrf(app)
@@ -112,6 +121,8 @@ def create_app(
     app.register_blueprint(history.bp)
     app.register_blueprint(calendar.bp)
     app.register_blueprint(calendar.register_bp)
+    app.register_blueprint(due.bp)
+    app.register_blueprint(rules.bp)
     app.add_template_global(can, "can")
     app.add_template_global(Permission, "Permission")
     return app

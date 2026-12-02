@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_hints.html" import hint_chip, hint_action %}
+
+{% block title %}Fälligkeiten{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <h1 class="page-title">Fälligkeiten</h1>
+  <p class="lead">Berechnet um <span class="mono">{{ listing.checked_at | hhmm }}</span> Uhr · {{ listing.active_rules }} aktive Regel{{ "" if listing.active_rules == 1 else "n" }} · Vorlauf {{ listing.lead_days }} Tage</p>
+</header>
+
+<nav class="due-filter" aria-label="Kategorien der Fälligkeiten">
+  {% for category in listing.categories %}
+  <a href="{{ url_for('due.overview', filter=category.filter.value) }}"{% if category.filter == listing.category %} aria-current="page"{% endif %}>{{ category.filter.label }}{% if category.filter.value != "alle" %} <span class="due-count{% if category.filter.value == 'ueberfaellig' and category.count %} is-overdue{% endif %}">{{ category.count }}</span>{% endif %}</a>
+  {% endfor %}
+</nav>
+
+<div class="table-wrap">
+  <table class="data-table due-table">
+    <caption class="visually-hidden">Fälligkeitshinweise: {{ listing.category.label }}</caption>
+    <thead>
+      <tr>
+        <th scope="col">Status</th>
+        <th scope="col">Fällig am</th>
+        <th scope="col">Patient:in</th>
+        <th scope="col">Maßnahme und Begründung</th>
+        <th scope="col"><span class="visually-hidden">Aktion</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for hint in listing.hints %}
+      <tr>
+        <td class="due-status">{{ hint_chip(hint) }}</td>
+        <td class="mono">{{ hint.due_on | date_de if hint.due_on else "–" }}</td>
+        <td><a class="due-person" href="{{ url_for('patients.record', patient_id=hint.patient_id) }}">{{ hint.patient_name }}</a><span class="cell-note">{{ hint.age }} Jahre</span></td>
+        <td><span class="due-measure">{{ hint.rule_name }}</span><span class="cell-note">{{ hint.reason }}</span></td>
+        <td class="cell-action due-action">{{ hint_action(hint, "faelligkeiten", listing.category.value) }}</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="5" class="empty-state">{% if listing.category.value == "alle" %}Zurzeit ist keine Maßnahme fällig.{% else %}In dieser Kategorie gibt es zurzeit keine Hinweise.{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if listing.pages > 1 %}
+<nav class="pagination" aria-label="Seiten der Liste">
+  {% if listing.page > 1 %}<a href="{{ url_for('due.overview', filter=listing.category.value, seite=listing.page - 1) }}">‹ Vorherige Seite</a>{% else %}<span></span>{% endif %}
+  <span class="pagination-page">Seite {{ listing.page }} von {{ listing.pages }} · Hinweise {{ listing.first }}–{{ listing.last }} von {{ listing.total }}</span>
+  {% if listing.page < listing.pages %}<a href="{{ url_for('due.overview', filter=listing.category.value, seite=listing.page + 1) }}">Nächste Seite ›</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}
+
+{% if not can(Permission.MEDICAL_WRITE) %}
+<p class="panel-text section-gap">Diagnosen und Untersuchungen sind für MFA schreibgeschützt; Termine lassen sich direkt aus der Liste anlegen.</p>
+{% endif %}
+{% endblock %}

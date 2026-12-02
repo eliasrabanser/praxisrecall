@@ -17,7 +17,7 @@
         <td>{{ allergy.reaction or "–" }}</td>
         <td class="mono">{{ allergy.recorded_on | date_de }}</td>
         {% if writer %}
-        <td class="cell-action">{% if can(Permission.HISTORY_READ) %}<a href="{{ url_for('history.entry', patient_id=record.patient.id, slug='allergie', entry_id=allergy.id) }}">Versionen</a> {% endif %}{{ dated_action(url_for('record.allergy_lift', patient_id=record.patient.id, entry_id=allergy.id), allergy, "Aufheben", today, action_errors) }}</td>
+        <td class="cell-action"><div class="entry-actions">{% if can(Permission.HISTORY_READ) %}<a href="{{ url_for('history.entry', patient_id=record.patient.id, slug='allergie', entry_id=allergy.id) }}">Versionen</a> {% endif %}{{ dated_action(url_for('record.allergy_lift', patient_id=record.patient.id, entry_id=allergy.id), allergy, "Aufheben", today, action_errors) }}</div></td>
         {% endif %}
       </tr>
       {% else %}

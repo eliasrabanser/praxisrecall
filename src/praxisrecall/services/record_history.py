@@ -14,6 +14,7 @@ from datetime import datetime
 
 from sqlalchemy import and_, func, or_, select
 
+from praxisrecall.domain.appointments import AppointmentKind, AppointmentStatus
 from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.clock import to_local
 from praxisrecall.domain.errors import NotFoundError
@@ -22,6 +23,7 @@ from praxisrecall.domain.patients import ContactChannel, InsuranceType, Sex
 from praxisrecall.domain.record import DiagnosisKind
 from praxisrecall.persistence.models import (
     Allergy,
+    Appointment,
     ChangeRecord,
     Consent,
     Diagnosis,
@@ -45,6 +47,7 @@ SLUGS = {
     "vitalwerte": "vital_sign",
     "impfung": "vaccination",
     "vorsorge": "exam",
+    "termin": "appointment",
 }
 ENTITY_SLUGS = {entity: slug for slug, entity in SLUGS.items()}
 ENTITY_LABELS = {
@@ -56,6 +59,7 @@ ENTITY_LABELS = {
     "vital_sign": "Vitalwerte",
     "vaccination": "Impfung",
     "exam": "Vorsorgeuntersuchung",
+    "appointment": "Termin",
 }
 _MODELS = {
     "consent": Consent,
@@ -65,6 +69,7 @@ _MODELS = {
     "vital_sign": VitalSign,
     "vaccination": Vaccination,
     "exam": PreventiveExam,
+    "appointment": Appointment,
 }
 #: German labels of the fields, in the order of display.
 FIELD_LABELS = {
@@ -127,6 +132,13 @@ FIELD_LABELS = {
         "performed_on": "Datum",
         "result": "Ergebnis",
     },
+    "appointment": {
+        "starts_at": "Beginn",
+        "duration_minutes": "Dauer in Minuten",
+        "kind": "Terminart",
+        "status": "Status",
+        "doctor_id": "Ärzt:in",
+    },
 }
 _ENUMS = {
     "sex": Sex,
@@ -134,6 +146,27 @@ _ENUMS = {
     "channel": ContactChannel,
     "kind": DiagnosisKind,
 }
+#: Enumerations whose field name has another meaning in other entries.
+_ENTITY_ENUMS = {
+    ("appointment", "kind"): AppointmentKind,
+    ("appointment", "status"): AppointmentStatus,
+}
+
+
+def is_person_field(field: str) -> bool:
+    """
+    Check whether a field refers to a user account of the practice.
+
+    input arguments:
+    - field: name of the field
+    dependencies:
+    - none
+    output arguments:
+    True for prescribing, responsible and treating persons
+    """
+    return field.endswith("_by_id") or field == "doctor_id"
+
+
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
@@ -236,7 +269,7 @@ class EntryHistory:
     versions: list[VersionView]
 
 
-def display(field: str, value, names: dict[int, str]) -> str:
+def display(field: str, value, names: dict[int, str], entity: str = "") -> str:
     """
     Turn a stored value into readable German text.
 
@@ -244,6 +277,7 @@ def display(field: str, value, names: dict[int, str]) -> str:
     - field: name of the field
     - value: value from the change history (JSON)
     - names: names of user accounts by primary key
+    - entity: kind of entry, for fields with different meanings
     dependencies:
     - to_local, measure_label, enumerations of the domain
     output arguments:
@@ -251,8 +285,10 @@ def display(field: str, value, names: dict[int, str]) -> str:
     """
     if value is None or value == "":
         return "–"
-    if field.endswith("_by_id"):
+    if is_person_field(field):
         return names.get(value, f"Konto {value}")
+    if (entity, field) in _ENTITY_ENUMS:
+        return _ENTITY_ENUMS[(entity, field)](value).label
     if field in _ENUMS:
         return _ENUMS[field](value).label
     if field == "measure_code":
@@ -295,6 +331,9 @@ def describe(entity: str, content: dict) -> str:
         return f"{content['substance']} {content['dosage']}"
     if entity == "vital_sign":
         return display("measured_at", content["measured_at"], {})
+    if entity == "appointment":
+        kind = AppointmentKind(content["kind"]).label
+        return f"{kind} am {display('starts_at', content['starts_at'], {})}"
     return measure_label(content["measure_code"])
 
 
@@ -322,8 +361,10 @@ def _fields(entity, old, new, names, created) -> list[FieldValue]:
             result.append(
                 FieldValue(
                     label=label,
-                    old=None if old is None else display(field, before, names),
-                    new=display(field, after, names),
+                    old=None
+                    if old is None
+                    else display(field, before, names, entity),
+                    new=display(field, after, names, entity),
                     changed=changed,
                 )
             )
@@ -381,7 +422,7 @@ class HistoryService(RecordServiceBase):
                 ids.update(
                     value
                     for field, value in content.items()
-                    if field.endswith("_by_id") and value is not None
+                    if is_person_field(field) and value is not None
                 )
         rows = session.execute(
             select(UserAccount.id, UserAccount.display_name).where(

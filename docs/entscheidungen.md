@@ -28,6 +28,9 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 | AE-22 | Namenslisten nach DIN 5007 über eine SQLite-Sortierregel | 01.12.2026 | angenommen | US-04, Ä-12 |
 | AE-23 | Export als geschützter Download ohne Zwischenspeicher | 01.12.2026 | angenommen | US-20, NFA-03 |
 | AE-24 | Impfungen mit impfverantwortlicher Ärzt:in | 01.12.2026 | angenommen | US-10, GR-32, Ä-16 |
+| AE-25 | Termine in UTC, Sprechzeiten als lokale Uhrzeiten | 02.12.2026 | angenommen | US-12, GR-14 bis GR-16 |
+| AE-26 | Vorgeschlagene Dauer je Terminart | 02.12.2026 | angenommen | US-12, NFA-11, Ä-20 |
+| AE-27 | Kalender als Tabelle in Fünf-Minuten-Zeilen mit passiver Aktualisierung | 02.12.2026 | angenommen | US-13, NFA-05, NFA-06 |
 
 ## AE-01 Schichtenarchitektur mit vier Paketen
 
@@ -248,3 +251,33 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 **Verworfen.** Ein zusätzliches Feld für die durchführende Person neben der verantwortlichen Ärzt:in: bildet die Delegation vollständig ab, braucht aber eine neue Spalte und eine Änderung des Datenmodells aus Phase 1.
 
 **Folgen.** Nicht festgehalten wird, wer die Injektion tatsächlich verabreicht hat; das ist eine bewusste Grenze des Prototyps. Termine bleiben nach US-12 einer Ärzt:in zugeordnet; eigene Impfsprechstunden von MFA sind nicht vorgesehen.
+
+## AE-25 Termine in UTC, Sprechzeiten als lokale Uhrzeiten
+
+**Kontext.** PraxisRecall speichert alle Zeitpunkte in UTC und zeigt sie in der Zeitzone des Rechners an. Sprechzeiten sind dagegen wiederkehrende Uhrzeiten je Wochentag, etwa „Montag 08:00–12:00“, und gelten im Sommer wie im Winter zur selben Ortszeit. Die Prüfungen nach GR-14 bis GR-16 vergleichen Termine mit diesen Uhrzeiten.
+
+**Entscheidung.** Der Beginn eines Termins wird wie jeder Zeitpunkt in UTC gespeichert, die Dauer in Minuten. Sprechzeiten werden als lokale Uhrzeiten mit Wochentag ohne Datum gespeichert. Der `CalendarService` rechnet beim Lesen und Speichern um; die Regeln im Paket `domain` arbeiten durchgehend mit lokaler Zeit.
+
+**Verworfen.** Termine in lokaler Zeit speichern: einfacher, aber abweichend von allen übrigen Zeitstempeln und in der Stunde der Umstellung auf Winterzeit mehrdeutig. Sprechzeiten in UTC speichern: Sie würden sich bei jeder Zeitumstellung um eine Stunde verschieben.
+
+**Folgen.** Die Umrechnung liegt an einer Stelle im Service. Tagesgrenzen für Kalender und Startseite bestimmt dieselbe Funktion wie bei den übrigen Datumsanzeigen.
+
+## AE-26 Vorgeschlagene Dauer je Terminart
+
+**Kontext.** Die Dauer ist in D08 ein Pflichtfeld (GR-14). Termine derselben Art dauern meist gleich lang, und die Terminvergabe soll mit wenigen Interaktionen möglich sein (NFA-11).
+
+**Entscheidung.** Jede Terminart hat eine vorgeschlagene Dauer: Akutsprechstunde 10, Check-up 30, Impfung 15, Kontrolle 20 und Vorsorge 30 Minuten. Wird D08 mit einer Terminart aufgerufen, etwa aus einem Fälligkeitshinweis (US-15), ist die Dauer vorbelegt. Wählt man die Terminart im Dialog, setzt ein Skript die vorgeschlagene Dauer, solange keine andere gewählt wurde. Die Dauer bleibt in 5-Minuten-Schritten änderbar.
+
+**Verworfen.** Feste Dauer je Terminart: zu starr für Einzelfälle. Dauer je Terminart als Einstellung der Praxis: flexibler, aber ein zusätzlicher Dialog ohne Anforderung im Prototyp.
+
+**Folgen.** Die Werte stehen in der Aufzählung `AppointmentKind`; eine Änderung erfordert eine neue Programmversion. Ohne JavaScript wählt man die Dauer selbst (AE-20).
+
+## AE-27 Kalender als Tabelle in Fünf-Minuten-Zeilen mit passiver Aktualisierung
+
+**Kontext.** Die Content Security Policy erlaubt Stile nur aus eigenen Dateien (`style-src 'self'`, NFA-06). Kalender positionieren Termine üblicherweise mit berechneten Inline-Stilen für Lage und Höhe; das ist damit ausgeschlossen. Außerdem sollen Änderungen anderer Arbeitsplätze spätestens nach 30 Sekunden erscheinen, ohne dass die Aktualisierung die Sitzung verlängert (US-13, NFA-05).
+
+**Entscheidung.** Der Server berechnet ein Raster: eine Tabelle mit einer Zeile je fünf Minuten, in der jeder Termin eine Zelle über so viele Zeilen belegt, wie seine Dauer verlangt (`rowspan`). Die Zeitleiste der Konfliktmeldung in D08 entsteht ebenso mit `colspan`. Das Raster ist zusätzlich als HTML-Fragment unter einer eigenen Adresse abrufbar. Ein Skript lädt es alle 15 Sekunden und ersetzt es nur, wenn sich etwas geändert hat. Die Adresse ist als passiv gekennzeichnet und zählt nicht als Aktivität; ist die Sitzung abgelaufen, wechselt die Seite zur Anmeldung.
+
+**Verworfen.** `'unsafe-inline'` für Stile: schwächt den Schutz gegen eingeschleuste Inhalte. Server-Sent Events oder WebSockets: Änderungen erschienen sofort, aber jede offene Verbindung belegt bei Waitress dauerhaft einen Thread, und die geforderten 30 Sekunden erreicht auch die regelmäßige Abfrage.
+
+**Folgen.** Der Kalender funktioniert vollständig ohne JavaScript, dann mit Aktualisierung durch Neuladen (AE-20). Die Rasterberechnung ist eine reine Funktion und mit Unit-Tests prüfbar. Abgesagte Termine stehen in einer Liste unter dem Raster.

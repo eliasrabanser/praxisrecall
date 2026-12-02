@@ -1,0 +1,34 @@
+{# Details of an appointment with its actions (D07: absagen, abschließen). #}
+<header class="side-panel-head">
+  <h2 class="side-panel-title" id="panel-titel">Termin</h2>
+  <a class="side-panel-close" href="{{ close_url }}" data-panel-close>Schließen <span class="kbd" aria-hidden="true">Esc</span></a>
+</header>
+<div class="side-panel-body">
+  <p class="kind kind-{{ entry.kind.value }} kind-large">{{ entry.kind.label }}</p>
+  <dl class="facts">
+    <dt>Patient:in</dt><dd><a href="{{ url_for('patients.record', patient_id=entry.patient_id) }}">{{ entry.patient_name }}</a><span class="value-date">geb. {{ entry.birth_date | date_de }}</span></dd>
+    <dt>Ärzt:in</dt><dd>{{ entry.doctor_name }}</dd>
+    <dt>Datum</dt><dd>{{ entry.start | day_long }}</dd>
+    <dt>Zeit</dt><dd><span class="mono">{{ entry.period }}</span> Uhr ({{ entry.minutes }} Minuten)</dd>
+    <dt>Status</dt><dd>{{ entry.status.label }}</dd>
+  </dl>
+  {% if entry.planned and can(Permission.CALENDAR_WRITE) %}
+  <div class="form-actions side-panel-actions">
+    <form method="post" action="{{ url_for('calendar.cancel', appointment_id=entry.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="version" value="{{ entry.version }}">
+      {% for key, value in query.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+      <button class="button button-secondary" type="submit">Termin absagen</button>
+    </form>
+    {% if completable %}
+    <form method="post" action="{{ url_for('calendar.complete', appointment_id=entry.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="version" value="{{ entry.version }}">
+      {% for key, value in query.items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+      <button class="button" type="submit">Als abgeschlossen kennzeichnen</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if not completable %}<p class="panel-text">Abschließen ist ab dem Tag des Termins möglich. Abgesagte Termine geben das Zeitfenster frei; Termine werden nicht gelöscht.</p>{% endif %}
+  {% endif %}
+</div>

@@ -133,6 +133,63 @@ def format_long_date(timestamp: datetime) -> str:
     return f"{weekday}, {local.day}. {_MONTHS[local.month - 1]} {local.year}"
 
 
+def format_day_long(day: date) -> str:
+    """
+    Format a local calendar day as long German date (calendar).
+
+    input arguments:
+    - day: local day or local point in time without time zone
+    dependencies:
+    - none
+    output arguments:
+    Text such as "Mittwoch, 2. Dezember 2026"
+    """
+    weekday = _WEEKDAYS[day.weekday()]
+    return f"{weekday}, {day.day}. {_MONTHS[day.month - 1]} {day.year}"
+
+
+def format_day_month(day: date) -> str:
+    """
+    Format a local calendar day without weekday.
+
+    input arguments:
+    - day: local day
+    dependencies:
+    - none
+    output arguments:
+    Text such as "30. November 2026"
+    """
+    return f"{day.day}. {_MONTHS[day.month - 1]} {day.year}"
+
+
+def format_day_short(day: date) -> str:
+    """
+    Format a local calendar day for column headers of the calendar.
+
+    input arguments:
+    - day: local day or local point in time without time zone
+    dependencies:
+    - none
+    output arguments:
+    Text such as "Mi 02.12."
+    """
+    return f"{_WEEKDAYS[day.weekday()][:2]} {day:%d.%m.}"
+
+
+def format_time(moment: datetime) -> str:
+    """
+    Format a local time of day as HH:MM.
+
+    input arguments:
+    - moment: local time or point in time
+    dependencies:
+    - none
+    output arguments:
+    Text such as "09:05"
+    """
+    return moment.strftime("%H:%M")
+
+
 def register_filters(app: Flask) -> None:
     """
     Register the template filters of PraxisRecall.
@@ -151,3 +208,7 @@ def register_filters(app: Flask) -> None:
     app.add_template_filter(format_date, "date_de")
     app.add_template_filter(format_decimal, "decimal_de")
     app.add_template_filter(format_local_date, "local_date")
+    app.add_template_filter(format_day_long, "day_long")
+    app.add_template_filter(format_day_month, "day_month")
+    app.add_template_filter(format_day_short, "day_short")
+    app.add_template_filter(format_time, "hhmm")

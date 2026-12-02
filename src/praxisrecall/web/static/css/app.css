@@ -100,6 +100,11 @@ a {
   color: var(--color-navy);
 }
 
+/* Elements hidden by the script stay hidden, whatever their class. */
+[hidden] {
+  display: none !important;
+}
+
 :focus-visible {
   outline: 3px solid var(--color-navy);
   outline-offset: 2px;
@@ -127,10 +132,17 @@ a {
   min-height: 100vh;
 }
 
+/* The navigation stays in view while the page scrolls, so logging out
+   never requires scrolling to the end of a long list. */
 .sidebar {
+  position: sticky;
+  top: 0;
+  align-self: start;
   display: flex;
   flex-direction: column;
   gap: 2rem;
+  height: 100vh;
+  overflow-y: auto;
   padding: 1.5rem 1rem;
   background: var(--color-navy);
   color: var(--color-on-navy);
@@ -1033,6 +1045,502 @@ a {
   font-size: 0.8125rem;
 }
 
+/* Calendar (D07, US-13): time table of five-minute rows (AE-27) */
+
+.calendar-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.segmented,
+.pager {
+  display: inline-flex;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.segmented a,
+.pager a {
+  padding: 0.375rem 0.875rem;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.segmented a + a,
+.pager a + a {
+  border-left: 1px solid var(--color-line);
+}
+
+.segmented a[aria-current="page"] {
+  background: var(--color-navy);
+  color: var(--color-on-navy);
+}
+
+.filter-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.filter-inline select {
+  height: 2.5rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius);
+  background: #ffffff;
+  font: inherit;
+}
+
+.section-gap-bottom {
+  margin-bottom: 1rem;
+}
+
+.legends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0 0 1rem;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.time-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+}
+
+.time-swatch {
+  display: inline-block;
+  width: 1.5rem;
+  height: 0.875rem;
+  border: 1px solid var(--color-line);
+  border-radius: 2px;
+}
+
+/* Kinds of appointment: colour and text (US-13 AK 2, NFA-13) */
+
+.kind {
+  display: inline-block;
+  padding: 0.0625rem 0.5rem;
+  border-left: 3px solid var(--kind-line);
+  border-radius: 3px;
+  background: var(--kind-bg);
+  color: var(--color-ink);
+  font-size: 0.8125rem;
+}
+
+.kind-large {
+  margin: 0 0 1rem;
+  font-size: 0.9375rem;
+}
+
+.kind-acute {
+  --kind-bg: #f7dcd6;
+  --kind-line: #8e1f1f;
+}
+
+.kind-checkup {
+  --kind-bg: #dcebd9;
+  --kind-line: #2f6b3a;
+}
+
+.kind-vaccination {
+  --kind-bg: #d9e9f2;
+  --kind-line: #1d4e6b;
+}
+
+.kind-follow_up {
+  --kind-bg: #f6e6b8;
+  --kind-line: #6a4a00;
+}
+
+.kind-prevention {
+  --kind-bg: #e6dcf2;
+  --kind-line: #5a3d7a;
+}
+
+.calendar-wrap {
+  overflow-x: auto;
+}
+
+.cal-table {
+  width: 100%;
+  min-width: 40rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.cal-corner,
+.cal-hour {
+  width: 4rem;
+}
+
+.cal-head {
+  padding: 0.5rem 0.375rem;
+  border-bottom: 1px solid var(--color-line);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.cal-head.is-today {
+  box-shadow: inset 0 -3px 0 var(--color-gold);
+}
+
+/* Every row of five minutes keeps its height, even if all its cells
+   span several rows. */
+.cal-table tbody tr {
+  height: 0.5rem;
+}
+
+.cal-table tbody th,
+.cal-table tbody td {
+  padding: 0;
+  line-height: 0;
+}
+
+.cal-table tbody tr.is-hour > td {
+  border-top: 1px solid var(--color-line);
+}
+
+.cal-table tbody tr.is-half > td {
+  border-top: 1px dotted #e8e2d6;
+}
+
+/* Hours stand left of the grid, centred on their line, with a short
+   mark that leads to the grid. */
+.cal-table tbody .cal-hour {
+  position: relative;
+  padding: 0 0.875rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  line-height: 1;
+  text-align: right;
+  vertical-align: top;
+}
+
+.cal-hour span {
+  position: relative;
+  top: -0.5em;
+}
+
+.cal-hour::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0.5rem;
+  border-top: 1px solid var(--color-line);
+  content: "";
+}
+
+.cal-cell {
+  position: relative;
+  border-left: 1px solid var(--color-line);
+}
+
+/* Times of the calendar differ in colour and pattern and are named in
+   the legend (NFA-13): free office hours are light, office hours in
+   the past grey, breaks between two windows bluish with fine stripes
+   and times without office hours dark with wide stripes. */
+.cal-free,
+.cal-free-readonly {
+  background: var(--color-surface);
+}
+
+.cal-past {
+  background: #eeebe5;
+}
+
+.cal-break {
+  background: repeating-linear-gradient(
+    135deg,
+    #e3e8f0 0 3px,
+    #edf0f5 3px 7px
+  );
+}
+
+.cal-closed {
+  background: repeating-linear-gradient(
+    135deg,
+    #d9d2c4 0 6px,
+    #cfc7b7 6px 12px
+  );
+}
+
+.cal-label {
+  position: absolute;
+  top: 0.3125rem;
+  left: 0.375rem;
+  padding: 0.0625rem 0.3125rem;
+  border-radius: 2px;
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.cal-free a {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0.125rem 0.375rem;
+  color: var(--color-navy);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.cal-free a span {
+  opacity: 0;
+}
+
+.cal-free a:hover,
+.cal-free a:focus-visible {
+  background: #e9eef6;
+}
+
+.cal-free a:hover span,
+.cal-free a:focus-visible span {
+  opacity: 1;
+}
+
+/* The light line at the bottom separates appointments that follow
+   each other directly. */
+.cal-appt {
+  background: var(--kind-bg);
+  box-shadow:
+    inset 3px 0 0 var(--kind-line),
+    inset 0 -2px 0 var(--color-surface);
+  vertical-align: top;
+}
+
+.cal-appt a {
+  position: absolute;
+  inset: 1px 1px 1px 3px;
+  display: block;
+  overflow: hidden;
+  padding: 0.0625rem 0.25rem;
+  color: var(--color-ink);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.cal-appt a:hover,
+.cal-appt a:focus-visible {
+  text-decoration: underline;
+}
+
+.appt-time {
+  font-family: var(--font-mono, monospace);
+  font-weight: 600;
+}
+
+.appt-status {
+  font-style: italic;
+}
+
+.cal-appt.is-completed {
+  opacity: 0.75;
+}
+
+.cal-aside {
+  margin: 0.75rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+/* Side panel over the calendar (D08, figure 6) */
+
+.panel-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: rgb(27 38 64 / 35%);
+}
+
+.side-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  width: min(32rem, 100%);
+  overflow-y: auto;
+  background: var(--color-surface);
+  box-shadow: -8px 0 32px rgb(27 38 64 / 25%);
+}
+
+.side-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem 1rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.side-panel-title {
+  margin: 0;
+  font-size: 1.375rem;
+}
+
+.side-panel-close {
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.kbd {
+  margin-left: 0.25rem;
+  padding: 0 0.3125rem;
+  border: 1px solid var(--color-line);
+  border-radius: 3px;
+  font-size: 0.75rem;
+}
+
+.side-panel-body {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.form-grid-panel {
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+
+.side-panel-actions {
+  justify-content: flex-end;
+}
+
+.field-static-value {
+  margin: 0.125rem 0 0;
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--radius);
+  background: #ece6da;
+}
+
+.hit-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.hit {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: #ffffff;
+}
+
+/* Conflict with existing appointment or office hours (D08) */
+
+.conflict {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.875rem 1rem;
+  border-left: 4px solid var(--color-error);
+  border-radius: var(--radius);
+  background: var(--color-error-bg);
+}
+
+.conflict p {
+  margin: 0;
+}
+
+.conflict-message {
+  color: var(--color-error);
+  font-weight: 600;
+}
+
+.conflict-suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.timeline {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 3px;
+  table-layout: fixed;
+  font-size: 0.75rem;
+}
+
+.timeline th {
+  overflow: hidden;
+  color: var(--color-muted);
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.timeline thead th:first-child,
+.timeline tbody th {
+  width: 4.75rem;
+}
+
+.timeline td {
+  height: 1.375rem;
+  overflow: hidden;
+  padding: 0 0.25rem;
+  white-space: nowrap;
+}
+
+.tl-closed {
+  background: repeating-linear-gradient(
+    135deg,
+    #e9e3d7 0 4px,
+    #e2dbcd 4px 8px
+  );
+}
+
+.tl-busy {
+  background: #e3e7f0;
+  box-shadow: inset 2px 0 0 var(--color-navy);
+}
+
+.tl-requested {
+  border: 1px dashed var(--color-error);
+  background: #ffffff;
+  color: var(--color-error);
+}
+
+.tl-suggestion {
+  background: var(--color-info-bg);
+  box-shadow: inset 0 0 0 1px var(--color-info);
+  color: var(--color-info);
+}
+
+.office-window {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
 /* Marks outside reference ranges (GR-29) */
 
 .mark {
@@ -1102,8 +1610,11 @@ a {
   }
 
   .sidebar {
+    position: static;
     flex-direction: row;
     align-items: center;
+    height: auto;
+    overflow-y: visible;
     padding: 1rem;
   }
 

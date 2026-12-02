@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Kalender{% endblock %}
+
+{% block content %}
+<div class="calendar-area"{% if panel %} inert{% endif %}>
+  <header class="page-header page-header-actions">
+    <div>
+      <p class="breadcrumb">Kalender{% if view and view.mode == "woche" %} · {{ view.columns[0].doctor_name if view.columns else "" }}{% endif %}</p>
+      <h1 class="page-title">{% if state.ansicht == "tag" %}{{ state.datum | day_long }}{% else %}Woche vom {{ (view.first_day if view else state.datum) | day_month }}{% endif %}</h1>
+    </div>
+    {% if can(Permission.CALENDAR_WRITE) %}
+    <div class="header-actions">
+      <a class="button button-secondary" href="{{ url_for('calendar.office_hours', arzt=state.arzt or '') }}">Sprechzeiten</a>
+      <a class="button" href="{{ url_for('calendar.new_appointment', **query) }}">Termin anlegen</a>
+    </div>
+    {% endif %}
+  </header>
+
+  <div class="calendar-toolbar">
+    <nav class="segmented" aria-label="Ansicht">
+      <a href="{{ links.day }}"{% if state.ansicht == "tag" %} aria-current="page"{% endif %}>Tag</a>
+      <a href="{{ links.week }}"{% if state.ansicht == "woche" %} aria-current="page"{% endif %}>Woche</a>
+    </nav>
+    <nav class="pager" aria-label="Zeitraum">
+      <a href="{{ links.previous }}">‹ {{ "Vortag" if state.ansicht == "tag" else "Vorwoche" }}</a>
+      <a href="{{ links.today }}">Heute</a>
+      <a href="{{ links.next }}">{{ "Folgetag" if state.ansicht == "tag" else "Folgewoche" }} ›</a>
+    </nav>
+    <form class="filter-inline" method="get" action="{{ url_for('calendar.view') }}" data-auto-submit>
+      <input type="hidden" name="ansicht" value="{{ state.ansicht }}">
+      <input type="hidden" name="datum" value="{{ state.datum.isoformat() }}">
+      <label for="arzt">Ärzt:in</label>
+      <select id="arzt" name="arzt">
+        {% if state.ansicht == "tag" %}<option value="alle">Alle</option>{% endif %}
+        {% for key, name in state.doctors %}
+        <option value="{{ key }}"{% if key == state.arzt %} selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+      </select>
+      <button class="button button-secondary" type="submit" data-auto-submit-button>Anzeigen</button>
+    </form>
+  </div>
+
+  <div class="legends">
+    <ul class="legend" aria-label="Terminarten">
+      {% for kind in kinds %}<li class="kind kind-{{ kind.value }}">{{ kind.label }}</li>{% endfor %}
+    </ul>
+    <ul class="legend" aria-label="Zeiten im Kalender">
+      <li class="time-key"><span class="time-swatch cal-free" aria-hidden="true"></span>Sprechzeit</li>
+      <li class="time-key"><span class="time-swatch cal-break" aria-hidden="true"></span>Pause</li>
+      <li class="time-key"><span class="time-swatch cal-closed" aria-hidden="true"></span>Keine Sprechzeit</li>
+      <li class="time-key"><span class="time-swatch cal-past" aria-hidden="true"></span>Vergangen</li>
+    </ul>
+  </div>
+
+  {% if not state.doctors %}
+  <p class="message message-warning">Es gibt noch kein aktives Konto mit der Rolle Ärzt:in. Termine sind erst danach möglich.</p>
+  {% elif view and view.without_office_hours %}
+  <p class="message message-warning">Für {{ view.without_office_hours | join(", ") }} sind keine Sprechzeiten hinterlegt; Termine sind erst danach möglich.{% if can(Permission.CALENDAR_WRITE) %} <a href="{{ url_for('calendar.office_hours', arzt=state.arzt or '') }}">Sprechzeiten eintragen</a>{% endif %}</p>
+  {% endif %}
+
+  {% include "_calendar_grid.html" %}
+</div>
+
+{% if panel %}
+<div class="panel-backdrop"></div>
+<aside class="side-panel" role="dialog" aria-modal="true" aria-labelledby="panel-titel">
+  {% include panel %}
+</aside>
+{% endif %}
+{% endblock %}

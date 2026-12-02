@@ -15,6 +15,7 @@ from praxisrecall.config import Settings
 from praxisrecall.persistence.database import Database
 from praxisrecall.services.account_service import AccountService
 from praxisrecall.services.audit_service import AuditService
+from praxisrecall.services.calendar_service import CalendarService
 from praxisrecall.services.export_service import ExportService
 from praxisrecall.services.measure_service import MeasureService
 from praxisrecall.services.patient_service import PatientService
@@ -49,6 +50,7 @@ class AppServices:
     - measures: service for vaccinations and examinations
     - history: service for the change history of a record
     - export: service for the export of a record
+    - calendar: service for office hours, appointments and calendar
     """
 
     settings: Settings
@@ -64,6 +66,7 @@ class AppServices:
     measures: MeasureService
     history: HistoryService
     export: ExportService
+    calendar: CalendarService
 
 
 def services() -> AppServices:

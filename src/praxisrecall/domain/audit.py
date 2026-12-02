@@ -28,12 +28,16 @@ class AccessAction(StrEnum):
     VIEWED_ALLERGIES = "viewed_allergies"
     VIEWED_MASTER_DATA = "viewed_master_data"
     VIEWED_HISTORY = "viewed_history"
+    VIEWED_APPOINTMENTS = "viewed_appointments"
     PATIENT_CREATED = "patient_created"
     PATIENT_UPDATED = "patient_updated"
     CONSENT_CHANGED = "consent_changed"
     ENTRY_CREATED = "entry_created"
     ENTRY_UPDATED = "entry_updated"
     RECORD_EXPORTED = "record_exported"
+    APPOINTMENT_CREATED = "appointment_created"
+    APPOINTMENT_CANCELLED = "appointment_cancelled"
+    APPOINTMENT_COMPLETED = "appointment_completed"
 
     @property
     def label(self) -> str:
@@ -58,12 +62,16 @@ _LABELS = {
     AccessAction.VIEWED_ALLERGIES: "Akte geöffnet: Allergien",
     AccessAction.VIEWED_MASTER_DATA: "Akte geöffnet: Stammdaten",
     AccessAction.VIEWED_HISTORY: "Akte geöffnet: Änderungshistorie",
+    AccessAction.VIEWED_APPOINTMENTS: "Akte geöffnet: Termine",
     AccessAction.PATIENT_CREATED: "Patient:in angelegt",
     AccessAction.PATIENT_UPDATED: "Stammdaten geändert",
     AccessAction.CONSENT_CHANGED: "Einwilligung geändert",
     AccessAction.ENTRY_CREATED: "Akteneintrag angelegt",
     AccessAction.ENTRY_UPDATED: "Akteneintrag geändert",
     AccessAction.RECORD_EXPORTED: "Akte exportiert",
+    AccessAction.APPOINTMENT_CREATED: "Termin angelegt",
+    AccessAction.APPOINTMENT_CANCELLED: "Termin abgesagt",
+    AccessAction.APPOINTMENT_COMPLETED: "Termin abgeschlossen",
 }
 
 
@@ -82,5 +90,6 @@ RECORD_VIEWS = frozenset(
         AccessAction.VIEWED_ALLERGIES,
         AccessAction.VIEWED_MASTER_DATA,
         AccessAction.VIEWED_HISTORY,
+        AccessAction.VIEWED_APPOINTMENTS,
     }
 )

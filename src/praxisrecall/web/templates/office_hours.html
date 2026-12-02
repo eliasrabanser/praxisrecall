@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_forms.html" import input_field, select_field %}
+
+{% block title %}Sprechzeiten{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <p class="breadcrumb"><a href="{{ url_for('calendar.view', arzt=doctor_id or '') }}">Kalender</a></p>
+  <h1 class="page-title">Sprechzeiten</h1>
+  <p class="lead">Termine sind nur innerhalb der Sprechzeiten möglich. Änderungen wirken nur auf künftige Buchungen; vereinbarte Termine bleiben bestehen.</p>
+</header>
+
+{% if doctor_id is none %}
+<p class="message message-warning">Es gibt noch kein aktives Konto mit der Rolle Ärzt:in.</p>
+{% else %}
+<form class="filter-inline section-gap-bottom" method="get" action="{{ url_for('calendar.office_hours') }}" data-auto-submit>
+  <label for="arzt">Ärzt:in</label>
+  <select id="arzt" name="arzt">
+    {% for key, name in doctors %}<option value="{{ key }}"{% if key == doctor_id %} selected{% endif %}>{{ name }}</option>{% endfor %}
+  </select>
+  <button class="button button-secondary" type="submit" data-auto-submit-button>Anzeigen</button>
+</form>
+
+<div class="table-wrap">
+  <table class="data-table">
+    <thead><tr><th scope="col">Wochentag</th><th scope="col">Sprechzeiten</th></tr></thead>
+    <tbody>
+      {% for index, name, windows in days %}
+      <tr>
+        <td>{{ name }}</td>
+        <td>
+          {% for window in windows %}
+          <form class="inline-form office-window" method="post" action="{{ url_for('calendar.office_hour_remove', office_hour_id=window.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="arzt" value="{{ doctor_id }}">
+            <span class="badge mono">{{ window.slot.label }}</span>
+            <button class="link-button" type="submit" aria-label="Sprechzeit {{ name }} {{ window.slot.label }} entfernen">Entfernen</button>
+          </form>
+          {% else %}<span class="panel-text">keine</span>{% endfor %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<form class="form panel form-wide section-gap" method="post" action="{{ url_for('calendar.office_hours') }}" data-unsaved-warning{% if errors %} data-unsaved{% endif %}>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="arzt" value="{{ doctor_id }}">
+  <h2 class="panel-title">Sprechzeit hinzufügen</h2>
+  <div class="form-grid form-grid-panel">
+    {{ select_field("weekday", "Wochentag", weekdays, values.weekday, errors) }}
+    {{ input_field("start", "Beginn", values.start, errors, maxlength=5, placeholder="HH:MM", inputmode="numeric", autocomplete="off") }}
+    {{ input_field("end", "Ende", values.end, errors, maxlength=5, placeholder="HH:MM", inputmode="numeric", autocomplete="off") }}
+  </div>
+  <div class="form-actions"><button class="button" type="submit">Sprechzeit hinzufügen</button></div>
+</form>
+{% endif %}
+{% endblock %}

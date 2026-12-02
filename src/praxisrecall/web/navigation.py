@@ -12,6 +12,16 @@ from flask import Flask, g
 from praxisrecall.domain.accounts import SessionUser
 from praxisrecall.domain.permissions import Permission, has_permission
 
+#: Endpoints of the patient search and of all registers of a record.
+RECORD_PREFIXES = (
+    "patients.",
+    "record.",
+    "vitals.",
+    "measures.",
+    "history.",
+    "appointments.",
+)
+
 
 @dataclass(frozen=True)
 class NavItem:
@@ -22,13 +32,14 @@ class NavItem:
     - label: German name of the area
     - endpoint: Flask endpoint of the area
     - permission: required permission, or None for every person
-    - prefix: endpoints starting with it belong to the area, or None
+    - prefix: endpoints starting with it (or with one of several
+      prefixes) belong to the area, or None
     """
 
     label: str
     endpoint: str
     permission: Permission | None = None
-    prefix: str | None = None
+    prefix: str | tuple[str, ...] | None = None
 
     def matches(self, endpoint: str | None) -> bool:
         """
@@ -67,7 +78,13 @@ def navigation_for(user: SessionUser | None) -> list[NavItem]:
             "Patient:innen",
             "patients.search",
             Permission.PATIENT_READ,
-            prefix="patients.",
+            prefix=RECORD_PREFIXES,
+        ),
+        NavItem(
+            "Kalender",
+            "calendar.view",
+            Permission.CALENDAR_READ,
+            prefix="calendar.",
         ),
         NavItem(
             "Benutzer",

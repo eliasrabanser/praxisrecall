@@ -1,0 +1,79 @@
+{# Booking dialog D08 as side panel over the calendar (figure 6). #}
+{% from "_forms.html" import input_field, select_field %}
+<header class="side-panel-head">
+  <h2 class="side-panel-title" id="panel-titel">Termin anlegen</h2>
+  <a class="side-panel-close" href="{{ close_url }}" data-panel-close>Schließen <span class="kbd" aria-hidden="true">Esc</span></a>
+</header>
+<form class="form side-panel-body" method="post" action="{{ url_for('calendar.new_appointment', **query) }}" data-kind-minutes='{{ kind_minutes | tojson }}' data-unsaved-warning{% if unsaved %} data-unsaved{% endif %}>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="visually-hidden" type="submit" name="aktion" value="speichern" tabindex="-1" aria-hidden="true">Termin speichern</button>
+  {% if fixed %}<input type="hidden" name="fest" value="1">{% endif %}
+
+  {% if conflict %}
+  <div class="conflict" role="alert">
+    <p class="conflict-message">{{ conflict.message }}</p>
+    {% if conflict.suggestion %}
+    <div class="conflict-suggestion">
+      <p>Nächstes freies Fenster: <span class="mono">{{ conflict.suggestion | hhmm }}–{{ conflict.suggestion_end | hhmm }}</span> Uhr.</p>
+      <input type="hidden" name="vorschlag" value="{{ conflict.suggestion | hhmm }}">
+      <button class="button button-secondary" type="submit" name="aktion" value="vorschlag" formnovalidate>Vorschlag übernehmen</button>
+    </div>
+    {% else %}
+    <p>An diesem Tag ist danach kein freies Zeitfenster dieser Dauer mehr verfügbar.</p>
+    {% endif %}
+    {% include "_conflict_timeline.html" %}
+  </div>
+  {% endif %}
+
+  {% if patient %}
+  <div class="field">
+    <span class="field-static-label">Patient:in <span class="required" aria-hidden="true">*</span></span>
+    <p class="field-static-value">{{ patient[1] }}</p>
+    <input type="hidden" name="patient_id" value="{{ patient[0] }}">
+    {% if not fixed %}<button class="link-button" type="submit" name="aktion" value="patient_aendern" formnovalidate>Andere Person wählen</button>{% endif %}
+  </div>
+  {% else %}
+  <div class="field{% if errors.get('patient_id') %} has-error{% endif %}">
+    <label for="patient_suche">Patient:in suchen <span class="required" aria-hidden="true">*</span></label>
+    <div class="search-row">
+      <input id="patient_suche" name="patient_suche" type="search" value="{{ term or '' }}" placeholder="Name, Geburtsdatum oder Versichertennummer" maxlength="200" data-enter="patient-suchen"{% if errors.get('patient_id') %} aria-invalid="true" aria-describedby="patient_id-fehler"{% endif %}>
+      <button class="button button-secondary" id="patient-suchen" type="submit" name="aktion" value="suchen" formnovalidate>Suchen</button>
+    </div>
+    {% if errors.get('patient_id') %}<p class="field-error" id="patient_id-fehler">{{ errors.patient_id }}</p>{% endif %}
+    {% if searched %}
+    {% if hits %}
+    <fieldset class="hit-list">
+      <legend class="visually-hidden">Treffer</legend>
+      {% for hit in hits %}
+      <label class="hit"><input type="radio" name="patient_id" value="{{ hit.id }}"{% if hits | length == 1 %} checked{% endif %}> {{ hit.last_name }}, {{ hit.first_name }} <span class="mono">{{ hit.birth_date | date_de }}</span></label>
+      {% endfor %}
+    </fieldset>
+    {% else %}
+    <p class="panel-text">Keine Treffer für „{{ term }}“.</p>
+    {% endif %}
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="form-grid form-grid-panel">
+    {{ select_field("doctor_id", "Ärzt:in", doctor_options, values.doctor_id, errors) }}
+    {% if fixed_kind %}
+    <div class="field">
+      <span class="field-static-label">Terminart <span class="required" aria-hidden="true">*</span></span>
+      <p class="field-static-value">{{ fixed_kind.label }}</p>
+      <input type="hidden" name="kind" value="{{ fixed_kind.value }}">
+    </div>
+    {% else %}
+    {{ select_field("kind", "Terminart", kind_options, values.kind, errors) }}
+    {% endif %}
+    {{ input_field("appointment_date", "Datum", values.appointment_date, errors, maxlength=10, placeholder="TT.MM.JJJJ", inputmode="numeric", autocomplete="off") }}
+    {{ input_field("start_time", "Beginn", values.start_time, errors, maxlength=5, placeholder="HH:MM", inputmode="numeric", autocomplete="off", hint="im 5-Minuten-Raster") }}
+    {{ select_field("minutes", "Dauer", minute_options, values.minutes, errors) }}
+  </div>
+
+  <div class="form-actions side-panel-actions">
+    <a class="button button-secondary" href="{{ close_url }}">Abbrechen</a>
+    <button class="button" type="submit" name="aktion" value="speichern">Termin speichern</button>
+  </div>
+  <p class="field-hint"><span aria-hidden="true">*</span> Pflichtfeld</p>
+</form>

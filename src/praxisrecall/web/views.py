@@ -8,7 +8,7 @@ the day, the administration sees the administration functions (D02).
 from flask import Blueprint, Response, g, jsonify, render_template
 
 from praxisrecall import APP_NAME, __version__
-from praxisrecall.domain.permissions import Permission
+from praxisrecall.domain.permissions import Permission, has_permission
 from praxisrecall.domain.roles import Role
 from praxisrecall.web.access import login_required, public, requires
 from praxisrecall.web.context import services
@@ -25,14 +25,24 @@ def index() -> str:
     input arguments:
     - none
     dependencies:
-    - template start.html
+    - CalendarService.day_list, template start.html
     output arguments:
     The rendered start page (HTML)
     """
+    calendar = services().calendar
+    clinical = has_permission(g.user.role, Permission.CALENDAR_READ)
+    doctor = g.user.role is Role.DOCTOR
     return render_template(
         "start.html",
         administration=g.user.role is Role.ADMINISTRATION,
         today=services().clock(),
+        local_today=calendar.today(),
+        appointments=calendar.day_list(
+            calendar.today(), g.user.id if doctor else None
+        )
+        if clinical
+        else [],
+        show_doctor=not doctor,
     )
 
 

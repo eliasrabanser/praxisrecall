@@ -1,0 +1,43 @@
+{% extends "record_base.html" %}
+
+{% macro appointment_rows(entries, muted) %}
+{% for entry in entries %}
+<tr{% if muted %} class="row-muted"{% endif %}>
+  <td class="mono">{{ entry.start | day_short }}{{ entry.start.year }}</td>
+  <td class="mono">{{ entry.period }}</td>
+  <td><span class="kind kind-{{ entry.kind.value }}">{{ entry.kind.label }}</span></td>
+  <td>{{ entry.doctor_name }}</td>
+  <td>{{ entry.status.label }}</td>
+  <td class="cell-action">
+    <a href="{{ url_for('calendar.appointment', appointment_id=entry.id) }}">Im Kalender</a>
+    {% if can(Permission.HISTORY_READ) %} <a href="{{ url_for('history.entry', patient_id=record.patient.id, slug='termin', entry_id=entry.id) }}">Versionen</a>{% endif %}
+  </td>
+</tr>
+{% endfor %}
+{% endmacro %}
+
+{% block record_content %}
+<div class="register-head">
+  <h2 class="section-title">Geplante Termine</h2>
+  {% if can(Permission.CALENDAR_WRITE) %}<a class="button" href="{{ url_for('calendar.new_appointment', patient=record.patient.id, fest=1) }}">Termin anlegen</a>{% endif %}
+</div>
+<div class="table-wrap">
+  <table class="data-table">
+    <thead><tr><th scope="col">Datum</th><th scope="col">Zeit</th><th scope="col">Terminart</th><th scope="col">Ärzt:in</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Aktionen</span></th></tr></thead>
+    <tbody>
+      {{ appointment_rows(register.current, false) }}
+      {% if not register.current %}<tr><td class="empty-state" colspan="6">Keine geplanten Termine.</td></tr>{% endif %}
+    </tbody>
+  </table>
+</div>
+
+{% if register.earlier %}
+<h2 class="section-title section-gap" id="frueher">Frühere und abgesagte Termine</h2>
+<div class="table-wrap">
+  <table class="data-table">
+    <thead><tr><th scope="col">Datum</th><th scope="col">Zeit</th><th scope="col">Terminart</th><th scope="col">Ärzt:in</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Aktionen</span></th></tr></thead>
+    <tbody>{{ appointment_rows(register.earlier, true) }}</tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

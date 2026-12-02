@@ -34,8 +34,15 @@
 </form>
 <div class="panel-grid">
   <section class="panel" aria-labelledby="titel-termine">
-    <h2 class="panel-title" id="titel-termine">Termine heute</h2>
+    <div class="panel-head">
+      <h2 class="panel-title" id="titel-termine">Termine heute</h2>
+      <a href="{{ url_for('calendar.view', ansicht='tag', datum=local_today.isoformat()) }}">Zum Kalender</a>
+    </div>
+    {% for entry in appointments %}
+    <p class="entry-line"><span class="mono entry-code">{{ entry.period }}</span> <a href="{{ url_for('patients.record', patient_id=entry.patient_id) }}">{{ entry.patient_name }}</a><span class="entry-note"><span class="kind kind-{{ entry.kind.value }}">{{ entry.kind.label }}</span>{% if show_doctor %} · {{ entry.doctor_name }}{% endif %}{% if not entry.planned %} · {{ entry.status.label }}{% endif %}</span></p>
+    {% else %}
     <p class="empty-state">Für heute sind keine Termine eingetragen.</p>
+    {% endfor %}
   </section>
   <section class="panel" aria-labelledby="titel-faelligkeiten">
     <h2 class="panel-title" id="titel-faelligkeiten">Fällige Maßnahmen</h2>

@@ -1,0 +1,18 @@
+{# Day around a conflict: busy, requested and suggested periods (D08, figure 6). #}
+<table class="timeline">
+  <caption class="visually-hidden">Zeitleiste des Tages</caption>
+  <thead>
+    <tr>
+      <th scope="col"><span class="visually-hidden">Zeile</span></th>
+      {% for label, span in timeline.ticks %}<th scope="col" colspan="{{ span }}">{{ label }}</th>{% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for title, segments in timeline.rows %}
+    <tr>
+      <th scope="row">{{ title }}</th>
+      {% for segment in segments %}<td colspan="{{ segment.span }}" class="tl-{{ segment.kind }}">{% if segment.kind == "requested" %}▲ {% elif segment.kind == "suggestion" %}✓ {% endif %}{{ segment.label }}</td>{% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>

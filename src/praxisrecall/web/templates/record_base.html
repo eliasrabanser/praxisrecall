@@ -32,6 +32,7 @@
         {% if staff %}<li><a href="{{ url_for('vitals.create', patient_id=patient.id) }}">Vitalwerte</a></li>{% endif %}
         {% if staff %}<li><a href="{{ url_for('measures.vaccination_new', patient_id=patient.id) }}">Impfung</a></li>{% endif %}
         {% if doctor %}<li><a href="{{ url_for('measures.exam_new', patient_id=patient.id) }}">Vorsorgeuntersuchung</a></li>{% endif %}
+        {% if can(Permission.CALENDAR_WRITE) %}<li><a href="{{ url_for('calendar.new_appointment', patient=patient.id, fest=1) }}">Termin</a></li>{% endif %}
       </ul>
     </details>
     {% endif %}
@@ -59,6 +60,7 @@
   ("Vitalwerte", "vitals.register"),
   ("Impfungen", "measures.vaccinations"),
   ("Vorsorge", "measures.exams"),
+  ("Termine", "appointments.register"),
   ("Allergien", "record.allergies"),
   ("Stammdaten", "patients.master_data"),
 ] %}

@@ -8,8 +8,8 @@
  * through a link or another form then opens the dialog #ungespeichert;
  * reloading, closing the tab or the back button show the warning of
  * the browser. Forms marked data-download (the export) start a download
- * and leave the page untouched, so they are never intercepted. Without JavaScript all forms work unchanged
- * (progressive enhancement, AE-20).
+ * and leave the page untouched, so they are never intercepted. Without
+ * JavaScript all forms work unchanged (progressive enhancement, AE-20).
  */
 (() => {
   "use strict";
@@ -110,4 +110,193 @@
   dialog.addEventListener("cancel", () => {
     pending = null;
   });
+})();
+
+/*
+ * PraxisRecall: automatic update of the calendar (US-13 AK 3 and 4).
+ *
+ * Every 15 seconds the calendar table is requested again and replaced
+ * if it changed, so changes of other workstations appear within 30
+ * seconds. The server treats the request as passive: it does not count
+ * as activity and does not extend the session (NFA-05). If the session
+ * has ended, the server answers with the login page, which is shown.
+ */
+(() => {
+  "use strict";
+
+  const INTERVAL = 15000;
+  const find = () => document.getElementById("kalender-raster");
+  if (find() === null) {
+    return;
+  }
+
+  const refresh = async () => {
+    const current = find();
+    if (current === null || document.hidden) {
+      return;
+    }
+    try {
+      const response = await fetch(current.dataset.refreshUrl, {
+        credentials: "same-origin",
+        headers: { "X-Requested-With": "fetch" },
+      });
+      if (response.redirected) {
+        window.location.assign(response.url);
+        return;
+      }
+      if (!response.ok) {
+        return;
+      }
+      const page = new DOMParser().parseFromString(
+        await response.text(),
+        "text/html"
+      );
+      const next = page.getElementById("kalender-raster");
+      if (next !== null && next.innerHTML !== current.innerHTML) {
+        current.replaceWith(next);
+      }
+    } catch (error) {
+      /* Network problems: the next attempt follows in 15 seconds. */
+    }
+  };
+
+  window.setInterval(refresh, INTERVAL);
+})();
+
+/*
+ * PraxisRecall: keyboard support of the side panels (D08).
+ *
+ * Escape closes an open side panel through its close link, so that the
+ * warning before unsaved changes still applies. Enter in a field with
+ * data-enter clicks the button named there, e.g. the patient search.
+ * The first form field of a side panel receives the focus.
+ */
+(() => {
+  "use strict";
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !document.querySelector("dialog[open]")) {
+      const close = document.querySelector("[data-panel-close]");
+      if (close !== null) {
+        event.preventDefault();
+        close.click();
+      }
+    }
+    if (event.key === "Enter" && event.target.matches("[data-enter]")) {
+      const button = document.getElementById(event.target.dataset.enter);
+      if (button !== null) {
+        event.preventDefault();
+        button.click();
+      }
+    }
+  });
+
+  const panel = document.querySelector(".side-panel");
+  if (panel !== null && !panel.contains(document.activeElement)) {
+    const target =
+      panel.querySelector("[aria-invalid='true']") ||
+      panel.querySelector(
+        "input:not([type='hidden']):not([tabindex='-1']), select, textarea"
+      ) ||
+      panel.querySelector("button:not([tabindex='-1']), a[href]");
+    if (target !== null) {
+      target.focus();
+    }
+  }
+})();
+
+/*
+ * PraxisRecall: proposed duration of an appointment (D08, AE-26).
+ *
+ * Choosing a kind of appointment sets the duration proposed for it,
+ * unless the person has already chosen a different duration herself.
+ */
+(() => {
+  "use strict";
+
+  const form = document.querySelector("form[data-kind-minutes]");
+  const kind = form && form.querySelector("select[name='kind']");
+  const minutes = form && form.querySelector("select[name='minutes']");
+  if (kind === null || minutes === null) {
+    return;
+  }
+  const proposed = JSON.parse(form.dataset.kindMinutes);
+  let previous = kind.value;
+  let chosen = false;
+
+  minutes.addEventListener("change", () => {
+    chosen = true;
+  });
+  kind.addEventListener("change", () => {
+    const untouched =
+      previous === "" || minutes.value === String(proposed[previous]);
+    if (!chosen && untouched && proposed[kind.value] !== undefined) {
+      minutes.value = String(proposed[kind.value]);
+    }
+    previous = kind.value;
+  });
+})();
+
+/*
+ * PraxisRecall: filters that apply at once (D07).
+ *
+ * In forms with data-auto-submit, choosing another entry of a list
+ * shows the result directly, so the page never shows a selection that
+ * differs from the content below it. The button marked
+ * data-auto-submit-button is then not needed and hidden; without
+ * JavaScript it remains (AE-20). If the entry was chosen with the
+ * keyboard, the list has the focus again after the new page has
+ * loaded, so work with the keyboard can go on.
+ */
+(() => {
+  "use strict";
+
+  const KEY = "praxisrecall-filter-focus";
+  const forms = document.querySelectorAll("form[data-auto-submit]");
+
+  forms.forEach((form) => {
+    form.querySelectorAll("[data-auto-submit-button]").forEach((button) => {
+      button.hidden = true;
+    });
+    form.querySelectorAll("select").forEach((select) => {
+      const shown = select.value;
+      let pointer = false;
+      select.addEventListener("pointerdown", () => {
+        pointer = true;
+      });
+      select.addEventListener("keydown", () => {
+        pointer = false;
+      });
+      select.addEventListener("change", () => form.requestSubmit());
+      form.addEventListener("submit", (event) => {
+        if (event.defaultPrevented || pointer) {
+          return;
+        }
+        try {
+          window.sessionStorage.setItem(KEY, select.id);
+        } catch (error) {
+          /* The focus is a convenience; without storage it is lost. */
+        }
+      });
+      /* If the person keeps unsaved changes instead, the list shows
+         the entry of the page again. */
+      const dialog = document.getElementById("ungespeichert");
+      if (dialog !== null) {
+        dialog.addEventListener("close", () => {
+          select.value = shown;
+        });
+      }
+    });
+  });
+
+  try {
+    const id = window.sessionStorage.getItem(KEY);
+    window.sessionStorage.removeItem(KEY);
+    const element = id ? document.getElementById(id) : null;
+    if (element !== null) {
+      element.focus();
+    }
+  } catch (error) {
+    /* Without storage the focus stays at the beginning of the page. */
+  }
 })();

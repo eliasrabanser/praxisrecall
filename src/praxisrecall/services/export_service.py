@@ -3,7 +3,8 @@ Export of a record as a file (US-20, specification chapter 5).
 
 The file answers requests for access under Art. 15 GDPR. It is JSON in
 UTF-8 (RFC 8259) with dates and points in time after RFC 3339; missing
-values are written as null so that the structure stays the same. The
+values are written as null so that the structure stays the same.
+Appointments are part of the export (US-20 AK 1). The
 field names are German like the user interface. Change and access
 protocols are not part of the export.
 """
@@ -202,7 +203,16 @@ def record_content(patient: Patient, exported_by: str, now) -> dict:
             }
             for entry in patient.exams
         ],
-        "termine": [],
+        "termine": [
+            {
+                "beginn": _moment(entry.starts_at),
+                "dauerMinuten": entry.duration_minutes,
+                "terminart": entry.kind.label,
+                "status": entry.status.label,
+                "behandelnd": entry.doctor.display_name,
+            }
+            for entry in patient.appointments
+        ],
     }
 
 

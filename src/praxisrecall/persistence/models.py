@@ -8,7 +8,7 @@ classes Benutzer, Zugriffsprotokolleintrag and Änderungseintrag of the
 data model.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 from enum import StrEnum
 from typing import Any
 
@@ -21,6 +21,7 @@ from sqlalchemy.orm import (
     relationship,
 )
 
+from praxisrecall.domain.appointments import AppointmentKind, AppointmentStatus
 from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.patients import ContactChannel, InsuranceType, Sex
 from praxisrecall.domain.record import DiagnosisKind
@@ -28,7 +29,7 @@ from praxisrecall.domain.roles import Role
 from praxisrecall.persistence.versioning import VersionedMixin
 
 #: Version of the database schema; increased with every schema change.
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 
 def _enum_column(enum_class: type[StrEnum]) -> Enum:
@@ -161,6 +162,7 @@ class Patient(VersionedMixin, Base):
     - consents: consents to be contacted (US-03)
     - diagnoses, allergies, medications: entries of the record
     - vital_signs, vaccinations, exams: further entries of the record
+    - appointments: appointments of the patient (US-12)
     - version: version for the optimistic lock (GR-08)
     """
 
@@ -199,6 +201,9 @@ class Patient(VersionedMixin, Base):
     )
     exams: Mapped[list["PreventiveExam"]] = relationship(
         order_by="PreventiveExam.performed_on", viewonly=True
+    )
+    appointments: Mapped[list["Appointment"]] = relationship(
+        order_by="Appointment.starts_at", viewonly=True
     )
 
 
@@ -432,6 +437,75 @@ class PreventiveExam(PerformedMeasure):
     __mapper_args__ = {"polymorphic_identity": "exam"}
 
     result: Mapped[str | None] = mapped_column(Text)
+
+
+class OfficeHour(Base):
+    """
+    Window of the office hours of a doctor (Sprechzeit, US-12).
+
+    Times are local wall-clock times. Changes only affect appointments
+    booked afterwards (GR-30).
+
+    attributes:
+    - id: primary key
+    - doctor_id: doctor offering appointments in the window
+    - weekday: 0 for Monday to 6 for Sunday
+    - starts: local beginning of the window
+    - ends: local end of the window
+    """
+
+    __tablename__ = "office_hour"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    doctor_id: Mapped[int] = mapped_column(
+        ForeignKey("user_account.id"), index=True
+    )
+    weekday: Mapped[int]
+    starts: Mapped[time]
+    ends: Mapped[time]
+
+
+class Appointment(VersionedMixin, Base):
+    """
+    Appointment of a patient with a doctor (Termin, US-12, GR-14 to GR-18).
+
+    Appointments are never deleted but cancelled or completed (GR-17).
+
+    attributes:
+    - id: primary key
+    - patient_id: patient of the appointment
+    - doctor_id: treating doctor
+    - starts_at: beginning (UTC)
+    - duration_minutes: duration in minutes (5 to 120)
+    - kind: kind of appointment
+    - status: planned, completed or cancelled
+    - created_at: point in time of the booking (UTC)
+    - patient: patient of the appointment
+    - doctor: treating doctor
+    - version: version for the optimistic lock (GR-08)
+    """
+
+    __tablename__ = "appointment"
+    __table_args__ = (
+        Index("ix_appointment_doctor_start", "doctor_id", "starts_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(
+        ForeignKey("patient.id"), index=True
+    )
+    doctor_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
+    starts_at: Mapped[datetime]
+    duration_minutes: Mapped[int]
+    kind: Mapped[AppointmentKind] = mapped_column(
+        _enum_column(AppointmentKind)
+    )
+    status: Mapped[AppointmentStatus] = mapped_column(
+        _enum_column(AppointmentStatus)
+    )
+    created_at: Mapped[datetime]
+    patient: Mapped[Patient] = relationship()
+    doctor: Mapped[UserAccount] = relationship()
 
 
 class ChangeRecord(Base):

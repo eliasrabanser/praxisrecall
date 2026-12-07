@@ -403,7 +403,7 @@ class CalendarService(RecordServiceBase):
             ]
 
     @staticmethod
-    def _office_hour_content(row: OfficeHour) -> dict:
+    def office_hour_content(row: OfficeHour) -> dict:
         """
         Describe a window of office hours for the change history.
 
@@ -462,7 +462,7 @@ class CalendarService(RecordServiceBase):
                 ENTITY_OFFICE_HOUR,
                 row.id,
                 None,
-                self._office_hour_content(row),
+                self.office_hour_content(row),
                 self._clock(),
             )
 
@@ -490,7 +490,7 @@ class CalendarService(RecordServiceBase):
                 user_id,
                 ENTITY_OFFICE_HOUR,
                 row.id,
-                self._office_hour_content(row),
+                self.office_hour_content(row),
                 {},
                 self._clock(),
             )

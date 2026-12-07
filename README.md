@@ -2,7 +2,7 @@
 
 Webbasierte Praxisverwaltung mit regelbasiertem Recall-System für kleine Hausarztpraxen. Prototyp im Rahmen des Portfolios DLMCSPSE01_D „Projekt: Software Engineering“ (IU Internationale Hochschule). Die Anwendung arbeitet ausschließlich mit synthetischen Testdaten und ist nicht für den klinischen Einsatz bestimmt.
 
-**Stand:** Phase 2, Iteration 1 – Anmeldung mit Rollen, Sitzungsablauf, Kontosperre, Rechteprüfung nach der Rechtematrix, CSRF-Schutz, Benutzerverwaltung, Zugriffsprotokoll, Änderungshistorie Stammdaten mit Patientensuche und Einwilligungen sowie die Krankenakte mit Übersicht, Diagnosen, Allergien, Medikation, Vitalwerten, Impfungen und Vorsorge. Dazu kommen die Änderungshistorie jeder Akte mit allen Versionen eines Eintrags und der Export der Akte als JSON-Datei. Aus Iteration 2 sind Sprechzeiten, Terminvergabe mit Konfliktprüfung und der Kalender mit Tages- und Wochenansicht umgesetzt, dazu die Recall-Prüfung mit Fälligkeitsübersicht, fälligen Maßnahmen in der Akte, Termin aus einem Hinweis und Verwaltung der Recall-Regeln. Die Testdaten folgen.
+**Stand:** Phase 2, Iterationen 1 und 2 – Iteration 1: Anmeldung mit Rollen, Sitzungsablauf, Kontosperre, Rechteprüfung nach der Rechtematrix, CSRF-Schutz, Benutzerverwaltung, Zugriffsprotokoll, Änderungshistorie Stammdaten mit Patientensuche und Einwilligungen sowie die Krankenakte mit Übersicht, Diagnosen, Allergien, Medikation, Vitalwerten, Impfungen und Vorsorge. Dazu kommen die Änderungshistorie jeder Akte mit allen Versionen eines Eintrags und der Export der Akte als JSON-Datei. Iteration 2: Sprechzeiten, Terminvergabe mit Konfliktprüfung und der Kalender mit Tages- und Wochenansicht, die Recall-Prüfung mit Fälligkeitsübersicht, fälligen Maßnahmen in der Akte, Termin aus einem Hinweis und Verwaltung der Recall-Regeln sowie synthetische Testdaten beim ersten Start.
 
 ## Programmpaket starten
 
@@ -14,15 +14,26 @@ Die Daten liegen unter `%LOCALAPPDATA%\PraxisRecall`, außerhalb des Programmord
 
 ## Testzugänge
 
-Beim ersten Start legt PraxisRecall je Rolle einen Testzugang an (US-21). Alle verwenden das Passwort `PraxisRecall-Test`.
+Beim ersten Start legt PraxisRecall je Rolle einen Testzugang an (US-21), mit den Testdaten außerdem die zweite Ärztin der Praxis. Alle verwenden das Passwort `PraxisRecall-Test`.
 
 | Benutzername | Person | Rolle |
 |---|---|---|
 | `keller` | Dr. Sabine Keller | Ärzt:in |
+| `lang` | Dr. Miriam Lang | Ärzt:in (aus den Testdaten) |
 | `weber` | Laura Weber | MFA |
 | `brandt` | Thomas Brandt | Administration |
 
 Testzugänge müssen ihr Passwort nicht ändern (US-17). Nach fünf Fehlversuchen ist die Anmeldung für 15 Minuten gesperrt; die Administration kann die Sperre in der Benutzerverwaltung vorzeitig aufheben. Nach 15 Minuten ohne Aktivität endet die Sitzung (US-01, NFA-05). Neue Passwörter brauchen mindestens 12 Zeichen und dürfen nicht dem Benutzernamen entsprechen; Passphrasen mit Leerzeichen sind erlaubt.
+
+## Testdaten
+
+Beim ersten Start mit einem leeren Datenverzeichnis erzeugt PraxisRecall synthetische Testdaten relativ zum aktuellen Datum (US-21):
+
+- 60 erfundene Personen jeden Alters mit Diagnosen, Medikation, Allergien, Vitalwerten, Impfungen, Vorsorgeuntersuchungen und Einwilligungen; jeder Eintrag steht auch in der Änderungshistorie.
+- Sprechzeiten von Dr. Keller und Dr. Lang und Termine von vier Wochen zurück bis zum Ende der folgenden Woche, ohne Überschneidungen und ohne Termine an gesetzlichen Feiertagen in Berlin; vergangene Termine sind abgeschlossen, einzelne abgesagt.
+- Fällige, überfällige und eingeplante Maßnahmen sowie fehlende Impfungen („Daten unvollständig“).
+
+E-Mail-Adressen verwenden die Beispieldomain `example.org`, Telefonnummern den Berliner Bereich 030 23125 000 bis 999, den die Bundesnetzagentur für Medienproduktionen bereitstellt. Ein fester Startwert macht die Daten reproduzierbar; die Personen sind an jedem Starttag dieselben, nur die Datumsangaben richten sich nach dem Tag. Ein weiterer Start ändert die Daten nicht; neue Testdaten entstehen mit einem neuen, leeren Datenverzeichnis (siehe Umgebungsvariablen). Die Antwortzeiten nach NFA-15 misst `.\.venv\Scripts\python.exe -m pytest tests\performance -s` mit 1.000 Personen.
 
 ## Entwicklung
 
@@ -54,6 +65,9 @@ Das Programmpaket entsteht in `dist\PraxisRecall\` und als `dist\PraxisRecall-wi
 | `PRAXISRECALL_DATA_DIR` | Anderes Datenverzeichnis, z. B. für Versuche mit leerer Datenbank |
 | `PRAXISRECALL_PORT` | Bevorzugter Port (Standard 5000) |
 | `PRAXISRECALL_NO_BROWSER` | `1` = Browser beim Start nicht öffnen |
+| `PRAXISRECALL_NO_TEST_DATA` | `1` = beim ersten Start keine Testdaten erzeugen |
+| `PRAXISRECALL_TEST_PATIENTS` | Zahl der Personen in den Testdaten, 50 bis 10.000 (Standard 60) |
+| `PRAXISRECALL_LOAD_PATIENTS` | Zahl der Personen der Messung in `tests\performance` (Standard 1.000) |
 
 ## Projektstruktur
 
@@ -68,6 +82,7 @@ src/praxisrecall/
 tests/
   unit/          Unit-Tests
   integration/   Integrationstests mit echter Datenbank
+  performance/   Messung der Antwortzeiten (NFA-15)
 docs/            Entscheidungslog, Auslieferungstest, Projektdokumente
 scripts/         Build des Programmpakets
 packaging/       Programmsymbol
@@ -75,7 +90,8 @@ packaging/       Programmsymbol
 
 ## Dokumentation
 
-- `docs/entscheidungen.md` – Architektur- und Technologieentscheidungen (AE-01 bis AE-09)
+- `docs/entscheidungen.md` – Architektur- und Technologieentscheidungen (AE-01 bis AE-30)
+- `docs/aenderungen.md` – Änderungen an Anforderungen und Spezifikation gegenüber Phase 1
 - `docs/auslieferungstest.md` – Prüfprotokoll des Windows-Auslieferungstests
 - `THIRD_PARTY_NOTICES.md` – verwendete Bibliotheken, Werkzeuge, Schriften und ihre Lizenzen
 

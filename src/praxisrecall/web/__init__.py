@@ -6,6 +6,7 @@ views, templates and security settings and returns the Flask
 application that the server runs.
 """
 
+import logging
 from collections.abc import Callable
 from datetime import datetime
 
@@ -26,6 +27,7 @@ from praxisrecall.services.record_history import HistoryService
 from praxisrecall.services.record_service import RecordService
 from praxisrecall.services.rule_service import RuleService
 from praxisrecall.services.system_service import SystemService
+from praxisrecall.services.testdata_service import TestDataService
 from praxisrecall.services.user_admin_service import (
     UserAdministrationService,
 )
@@ -51,6 +53,8 @@ from praxisrecall.web.filters import register_filters
 from praxisrecall.web.navigation import register_navigation
 from praxisrecall.web.security import register_security
 
+logger = logging.getLogger(__name__)
+
 
 def create_app(
     settings: Settings | None = None,
@@ -61,7 +65,8 @@ def create_app(
 
     Creates missing directories and tables, counts the start of the
     application and creates the test accounts and the standard recall
-    rules on the first start.
+    rules on the first start, and if the settings ask for it the
+    synthetic test data (US-21).
 
     input arguments:
     - settings: settings to use; read from the environment if None
@@ -76,11 +81,21 @@ def create_app(
     database = Database(settings.database_path)
     database.create_schema()
     system = SystemService(database, settings, clock)
-    system.register_start()
+    first_start = system.register_start()
     accounts = AccountService(database, clock)
     accounts.ensure_test_accounts()
     rule_service = RuleService(database, clock)
     rule_service.ensure_standard_rules()
+    if first_start and settings.test_data:
+        summary = TestDataService(database, clock).generate(
+            settings.test_patients
+        )
+        logger.info(
+            "Testdaten erzeugt: %s Personen, %s Einträge, %s Termine",
+            summary.patients,
+            summary.entries,
+            summary.appointments,
+        )
 
     app = Flask(__name__)
     app.config["SECRET_KEY"] = load_or_create_secret_key(

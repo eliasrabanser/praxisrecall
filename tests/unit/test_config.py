@@ -4,9 +4,12 @@ from pathlib import Path
 
 from praxisrecall.config import (
     DEFAULT_PORT,
+    DEFAULT_TEST_PATIENTS,
     ENV_DATA_DIR,
     ENV_NO_BROWSER,
+    ENV_NO_TEST_DATA,
     ENV_PORT,
+    ENV_TEST_PATIENTS,
     Settings,
     default_data_dir,
     load_or_create_secret_key,
@@ -74,3 +77,27 @@ def test_secret_keys_differ_between_installations(tmp_path):
     first = load_or_create_secret_key(tmp_path / "a.key")
     second = load_or_create_secret_key(tmp_path / "b.key")
     assert first != second
+
+
+def test_test_data_are_created_unless_switched_off(tmp_path):
+    """Test data on the first start, off by environment variable (US-21)."""
+    environ = {ENV_DATA_DIR: str(tmp_path)}
+    settings = Settings.from_environment(environ)
+    assert settings.test_data is True
+    assert settings.test_patients == DEFAULT_TEST_PATIENTS
+    environ[ENV_NO_TEST_DATA] = "ja"
+    assert Settings.from_environment(environ).test_data is False
+    assert Settings(data_dir=tmp_path).test_data is False
+
+
+def test_number_of_test_persons_is_limited(tmp_path):
+    """50 to 10,000 persons; other values give the default (NFA-15)."""
+    for value, expected in (
+        ("1000", 1000),
+        ("50", 50),
+        ("49", DEFAULT_TEST_PATIENTS),
+        ("10001", DEFAULT_TEST_PATIENTS),
+        ("viele", DEFAULT_TEST_PATIENTS),
+    ):
+        environ = {ENV_DATA_DIR: str(tmp_path), ENV_TEST_PATIENTS: value}
+        assert Settings.from_environment(environ).test_patients == expected

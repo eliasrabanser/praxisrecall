@@ -32,6 +32,8 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 | AE-26 | Vorgeschlagene Dauer je Terminart | 02.12.2026 | angenommen | US-12, NFA-11, Ä-20 |
 | AE-27 | Kalender als Tabelle in Fünf-Minuten-Zeilen mit passiver Aktualisierung | 02.12.2026 | angenommen | US-13, NFA-05, NFA-06 |
 | AE-28 | Recall-Prüfung als Domänenfunktion mit gespeicherten Hinweisen | 02.12.2026 | angenommen | US-14, US-16, GR-19 bis GR-23, GR-28, GR-33, NFA-15, NFA-16 |
+| AE-29 | Testdaten aus einem Generator beim ersten Start | 07.12.2026 | angenommen | US-21, NFA-15, R05 |
+| AE-30 | Maßnahmen-Codes aus Standardliste und Recall-Regeln | 07.12.2026 | angenommen | US-10, US-11, US-16, Ä-09, Ä-27 |
 
 ## AE-01 Schichtenarchitektur mit vier Paketen
 
@@ -292,3 +294,23 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 **Verworfen.** Hinweise nur berechnen und nicht speichern: Die Navigation müsste bei jedem Seitenaufruf alle Akten prüfen, und der Status „eingeplant“ braucht eine dauerhafte Verknüpfung mit dem Termin (GR-23). Prüfung durch einen zeitgesteuerten Hintergrundprozess: zusätzliche Komponente, und die Übersicht wäre beim Öffnen nicht aktuell.
 
 **Folgen.** Fälligkeitsübersicht, Akte und Vorschau rechnen mit derselben Funktion und stimmen deshalb überein. Mit 5.000 Personen dauert die Prüfung aller Akten im Test unter einer Sekunde. Damit die gespeicherten Hinweise auch zwischen zwei Aufrufen der Übersicht stimmen, prüft die Anwendung eine Person zusätzlich nach jeder Änderung ihrer Akte (Ä-22).
+
+## AE-29 Testdaten aus einem Generator beim ersten Start
+
+**Kontext.** Die Anwendung soll bei der Abnahme mit realistischen Testdaten starten (US-21). Termine und Fälligkeiten hängen vom aktuellen Datum ab und müssen auch zutreffen, wenn das Programm erst Wochen nach seiner Erstellung zum ersten Mal startet (AK 5). Die Messung der Antwortzeiten braucht einen Datenbestand mit 1.000 Personen (NFA-15). Keine Angabe darf einer realen Person gehören (R05).
+
+**Entscheidung.** Ein Generator im Paket `services` erzeugt die Testdaten beim ersten Start mit leerem Datenverzeichnis. Er legt Personen in fünf Altersgruppen an und ergänzt nach Alter chronische Diagnosen mit passender Medikation, akute Diagnosen, Allergien, Vitalwerte, Impfungen, Vorsorgeuntersuchungen und Einwilligungen, dazu die Sprechzeiten zweier Ärzt:innen und deren Termine montags bis freitags außerhalb der gesetzlichen Feiertage in Berlin, wo die Adressen der Testdaten liegen. Alle Datumsangaben rechnet er vom Tag des ersten Starts aus. Szenarien je Maßnahme sorgen dafür, dass aktuelle, fällige, überfällige und fehlende Maßnahmen vorkommen; einige Hinweise werden über die Terminvergabe eingeplant. Gespeichert wird über dieselben Modelle und Services wie in den Dialogen, und jeder Eintrag erhält seinen Eintrag in der Änderungshistorie. Ein fester Startwert des Zufallsgenerators macht die Daten reproduzierbar. E-Mail-Adressen verwenden die Beispieldomain `example.org`, Telefonnummern den Bereich 030 23125 000 bis 999, den die Bundesnetzagentur für Medienproduktionen bereitstellt. Die Erzeugung ist in den Einstellungen standardmäßig aus; erst die Einstellungen aus der Umgebung beim Programmstart schalten sie ein, `PRAXISRECALL_NO_TEST_DATA` schaltet sie ab.
+
+**Verworfen.** Eine mitgelieferte Beispieldatenbank: Termine und Fälligkeiten wären auf ihr Erstellungsdatum festgelegt und bei der Abnahme veraltet, und jede Schemaänderung verlangte eine neue Datei. Eine Bibliothek für Zufallsdaten wie Faker: eine zusätzliche Abhängigkeit, die Zusammenhänge zwischen Alter, Diagnose, Medikation und Maßnahmen wären trotzdem selbst zu programmieren, und erzeugte Telefonnummern könnten realen Anschlüssen gehören. Ein eigener Befehl zum Erzeugen: ein zusätzlicher Schritt vor der Abnahme, den US-21 gerade vermeiden soll.
+
+**Folgen.** Neue Testdaten entstehen nur mit einem neuen, leeren Datenverzeichnis; ein Update des Programmordners lässt vorhandene Daten unverändert. Die automatisierten Tests beginnen ohne Testdaten und prüfen den Generator in eigenen Integrationstests, auch mit verschiedenen Startdaten. Die Messung nach NFA-15 in `tests/performance` erzeugt ihre 1.000 Personen mit demselben Generator. Die Verteilung von Diagnosen und Maßnahmen ist plausibel, aber nicht epidemiologisch repräsentativ. Feiertage kennt nur der Generator; die Anwendung selbst bietet auch an Feiertagen die Sprechzeiten zur Terminvergabe an.
+
+## AE-30 Maßnahmen-Codes aus Standardliste und Recall-Regeln
+
+**Kontext.** Maßnahmen-Codes verbinden dokumentierte Impfungen und Untersuchungen mit den Recall-Regeln; die Formulare lassen jeden Code im festgelegten Format zu (Ä-09). Vorschläge und Namen kamen bisher nur aus einer festen Liste im Programm. Legte die Administration eine Regel mit einem neuen Code an (US-16), erschien dieser weder in den Vorschlägen noch mit Namen in der Akte. Die Persona der Administration will Änderungen ohne Programmierung vornehmen (Anforderungsdokument, Tab. 2).
+
+**Entscheidung.** Die Vorschläge bestehen aus der festen Liste der Standardmaßnahmen und den Codes aller aktiven Recall-Regeln. Einen Code, der nicht in der Liste steht, benennt seine Regel; haben mehrere Regeln denselben Code, gilt der Name der ältesten aktiven Regel, sonst der ältesten Regel. Die Funktionen im Paket `domain` erhalten diese Namen als Parameter, der Service lädt sie mit einer Abfrage.
+
+**Verworfen.** Ein eigener Katalog der Maßnahmen mit Verwaltungsdialog: erlaubt auch Codes ohne Regel, braucht aber eine weitere Tabelle und einen Dialog, für die es keine Anforderung gibt. Nur die feste Liste: Jede neue Maßnahme erforderte eine neue Programmversion.
+
+**Folgen.** Ein neuer Code wird mit seiner ersten Regel vorgeschlagen; ohne Regel bleibt er frei eingebbar und erscheint als Code. Der Regelname benennt damit auch die Maßnahme und sollte sie bezeichnen, nicht nur die Bedingung; eine Umbenennung der Regel ändert die Anzeige auch bereits dokumentierter Maßnahmen. Codes deaktivierter Regeln werden nicht mehr vorgeschlagen, behalten aber ihren Namen.

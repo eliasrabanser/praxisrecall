@@ -73,7 +73,7 @@ class SystemService:
         self._settings = settings
         self._clock = clock
 
-    def register_start(self) -> None:
+    def register_start(self) -> bool:
         """
         Count a start of the application.
 
@@ -84,7 +84,7 @@ class SystemService:
         dependencies:
         - Database.unit_of_work
         output arguments:
-        none
+        True on the first start of the installation, otherwise False
         """
         now = self._clock()
         with self._database.unit_of_work(write=True) as uow:
@@ -99,11 +99,12 @@ class SystemService:
                         start_count=1,
                     )
                 )
-            else:
-                info.start_count += 1
-                info.last_start_at = now
-                # New tables are created on start; record the update.
-                info.schema_version = max(info.schema_version, SCHEMA_VERSION)
+                return True
+            info.start_count += 1
+            info.last_start_at = now
+            # New tables are created on start; record the update.
+            info.schema_version = max(info.schema_version, SCHEMA_VERSION)
+            return False
 
     def status(self) -> SystemStatus:
         """

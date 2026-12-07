@@ -19,6 +19,7 @@ from sqlalchemy import func, select
 from praxisrecall.domain.appointments import AppointmentKind
 from praxisrecall.domain.clock import to_local, utc_now
 from praxisrecall.domain.errors import NotFoundError, ValidationError
+from praxisrecall.domain.measures import suggestions
 from praxisrecall.domain.patients import Sex
 from praxisrecall.domain.recall import (
     STANDARD_RULES,
@@ -162,6 +163,34 @@ def _field_changes(old: dict | None, new: dict) -> list[FieldChange]:
     ]
 
 
+def rule_measure_names(session, active_only: bool = False) -> dict[str, str]:
+    """
+    Load the names that recall rules give their measure codes (Ä-27).
+
+    A code that no standard measure has is named by its rule, so the
+    administration introduces new measures without a new program
+    version (AE-30). Of several rules with the same code, the oldest
+    active rule names it, otherwise the oldest rule.
+
+    input arguments:
+    - session: session of the running unit of work
+    - active_only: True to leave out the codes of deactivated rules
+    dependencies:
+    - none
+    output arguments:
+    Name of a rule per measure code (dict)
+    """
+    query = select(RecallRule.measure_code, RecallRule.name).order_by(
+        RecallRule.active.desc(), RecallRule.id
+    )
+    if active_only:
+        query = query.where(RecallRule.active.is_(True))
+    names: dict[str, str] = {}
+    for code, name in session.execute(query):
+        names.setdefault(code, name)
+    return names
+
+
 class RuleService:
     """Use cases of the rule administration (D12, US-16)."""
 
@@ -302,6 +331,22 @@ class RuleService:
             return self._view(
                 rule, self._history(uow.session, [rule.id])[rule.id]
             )
+
+    def code_suggestions(self) -> list[tuple[str, str]]:
+        """
+        List the measure codes offered in the form of a rule (Ä-27).
+
+        input arguments:
+        - none
+        dependencies:
+        - rule_measure_names, suggestions
+        output arguments:
+        Standard measures and codes of active rules with their names,
+        ordered by code (list of pairs)
+        """
+        with self._database.unit_of_work() as uow:
+            names = rule_measure_names(uow.session, active_only=True)
+        return sorted(suggestions(None, names))
 
     def preview(self, data: RuleData) -> Preview:
         """

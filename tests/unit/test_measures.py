@@ -7,6 +7,7 @@ from praxisrecall.domain.measures import (
     MSG_CODE,
     MSG_EXAM_CODE,
     MSG_VACCINATION_CODE,
+    STANDARD_MEASURES,
     check_exam,
     check_vaccination,
     measure_label,
@@ -105,14 +106,39 @@ def test_examination_records_kind_date_and_result():
 
 
 def test_standard_measures_are_suggested_by_kind():
-    """Suggestions follow the standard recall rules (table 3)."""
+    """Suggestions start with the standard recall rules (table 3)."""
     assert [code for code, _ in suggestions(True)] == [
         "IMPF_TETANUS",
         "IMPF_INFLUENZA",
+        "IMPF_PNEUMOKOKKEN",
+        "IMPF_COVID19",
     ]
-    assert "VORS_CHECKUP" in [code for code, _ in suggestions(False)]
+    assert [code for code, _ in suggestions(False)] == [
+        "VORS_CHECKUP",
+        "KONTR_DIABETES",
+        "VORS_HAUTKREBS",
+    ]
     assert measure_label("IMPF_TETANUS") == "Tetanus-Auffrischimpfung"
     assert measure_label("IMPF_MASERN") == "IMPF_MASERN"
+
+
+def test_codes_of_recall_rules_complete_the_suggestions():
+    """Further codes follow the standard measures by kind (Ä-27)."""
+    names = {
+        "KONTR_TSH": "TSH-Kontrolle",
+        "IMPF_FSME": "FSME-Auffrischimpfung",
+        "IMPF_TETANUS": "Tetanus ab 18 Jahren",
+    }
+    vaccinations = suggestions(True, names)
+    assert vaccinations == [
+        *suggestions(True),
+        ("IMPF_FSME", "FSME-Auffrischimpfung"),
+    ]
+    assert suggestions(False, names)[-1] == ("KONTR_TSH", "TSH-Kontrolle")
+    assert len(suggestions(None, names)) == len(STANDARD_MEASURES) + 2
+    assert measure_label("IMPF_FSME", names) == "FSME-Auffrischimpfung"
+    assert measure_label("IMPF_TETANUS", names) == "Tetanus-Auffrischimpfung"
+    assert measure_label("IMPF_MASERN", names) == "IMPF_MASERN"
 
 
 def test_result_holds_up_to_2000_characters():

@@ -24,7 +24,6 @@ from praxisrecall.domain.errors import (
     NotFoundError,
     ValidationError,
 )
-from praxisrecall.domain.measures import STANDARD_MEASURES
 from praxisrecall.domain.patients import Sex
 from praxisrecall.domain.permissions import Permission
 from praxisrecall.domain.recall import (
@@ -111,7 +110,7 @@ def _page(rule, form, errors=None, data=None, error=None) -> str:
     - data: checked content for sentence and preview, or None
     - error: message above the form, or None
     dependencies:
-    - RuleService.preview, rule_sentence
+    - RuleService.preview, RuleService.code_suggestions, rule_sentence
     output arguments:
     The rendered page (HTML)
     """
@@ -127,7 +126,7 @@ def _page(rule, form, errors=None, data=None, error=None) -> str:
         lead_days=LEAD_DAYS,
         sex_options=[(item.value, item.label) for item in Sex],
         kind_options=[(item.value, item.label) for item in AppointmentKind],
-        codes=sorted(STANDARD_MEASURES.items()),
+        codes=services().rules.code_suggestions(),
     )
 
 

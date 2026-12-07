@@ -3,11 +3,13 @@ Rules for vaccinations and preventive examinations (US-10, US-11).
 
 Both are performed measures with a measure code and a date; the code
 links them to the recall rules. Codes are freely maintainable, so new
-measures need no change of the program (specification, section 2).
-The rules cover GR-12, GR-32 and table 6.
+measures need no change of the program (specification, section 2): a
+code of a recall rule is suggested and named like a standard measure
+(Ä-27). The rules cover GR-12, GR-32 and table 6.
 """
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
 
@@ -20,12 +22,16 @@ from praxisrecall.domain.record import (
 
 #: Measure codes of vaccinations start with this prefix (Ä-09).
 VACCINATION_PREFIX = "IMPF_"
-#: Measures of the standard recall rules RR-01 to RR-05 (table 3, Ä-09).
+#: Measures of the standard recall rules RR-01 to RR-05 (table 3, Ä-09)
+#: and further common measures, offered as suggestions with their names.
 STANDARD_MEASURES: dict[str, str] = {
     "VORS_CHECKUP": "Gesundheitsuntersuchung",
     "IMPF_TETANUS": "Tetanus-Auffrischimpfung",
     "IMPF_INFLUENZA": "Grippeschutzimpfung",
     "KONTR_DIABETES": "Diabetes-Kontrolle",
+    "IMPF_PNEUMOKOKKEN": "Pneumokokken-Impfung",
+    "IMPF_COVID19": "COVID-19-Impfung",
+    "VORS_HAUTKREBS": "Hautkrebs-Screening",
 }
 MAX_BATCH_LENGTH = 20
 #: Length of the result of an examination (Ä-11).
@@ -43,35 +49,50 @@ MSG_BATCH_LENGTH = "Bitte höchstens 20 Zeichen eingeben."
 _CODE = re.compile(r"[A-Z][A-Z0-9_]{2,39}")
 
 
-def measure_label(code: str) -> str:
+def measure_label(code: str, names: Mapping[str, str] | None = None) -> str:
     """
     Name a measure for display.
 
     input arguments:
     - code: measure code
+    - names: names of further codes, e.g. of the recall rules (Ä-27)
     dependencies:
     - STANDARD_MEASURES
     output arguments:
-    German name of a standard measure, otherwise the code itself
+    German name of a standard measure, else the name given for the
+    code, otherwise the code itself
     """
-    return STANDARD_MEASURES.get(code, code)
+    if code in STANDARD_MEASURES:
+        return STANDARD_MEASURES[code]
+    return (names or {}).get(code, code)
 
 
-def suggestions(vaccination: bool) -> list[tuple[str, str]]:
+def suggestions(
+    vaccination: bool | None, names: Mapping[str, str] | None = None
+) -> list[tuple[str, str]]:
     """
     List the measure codes offered as suggestions in a form.
 
+    The standard measures come first, further codes follow by code;
+    standard measures keep their own names.
+
     input arguments:
-    - vaccination: True for vaccinations, False for examinations
+    - vaccination: True for vaccinations, False for examinations, None
+      for both
+    - names: names of further codes, e.g. of the recall rules (Ä-27)
     dependencies:
     - STANDARD_MEASURES
     output arguments:
     Pairs of code and name (list)
     """
+    merged = dict(STANDARD_MEASURES)
+    for code, name in sorted((names or {}).items()):
+        merged.setdefault(code, name)
     return [
         (code, name)
-        for code, name in STANDARD_MEASURES.items()
-        if code.startswith(VACCINATION_PREFIX) == vaccination
+        for code, name in merged.items()
+        if vaccination is None
+        or code.startswith(VACCINATION_PREFIX) == vaccination
     ]
 
 

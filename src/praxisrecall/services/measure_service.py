@@ -7,6 +7,7 @@ recall check after saving (GR-12) follows with the recall engine
 (US-14).
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
 
@@ -18,6 +19,7 @@ from praxisrecall.domain.measures import (
     check_exam,
     check_vaccination,
     measure_label,
+    suggestions,
 )
 from praxisrecall.domain.roles import Role
 from praxisrecall.persistence.models import (
@@ -31,6 +33,7 @@ from praxisrecall.services.record_base import (
     Register,
     snapshot,
 )
+from praxisrecall.services.rule_service import rule_measure_names
 
 #: Kinds of entries in the change history.
 ENTITY_VACCINATION = "vaccination"
@@ -81,12 +84,15 @@ class ExamView:
     version: int
 
 
-def vaccination_view(entry: Vaccination) -> VaccinationView:
+def vaccination_view(
+    entry: Vaccination, names: Mapping[str, str] | None = None
+) -> VaccinationView:
     """
     Convert a stored vaccination into its view.
 
     input arguments:
     - entry: stored vaccination with vaccinating person
+    - names: names of measure codes of the recall rules (Ä-27)
     dependencies:
     - measure_label
     output arguments:
@@ -99,7 +105,7 @@ def vaccination_view(entry: Vaccination) -> VaccinationView:
     return VaccinationView(
         id=entry.id,
         measure_code=entry.measure_code,
-        measure_name=measure_label(entry.measure_code),
+        measure_name=measure_label(entry.measure_code, names),
         performed_on=entry.performed_on,
         vaccine=entry.vaccine,
         batch_number=entry.batch_number,
@@ -110,12 +116,15 @@ def vaccination_view(entry: Vaccination) -> VaccinationView:
     )
 
 
-def exam_view(entry: PreventiveExam) -> ExamView:
+def exam_view(
+    entry: PreventiveExam, names: Mapping[str, str] | None = None
+) -> ExamView:
     """
     Convert a stored examination into its view.
 
     input arguments:
     - entry: stored examination
+    - names: names of measure codes of the recall rules (Ä-27)
     dependencies:
     - measure_label
     output arguments:
@@ -124,7 +133,7 @@ def exam_view(entry: PreventiveExam) -> ExamView:
     return ExamView(
         id=entry.id,
         measure_code=entry.measure_code,
-        measure_name=measure_label(entry.measure_code),
+        measure_name=measure_label(entry.measure_code, names),
         performed_on=entry.performed_on,
         result=entry.result,
         version=entry.version,
@@ -158,7 +167,7 @@ class MeasureService(RecordServiceBase):
         - user_id: person opening the record
         - patient_id: primary key of the patient
         dependencies:
-        - _open, _header, vaccination_view
+        - _open, _header, vaccination_view, rule_measure_names
         output arguments:
         Register with all vaccinations, newest first; raises
         NotFoundError
@@ -170,10 +179,14 @@ class MeasureService(RecordServiceBase):
                 patient_id,
                 AccessAction.VIEWED_VACCINATIONS,
             )
+            names = rule_measure_names(uow.session)
             return Register(
                 header=self._header(patient),
                 current=_newest_first(
-                    [vaccination_view(entry) for entry in patient.vaccinations]
+                    [
+                        vaccination_view(entry, names)
+                        for entry in patient.vaccinations
+                    ]
                 ),
                 earlier=[],
             )
@@ -186,7 +199,7 @@ class MeasureService(RecordServiceBase):
         - user_id: person opening the record
         - patient_id: primary key of the patient
         dependencies:
-        - _open, _header, exam_view
+        - _open, _header, exam_view, rule_measure_names
         output arguments:
         Register with all examinations, newest first; raises
         NotFoundError
@@ -195,13 +208,30 @@ class MeasureService(RecordServiceBase):
             patient = self._open(
                 uow.session, user_id, patient_id, AccessAction.VIEWED_EXAMS
             )
+            names = rule_measure_names(uow.session)
             return Register(
                 header=self._header(patient),
                 current=_newest_first(
-                    [exam_view(entry) for entry in patient.exams]
+                    [exam_view(entry, names) for entry in patient.exams]
                 ),
                 earlier=[],
             )
+
+    def code_suggestions(self, vaccination: bool) -> list[tuple[str, str]]:
+        """
+        List the measure codes offered in the forms (Ä-09, Ä-27).
+
+        input arguments:
+        - vaccination: True for vaccinations, False for examinations
+        dependencies:
+        - rule_measure_names, suggestions
+        output arguments:
+        Standard measures and codes of active recall rules with their
+        names (list of pairs)
+        """
+        with self._database.unit_of_work() as uow:
+            names = rule_measure_names(uow.session, active_only=True)
+        return suggestions(vaccination, names)
 
     def responsible_doctors(self) -> list[tuple[int, str]]:
         """
@@ -252,13 +282,14 @@ class MeasureService(RecordServiceBase):
         - patient_id: primary key of the patient
         - entry_id: primary key of the vaccination
         dependencies:
-        - _entry
+        - _entry, rule_measure_names
         output arguments:
         View of the vaccination; raises NotFoundError
         """
         with self._database.unit_of_work() as uow:
             return vaccination_view(
-                self._entry(uow.session, Vaccination, patient_id, entry_id)
+                self._entry(uow.session, Vaccination, patient_id, entry_id),
+                rule_measure_names(uow.session),
             )
 
     def exam(self, patient_id: int, entry_id: int) -> ExamView:
@@ -269,13 +300,14 @@ class MeasureService(RecordServiceBase):
         - patient_id: primary key of the patient
         - entry_id: primary key of the examination
         dependencies:
-        - _entry
+        - _entry, rule_measure_names
         output arguments:
         View of the examination; raises NotFoundError
         """
         with self._database.unit_of_work() as uow:
             return exam_view(
-                self._entry(uow.session, PreventiveExam, patient_id, entry_id)
+                self._entry(uow.session, PreventiveExam, patient_id, entry_id),
+                rule_measure_names(uow.session),
             )
 
     def _checked_vaccination(self, session, entered, keep_id=None):

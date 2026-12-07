@@ -9,6 +9,7 @@ change or delete the history (GR-26). Only doctors may read it
 
 import json
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -34,6 +35,7 @@ from praxisrecall.persistence.models import (
     VitalSign,
 )
 from praxisrecall.services.record_base import RecordHeader, RecordServiceBase
+from praxisrecall.services.rule_service import rule_measure_names
 
 #: Entries per page of the record history.
 PAGE_SIZE = 50
@@ -269,7 +271,13 @@ class EntryHistory:
     versions: list[VersionView]
 
 
-def display(field: str, value, names: dict[int, str], entity: str = "") -> str:
+def display(
+    field: str,
+    value,
+    names: dict[int, str],
+    entity: str = "",
+    measures: Mapping[str, str] | None = None,
+) -> str:
     """
     Turn a stored value into readable German text.
 
@@ -278,6 +286,7 @@ def display(field: str, value, names: dict[int, str], entity: str = "") -> str:
     - value: value from the change history (JSON)
     - names: names of user accounts by primary key
     - entity: kind of entry, for fields with different meanings
+    - measures: names of measure codes of the recall rules (Ä-27)
     dependencies:
     - to_local, measure_label, enumerations of the domain
     output arguments:
@@ -292,7 +301,7 @@ def display(field: str, value, names: dict[int, str], entity: str = "") -> str:
     if field in _ENUMS:
         return _ENUMS[field](value).label
     if field == "measure_code":
-        name = measure_label(value)
+        name = measure_label(value, measures)
         return value if name == value else f"{name} ({value})"
     if isinstance(value, bool):
         return "ja" if value else "nein"
@@ -307,13 +316,16 @@ def display(field: str, value, names: dict[int, str], entity: str = "") -> str:
     return str(value)
 
 
-def describe(entity: str, content: dict) -> str:
+def describe(
+    entity: str, content: dict, measures: Mapping[str, str] | None = None
+) -> str:
     """
     Describe an entry briefly, e.g. "E11.9 Diabetes mellitus Typ 2".
 
     input arguments:
     - entity: kind of entry
     - content: content of the entry from the change history
+    - measures: names of measure codes of the recall rules (Ä-27)
     dependencies:
     - display
     output arguments:
@@ -334,10 +346,10 @@ def describe(entity: str, content: dict) -> str:
     if entity == "appointment":
         kind = AppointmentKind(content["kind"]).label
         return f"{kind} am {display('starts_at', content['starts_at'], {})}"
-    return measure_label(content["measure_code"])
+    return measure_label(content["measure_code"], measures)
 
 
-def _fields(entity, old, new, names, created) -> list[FieldValue]:
+def _fields(entity, old, new, names, created, measures) -> list[FieldValue]:
     """
     Compare two contents field by field.
 
@@ -347,6 +359,7 @@ def _fields(entity, old, new, names, created) -> list[FieldValue]:
     - new: content after
     - names: names of user accounts by primary key
     - created: True to list all fields of a new entry
+    - measures: names of measure codes of the recall rules (Ä-27)
     dependencies:
     - display, FIELD_LABELS
     output arguments:
@@ -363,8 +376,8 @@ def _fields(entity, old, new, names, created) -> list[FieldValue]:
                     label=label,
                     old=None
                     if old is None
-                    else display(field, before, names, entity),
-                    new=display(field, after, names, entity),
+                    else display(field, before, names, entity, measures),
+                    new=display(field, after, names, entity, measures),
                     changed=changed,
                 )
             )
@@ -442,7 +455,7 @@ class HistoryService(RecordServiceBase):
         - patient_id: primary key of the patient
         - page: requested page, starting with 1
         dependencies:
-        - _open, _header, _belongs_to, _fields
+        - _open, _header, _belongs_to, _fields, rule_measure_names
         output arguments:
         Page of the history; raises NotFoundError
         """
@@ -466,6 +479,7 @@ class HistoryService(RecordServiceBase):
                 .limit(PAGE_SIZE)
             ).all()
             names = self._names(uow.session, records)
+            measures = rule_measure_names(uow.session)
             changes = []
             for record in records:
                 old = (
@@ -482,9 +496,11 @@ class HistoryService(RecordServiceBase):
                         entity_label=ENTITY_LABELS[entity],
                         slug=ENTITY_SLUGS[entity],
                         entity_id=record.entity_id,
-                        description=describe(entity, new),
+                        description=describe(entity, new, measures),
                         created=old is None,
-                        fields=_fields(entity, old, new, names, old is None),
+                        fields=_fields(
+                            entity, old, new, names, old is None, measures
+                        ),
                     )
                 )
             return HistoryPage(
@@ -507,7 +523,7 @@ class HistoryService(RecordServiceBase):
         - slug: kind of entry as address part, e.g. "diagnose"
         - entity_id: primary key of the entry
         dependencies:
-        - _open, _header, _fields
+        - _open, _header, _fields, rule_measure_names
         output arguments:
         All versions in chronological order; raises NotFoundError
         """
@@ -536,10 +552,13 @@ class HistoryService(RecordServiceBase):
             if not records:
                 raise NotFoundError()
             names = self._names(uow.session, records)
+            measures = rule_measure_names(uow.session)
             versions, previous = [], None
             for number, record in enumerate(records, start=1):
                 content = json.loads(record.new_content)
-                fields = _fields(entity, previous, content, names, True)
+                fields = _fields(
+                    entity, previous, content, names, True, measures
+                )
                 if previous is None:
                     fields = [
                         FieldValue(f.label, None, f.new, False) for f in fields
@@ -557,6 +576,6 @@ class HistoryService(RecordServiceBase):
             return EntryHistory(
                 header=self._header(patient),
                 entity_label=ENTITY_LABELS[entity],
-                description=describe(entity, previous),
+                description=describe(entity, previous, measures),
                 versions=versions,
             )

@@ -27,6 +27,11 @@ LOG_DIRNAME = "logs"
 ENV_DATA_DIR = "PRAXISRECALL_DATA_DIR"
 ENV_PORT = "PRAXISRECALL_PORT"
 ENV_NO_BROWSER = "PRAXISRECALL_NO_BROWSER"
+ENV_NO_TEST_DATA = "PRAXISRECALL_NO_TEST_DATA"
+ENV_TEST_PATIENTS = "PRAXISRECALL_TEST_PATIENTS"
+#: Persons of the test data created on the first start (US-21 AK 1).
+DEFAULT_TEST_PATIENTS = 60
+MIN_TEST_PATIENTS, MAX_TEST_PATIENTS = 50, 10_000
 
 _TRUE_VALUES = frozenset({"1", "true", "yes", "ja"})
 _MIN_PORT = 1024
@@ -141,6 +146,27 @@ def _parse_port(value: str | None) -> int:
     return port if _MIN_PORT <= port <= _MAX_PORT else DEFAULT_PORT
 
 
+def _parse_patients(value: str | None) -> int:
+    """
+    Convert the configured number of test persons into a valid number.
+
+    input arguments:
+    - value: configured number as text, or None
+    dependencies:
+    - none
+    output arguments:
+    The configured number, or DEFAULT_TEST_PATIENTS if it is missing or
+    outside 50 to 10,000
+    """
+    text = (value or "").strip()
+    if not text.isdigit():
+        return DEFAULT_TEST_PATIENTS
+    number = int(text)
+    if MIN_TEST_PATIENTS <= number <= MAX_TEST_PATIENTS:
+        return number
+    return DEFAULT_TEST_PATIENTS
+
+
 @dataclass(frozen=True)
 class Settings:
     """
@@ -152,12 +178,18 @@ class Settings:
       unreachable from other computers (NFA-07)
     - port: preferred TCP port of the server
     - open_browser: True if the launcher opens the start page
+    - test_data: True to create synthetic test data on the first start
+      (US-21); off unless read from the environment, so that automated
+      tests start with an empty database
+    - test_patients: number of persons of the test data
     """
 
     data_dir: Path
     host: str = DEFAULT_HOST
     port: int = DEFAULT_PORT
     open_browser: bool = True
+    test_data: bool = False
+    test_patients: int = DEFAULT_TEST_PATIENTS
 
     @property
     def database_path(self) -> Path:
@@ -184,7 +216,7 @@ class Settings:
         input arguments:
         - environ: environment variables to evaluate
         dependencies:
-        - default_data_dir, _parse_port
+        - default_data_dir, _parse_port, _parse_patients
         output arguments:
         The settings of the running application (Settings)
         """
@@ -195,10 +227,13 @@ class Settings:
             else default_data_dir(environ=environ)
         )
         no_browser = environ.get(ENV_NO_BROWSER, "").strip().lower()
+        no_test_data = environ.get(ENV_NO_TEST_DATA, "").strip().lower()
         return cls(
             data_dir=data_dir.expanduser().absolute(),
             port=_parse_port(environ.get(ENV_PORT)),
             open_browser=no_browser not in _TRUE_VALUES,
+            test_data=no_test_data not in _TRUE_VALUES,
+            test_patients=_parse_patients(environ.get(ENV_TEST_PATIENTS)),
         )
 
     def ensure_directories(self) -> None:

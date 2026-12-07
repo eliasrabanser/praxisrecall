@@ -15,7 +15,6 @@ from praxisrecall.domain.errors import (
     NotFoundError,
     ValidationError,
 )
-from praxisrecall.domain.measures import suggestions
 from praxisrecall.domain.permissions import Permission
 from praxisrecall.domain.roles import Role
 from praxisrecall.web.access import requires
@@ -43,12 +42,12 @@ EXAM_FIELDS = ("measure_code", "performed_on", "result")
 
 def _code_field(vaccination: bool) -> dict:
     """
-    Describe the field of the measure code with suggestions (Ä-09).
+    Describe the field of the measure code with suggestions (Ä-09, Ä-27).
 
     input arguments:
     - vaccination: True for vaccinations, False for examinations
     dependencies:
-    - suggestions
+    - MeasureService.code_suggestions
     output arguments:
     Field description (dict)
     """
@@ -56,7 +55,7 @@ def _code_field(vaccination: bool) -> dict:
         "name": "measure_code",
         "label": "Maßnahme (Code)",
         "maxlength": 40,
-        "suggestions": suggestions(vaccination),
+        "suggestions": services().measures.code_suggestions(vaccination),
         "hint": "z. B. IMPF_TETANUS" if vaccination else "z. B. VORS_CHECKUP",
     }
 

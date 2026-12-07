@@ -491,3 +491,31 @@ def test_new_rule_gets_the_next_identifier(web, services):
     assert response.status_code == 302
     assert "RR-06" in page(web, "/verwaltung/regeln")
     assert "50–75 Jahre, weiblich" in page(web, "/verwaltung/regeln")
+
+
+def test_codes_of_new_rules_are_offered_and_named(web, services):
+    """New codes of the administration reach forms and records (Ä-27)."""
+    anna, _ = prepare(web, services)
+    switch(web, "brandt")
+    fsme = rule_form(
+        name="FSME-Auffrischimpfung",
+        measure_code="IMPF_FSME",
+        interval_months="60",
+    )
+    assert web.post("/verwaltung/regeln/neu", fsme).status_code == 302
+    option = '<option value="IMPF_FSME">FSME-Auffrischimpfung</option>'
+    assert option in page(web, "/verwaltung/regeln/neu")
+    switch(web, "weber")
+    assert option in page(web, f"/patienten/{anna}/impfungen/neu")
+    vaccinate(web, anna, "15.06.2025", code="IMPF_FSME")
+    assert "FSME-Auffrischimpfung" in page(web, f"/patienten/{anna}/impfungen")
+    switch(web, "keller")
+    assert "IMPF_FSME" not in page(web, f"/patienten/{anna}/vorsorge/neu")
+    history = page(web, f"/patienten/{anna}/historie")
+    assert "FSME-Auffrischimpfung (IMPF_FSME)" in history
+    switch(web, "brandt")
+    rule_id = key_of(services, RecallRule, measure_code="IMPF_FSME")
+    web.post(f"/verwaltung/regeln/{rule_id}", {**fsme, "active": ""})
+    switch(web, "weber")
+    assert "IMPF_FSME" not in page(web, f"/patienten/{anna}/impfungen/neu")
+    assert "FSME-Auffrischimpfung" in page(web, f"/patienten/{anna}/impfungen")

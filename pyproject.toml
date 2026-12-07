@@ -44,6 +44,8 @@ branch = true
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
+# NFA-22: the business logic is covered by at least 80 percent.
+fail_under = 80
 
 [tool.ruff]
 # PEP 8 limits lines to 79 characters (NFA-23).

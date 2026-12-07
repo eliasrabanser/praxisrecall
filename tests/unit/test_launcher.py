@@ -6,6 +6,8 @@ import threading
 import pytest
 from werkzeug.serving import make_server
 
+from praxisrecall import launcher
+from praxisrecall.config import Settings
 from praxisrecall.launcher import choose_port, port_is_free, probe_instance
 
 HOST = "127.0.0.1"
@@ -77,3 +79,25 @@ def test_probe_returns_false_without_server():
         free.bind((HOST, 0))
         free_port = free.getsockname()[1]
     assert probe_instance(HOST, free_port) is False
+
+
+def test_server_listens_only_on_the_local_computer(monkeypatch, tmp_path):
+    """The server binds to 127.0.0.1 and offers no other address (NFA-07)."""
+    options = {}
+    monkeypatch.setattr(
+        launcher, "choose_port", lambda host, port: (port, False)
+    )
+    monkeypatch.setattr(launcher, "create_app", lambda settings: object())
+    monkeypatch.setattr(
+        launcher, "serve", lambda app, **values: options.update(values)
+    )
+    settings = Settings.from_environment(
+        {
+            "PRAXISRECALL_DATA_DIR": str(tmp_path),
+            "PRAXISRECALL_NO_BROWSER": "1",
+            # A request for all interfaces must have no effect.
+            "PRAXISRECALL_HOST": "0.0.0.0",  # noqa: S104
+        }
+    )
+    assert launcher._run(settings) == 0
+    assert options["host"] == HOST

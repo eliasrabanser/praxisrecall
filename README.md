@@ -51,10 +51,12 @@ py -3.14 -m venv .venv
 |---|---|
 | Anwendung starten | `.\.venv\Scripts\python.exe -m praxisrecall` |
 | Tests | `.\.venv\Scripts\python.exe -m pytest` |
-| Tests mit Abdeckung | `.\.venv\Scripts\python.exe -m pytest --cov` |
+| Tests mit Abdeckung (mindestens 80 %, NFA-22) | `.\.venv\Scripts\python.exe -m pytest --cov` |
 | Codeprüfung (PEP 8, PEP 257, Sicherheit) | `.\.venv\Scripts\python.exe -m ruff check .` |
 | Formatierung | `.\.venv\Scripts\python.exe -m ruff format .` |
 | Programmpaket bauen | `.\.venv\Scripts\python.exe scripts\build_exe.py` |
+| Kanban-Board anlegen und ergänzen | `.\.venv\Scripts\python.exe scripts\create_board.py` |
+| Abnahmen im Kanban-Board eintragen | `.\.venv\Scripts\python.exe scripts\record_acceptance.py` |
 
 Das Programmpaket entsteht in `dist\PraxisRecall\` und als `dist\PraxisRecall-windows.zip`. PyInstaller baut immer für das Betriebssystem, auf dem es läuft; das Windows-Paket entsteht also unter Windows. Den Ablauf des Auslieferungstests beschreibt `docs/auslieferungstest.md`.
 
@@ -84,7 +86,7 @@ tests/
   integration/   Integrationstests mit echter Datenbank
   performance/   Messung der Antwortzeiten (NFA-15)
 docs/            Entscheidungslog, Auslieferungstest, Projektdokumente
-scripts/         Build des Programmpakets
+scripts/         Build des Programmpakets, Kanban-Board und Abnahmen
 packaging/       Programmsymbol
 ```
 

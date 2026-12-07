@@ -1,8 +1,8 @@
 {
   "project": {
     "title": "PraxisRecall",
-    "description": "Kanban-Board für PraxisRecall (Portfolio DLMCSPSE01_D): User Stories des Must-Umfangs und Arbeitspakete der Phase 2.",
-    "readme": "## Arbeitsweise\n\nDas Board setzt die Kanban-Methode aus der Projektdokumentation (Abschnitt 3.1) um und ist die einzige Quelle der Arbeit in Phase 2.\n\n**Karten:** die User Stories des Must-Umfangs als Issues (#1 bis #21 entsprechen US-01 bis US-21) und die Arbeitspakete der Phase 2 als Entwürfe.\n\n**Spalten:** Backlog → In Arbeit → Prüfung → Fertig. Die Reihenfolge im Backlog ist die geplante Umsetzungsreihenfolge; die Labels „Iteration 1“ und „Iteration 2“ ordnen die Stories den Iterationen zu.\n\n**WIP-Limit:** In der Spalte „In Arbeit“ liegen höchstens zwei Karten.\n\n**Begonnen** ist eine Karte, sobald sie nach „In Arbeit“ wandert. **Fertig** ist eine User Story, wenn\n- alle Akzeptanzkriterien im Issue abgehakt sind,\n- Tests vorhanden sind und `pytest` sowie `ruff check` ohne Befund durchlaufen,\n- die CI auf GitHub grün ist und\n- betroffene Dokumente und Diagramme aktualisiert sind.\n\n**Commits** nennen die Kennung und verweisen auf das Issue, z. B. `US-12: Konfliktprüfung bei der Terminvergabe (refs #12)`.\n",
+    "description": "Kanban-Board für PraxisRecall (Portfolio DLMCSPSE01_D): User Stories des Must-Umfangs, nichtfunktionale Anforderungen der Prioritäten Must und Should und Arbeitspakete der Phase 2.",
+    "readme": "## Arbeitsweise\n\nDas Board setzt die Kanban-Methode aus der Projektdokumentation (Abschnitt 3.1) um und ist die einzige Quelle der Arbeit in Phase 2.\n\n**Karten:** die User Stories des Must-Umfangs als Issues (#1 bis #21 entsprechen US-01 bis US-21), die nichtfunktionalen Anforderungen der Prioritäten Must und Should als Issues mit dem Label „NFA“ und die Arbeitspakete der Phase 2 als Entwürfe.\n\n**Spalten:** Backlog → In Arbeit → Prüfung → Fertig. Die Reihenfolge im Backlog ist die geplante Umsetzungsreihenfolge; die Labels „Iteration 1“ und „Iteration 2“ ordnen die Stories den Iterationen zu.\n\n**WIP-Limit:** In der Spalte „In Arbeit“ liegen höchstens zwei Karten.\n\n**Begonnen** ist eine Karte, sobald sie nach „In Arbeit“ wandert. **Fertig** ist eine User Story, wenn\n- alle Akzeptanzkriterien im Issue abgehakt sind,\n- Tests vorhanden sind und `pytest` sowie `ruff check` ohne Befund durchlaufen,\n- die CI auf GitHub grün ist und\n- betroffene Dokumente und Diagramme aktualisiert sind.\n\n**Fertig** ist eine nichtfunktionale Anforderung, wenn ihr Prüfkriterium nachgewiesen und im Issue abgehakt ist und ein Kommentar den Nachweis nennt. Steht ein Nachweis erst mit dem Systemtest der Phase 3 aus, bleibt die Karte in „Prüfung“.\n\n**Commits** nennen die Kennung und verweisen auf das Issue, z. B. `US-12: Konfliktprüfung bei der Terminvergabe (refs #12)`.\n",
     "public": true
   },
   "labels": [
@@ -25,6 +25,16 @@
       "name": "Iteration 2",
       "color": "34446b",
       "description": "Kalender, Recall-Engine, Testdaten (AP 2.5)"
+    },
+    {
+      "name": "Should",
+      "color": "c27c2c",
+      "description": "Priorität Should nach MoSCoW"
+    },
+    {
+      "name": "NFA",
+      "color": "4f6b4a",
+      "description": "Nichtfunktionale Anforderung aus dem Anforderungsdokument"
     }
   ],
   "work_packages": [
@@ -515,6 +525,333 @@
       "notes": []
     }
   ],
+  "quality": [
+    {
+      "id": "NFA-01",
+      "title": "Passwörter nur als gesalzene Hashwerte",
+      "characteristic": "Sicherheit",
+      "requirement": "Passwörter werden ausschließlich als gesalzene Hashwerte mit einem adaptiven Verfahren gespeichert.",
+      "check": "Inspektion der Datenbank: kein Klartext",
+      "priority": "Must",
+      "table": 6,
+      "stories": [
+        "US-01",
+        "US-17"
+      ],
+      "decisions": [
+        "AE-11",
+        "AE-17"
+      ]
+    },
+    {
+      "id": "NFA-02",
+      "title": "Serverseitige Rechteprüfung nach der Rechtematrix",
+      "characteristic": "Sicherheit",
+      "requirement": "Zugriffe werden serverseitig nach der Rechtematrix (Tabelle 7) geprüft; die Administration sieht keine medizinischen Inhalte.",
+      "check": "Direkter Aufruf geschützter Adressen mit falscher Rolle wird abgewiesen",
+      "priority": "Must",
+      "table": 6,
+      "stories": [
+        "US-01",
+        "US-17"
+      ],
+      "decisions": [
+        "AE-12"
+      ]
+    },
+    {
+      "id": "NFA-03",
+      "title": "Protokollierung jedes Aktenzugriffs",
+      "characteristic": "Sicherheit",
+      "requirement": "Jeder lesende und schreibende Zugriff auf eine Akte wird mit Zeitpunkt, Person und Aktion protokolliert.",
+      "check": "Testfall: Aktion erzeugt Protokolleintrag",
+      "priority": "Must",
+      "table": 6,
+      "stories": [
+        "US-05",
+        "US-19",
+        "US-20"
+      ],
+      "decisions": [
+        "AE-14",
+        "AE-23"
+      ]
+    },
+    {
+      "id": "NFA-04",
+      "title": "Versionierung aller Änderungen",
+      "characteristic": "Sicherheit",
+      "requirement": "Änderungen erzeugen eine neue Version; ursprünglicher Inhalt und Änderungszeitpunkt bleiben erhalten (§ 630f Abs. 1 S. 2 und 3 BGB).",
+      "check": "Testfall: Änderung zeigt beide Versionen",
+      "priority": "Must",
+      "table": 6,
+      "stories": [
+        "US-18"
+      ],
+      "decisions": [
+        "AE-15"
+      ]
+    },
+    {
+      "id": "NFA-05",
+      "title": "Sitzungsablauf und Kontosperre",
+      "characteristic": "Sicherheit",
+      "requirement": "Sitzungen enden nach 15 Minuten Inaktivität; nach fünf Fehlversuchen wird ein Konto für 15 Minuten gesperrt.",
+      "check": "Testfälle zu Zeitablauf und Sperre",
+      "priority": "Must",
+      "table": 6,
+      "stories": [
+        "US-01",
+        "US-13"
+      ],
+      "decisions": [
+        "AE-16",
+        "AE-27"
+      ]
+    },
+    {
+      "id": "NFA-06",
+      "title": "Schutz gegen Injection, XSS und CSRF",
+      "characteristic": "Sicherheit",
+      "requirement": "Die Anwendung ist gegen Injection, Cross-Site-Scripting und Cross-Site-Request-Forgery geschützt.",
+      "check": "Statische Codeanalyse ohne Befund hoher Schwere; gezielte Testeingaben",
+      "priority": "Must",
+      "table": 6,
+      "stories": [],
+      "decisions": [
+        "AE-08",
+        "AE-10",
+        "AE-27"
+      ]
+    },
+    {
+      "id": "NFA-07",
+      "title": "Server nur lokal erreichbar",
+      "characteristic": "Sicherheit",
+      "requirement": "Der Server ist standardmäßig nur auf dem lokalen Rechner erreichbar.",
+      "check": "Zugriff von einem anderen Rechner scheitert",
+      "priority": "Must",
+      "table": 6,
+      "stories": [],
+      "decisions": [
+        "AE-02"
+      ]
+    },
+    {
+      "id": "NFA-08",
+      "title": "Nur synthetische und zweckgebundene Daten",
+      "characteristic": "Sicherheit",
+      "requirement": "Im Prototyp werden ausschließlich synthetische Daten verwendet; es werden nur Daten erhoben, die einem dokumentierten Zweck dienen.",
+      "check": "Review des Datenmodells",
+      "priority": "Must",
+      "table": 6,
+      "stories": [
+        "US-21"
+      ],
+      "decisions": [
+        "AE-29"
+      ]
+    },
+    {
+      "id": "NFA-09",
+      "title": "Keine Bibliotheken mit schweren Schwachstellen",
+      "characteristic": "Sicherheit",
+      "requirement": "Eingesetzte Bibliotheken weisen zum Abgabezeitpunkt keine bekannten Schwachstellen hoher oder kritischer Schwere auf.",
+      "check": "Prüfung mit einem Schwachstellenscanner",
+      "priority": "Should",
+      "table": 6,
+      "stories": [],
+      "decisions": [
+        "AE-09",
+        "AE-10"
+      ]
+    },
+    {
+      "id": "NFA-11",
+      "title": "Kernaufgaben mit höchstens drei Interaktionen",
+      "characteristic": "Interaktionsfähigkeit",
+      "requirement": "Patientensuche, Terminvergabe und Fälligkeitsübersicht sind von der Startseite mit höchstens drei Interaktionen erreichbar.",
+      "check": "Systemtest je Kernaufgabe",
+      "priority": "Must",
+      "table": 8,
+      "stories": [
+        "US-04",
+        "US-12",
+        "US-14"
+      ],
+      "decisions": [
+        "AE-20",
+        "AE-26"
+      ]
+    },
+    {
+      "id": "NFA-12",
+      "title": "Deutsche, feldbezogene Fehlermeldungen",
+      "characteristic": "Interaktionsfähigkeit",
+      "requirement": "Fehlermeldungen sind deutschsprachig, feldbezogen und nennen die Korrekturmöglichkeit.",
+      "check": "Testfälle mit ungültigen Eingaben",
+      "priority": "Must",
+      "table": 8,
+      "stories": [],
+      "decisions": []
+    },
+    {
+      "id": "NFA-13",
+      "title": "Nicht nur Farbe, Kontrast mindestens 4,5 : 1",
+      "characteristic": "Interaktionsfähigkeit",
+      "requirement": "Informationen werden nie ausschließlich über Farbe vermittelt; Text hat ein Kontrastverhältnis von mindestens 4,5 : 1.",
+      "check": "Prüfung mit Kontrastwerkzeug",
+      "priority": "Should",
+      "table": 8,
+      "stories": [
+        "US-13",
+        "US-14"
+      ],
+      "decisions": []
+    },
+    {
+      "id": "NFA-14",
+      "title": "Termin aus Hinweis in unter zwei Minuten",
+      "characteristic": "Interaktionsfähigkeit",
+      "requirement": "Eine Person ohne Einweisung legt einen Termin aus einem Fälligkeitshinweis in unter zwei Minuten an.",
+      "check": "Benutzertest im Systemtest",
+      "priority": "Should",
+      "table": 8,
+      "stories": [
+        "US-15"
+      ],
+      "decisions": [
+        "AE-26"
+      ]
+    },
+    {
+      "id": "NFA-15",
+      "title": "Antwortzeiten bei 1.000 Patient:innen",
+      "characteristic": "Leistungseffizienz",
+      "requirement": "Seiten werden bei 1.000 Patient:innen in höchstens zwei Sekunden aufgebaut; ausgenommen ist die Fälligkeitsübersicht, deren Recall-Prüfung aller Akten höchstens fünf Sekunden dauert.",
+      "check": "Messung mit Testdatensatz",
+      "priority": "Must",
+      "table": 8,
+      "stories": [
+        "US-14",
+        "US-21"
+      ],
+      "decisions": [
+        "AE-28",
+        "AE-29"
+      ]
+    },
+    {
+      "id": "NFA-16",
+      "title": "Keine Doppelbuchungen, keine verlorenen Änderungen",
+      "characteristic": "Zuverlässigkeit",
+      "requirement": "Parallele Buchungen führen nie zu Doppelbuchungen; konkurrierende Änderungen werden erkannt und gemeldet, keine Änderung geht unbemerkt verloren.",
+      "check": "Integrationstest mit zwei Sitzungen",
+      "priority": "Must",
+      "table": 8,
+      "stories": [
+        "US-12"
+      ],
+      "decisions": [
+        "AE-04",
+        "AE-05",
+        "AE-28"
+      ]
+    },
+    {
+      "id": "NFA-17",
+      "title": "Datensicherung und Wiederherstellung",
+      "characteristic": "Zuverlässigkeit",
+      "requirement": "Die Administration kann eine vollständige Sicherungskopie der Datenbank auf ein anderes Laufwerk erstellen und den Datenbestand daraus wiederherstellen.",
+      "check": "Testfall Sicherung und Wiederherstellung",
+      "priority": "Should",
+      "table": 8,
+      "stories": [],
+      "decisions": []
+    },
+    {
+      "id": "NFA-18",
+      "title": "Edge, Chrome, Firefox und drei Sitzungen",
+      "characteristic": "Kompatibilität",
+      "requirement": "Die Anwendung ist in aktuellen Versionen von Edge, Chrome und Firefox bedienbar; mindestens drei Sitzungen arbeiten gleichzeitig.",
+      "check": "Systemtest in allen Browsern",
+      "priority": "Must",
+      "table": 8,
+      "stories": [],
+      "decisions": [
+        "AE-02",
+        "AE-20"
+      ]
+    },
+    {
+      "id": "NFA-19",
+      "title": "Start per Doppelklick unter Windows",
+      "characteristic": "Flexibilität",
+      "requirement": "Die Anwendung startet unter Windows 10/11 per Doppelklick ohne Installation weiterer Software über einen Python-Interpreter hinaus.",
+      "check": "Test auf sauberem Windows-System",
+      "priority": "Must",
+      "table": 8,
+      "stories": [],
+      "decisions": [
+        "AE-02",
+        "AE-06",
+        "AE-07"
+      ]
+    },
+    {
+      "id": "NFA-21",
+      "title": "Getrennte Schichten, testbare Geschäftslogik",
+      "characteristic": "Wartbarkeit",
+      "requirement": "Darstellung, Geschäftslogik und Datenzugriff sind getrennt; die Geschäftslogik ist ohne Benutzeroberfläche testbar.",
+      "check": "Code-Review; Unit-Tests ohne Oberfläche",
+      "priority": "Must",
+      "table": 8,
+      "stories": [],
+      "decisions": [
+        "AE-01"
+      ]
+    },
+    {
+      "id": "NFA-22",
+      "title": "Testabdeckung der Geschäftslogik mindestens 80 %",
+      "characteristic": "Wartbarkeit",
+      "requirement": "Die Geschäftslogik ist zu mindestens 80 Prozent durch automatisierte Tests abgedeckt.",
+      "check": "Abdeckungsbericht",
+      "priority": "Should",
+      "table": 8,
+      "stories": [],
+      "decisions": [
+        "AE-08"
+      ]
+    },
+    {
+      "id": "NFA-23",
+      "title": "PEP 8, Docstrings und einheitliche Sprache",
+      "characteristic": "Wartbarkeit",
+      "requirement": "Der Code folgt PEP 8. Bezeichner, Kommentare und Docstrings sind englisch, Texte der Benutzeroberfläche deutsch; jede Klasse und Funktion hat einen Docstring nach PEP 257.",
+      "check": "Linter ohne Befund; Code-Review",
+      "priority": "Must",
+      "table": 8,
+      "stories": [],
+      "decisions": [
+        "AE-01",
+        "AE-08"
+      ]
+    },
+    {
+      "id": "NFA-24",
+      "title": "Dauerhafte Daten außerhalb des Programmordners",
+      "characteristic": "Zuverlässigkeit",
+      "requirement": "Alle Daten werden dauerhaft in einer Datenbank auf dem Server-Rechner gespeichert. Die Datenbank liegt in einem festen Datenverzeichnis außerhalb des Programmordners und bleibt bei Neustart, Absturz und Aktualisierung der Anwendung erhalten.",
+      "check": "Testfall: Daten nach Neustart, nach erzwungenem Beenden und nach Austausch der Programmdatei unverändert vorhanden",
+      "priority": "Must",
+      "table": 8,
+      "stories": [],
+      "decisions": [
+        "AE-03"
+      ]
+    }
+  ],
   "order": [
     "AP 2.3",
     "AP 2.2",
@@ -540,6 +877,28 @@
     "US-14",
     "US-15",
     "US-21",
+    "NFA-01",
+    "NFA-02",
+    "NFA-03",
+    "NFA-04",
+    "NFA-05",
+    "NFA-06",
+    "NFA-07",
+    "NFA-08",
+    "NFA-09",
+    "NFA-11",
+    "NFA-12",
+    "NFA-13",
+    "NFA-14",
+    "NFA-15",
+    "NFA-16",
+    "NFA-17",
+    "NFA-18",
+    "NFA-19",
+    "NFA-21",
+    "NFA-22",
+    "NFA-23",
+    "NFA-24",
     "AP 2.6"
   ]
 }

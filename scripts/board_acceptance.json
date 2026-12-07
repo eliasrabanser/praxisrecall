@@ -1,0 +1,104 @@
+{
+  "acceptances": [
+    {
+      "card": "NFA-01",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Inspektion der Datenbank: kein Klartext“ erfüllt. Passwörter werden mit scrypt und zufälligem Salt gehasht (AE-11); der Test liest die gespeicherten Werte direkt aus der Datenbank und findet kein Passwort im Klartext. Automatisch geprüft in tests/integration/test_auth.py. Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "NFA-02",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Direkter Aufruf geschützter Adressen mit falscher Rolle wird abgewiesen“ erfüllt. Jede Ansicht deklariert ihre Berechtigung, Ansichten ohne Deklaration werden abgelehnt (AE-12). Die Rechte der Rollen entsprechen der Rechtematrix, die Administration hat keinen Zugriff auf Patientendaten, und direkte Aufrufe mit falscher Rolle beantwortet der Server mit 403. Automatisch geprüft in tests/unit/test_permissions.py, tests/integration/test_access_control.py und den Rollentests der Bereiche. Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "NFA-03",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Testfall: Aktion erzeugt Protokolleintrag“ erfüllt. Das Öffnen jedes Registers der Akte, jede Änderung, der Export, die Änderungshistorie und die Fälligkeitsübersicht erzeugen einen Eintrag mit Zeitpunkt, Person und Aktion (AE-14); die Administration sieht ihn im Zugriffsprotokoll ohne Inhalte der Akte. Automatisch geprüft in tests/integration/test_record.py, test_history_export.py, test_recall.py und test_access_log_view.py. Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "NFA-04",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Testfall: Änderung zeigt beide Versionen“ erfüllt. Jede Änderung eines Eintrags speichert alten und neuen Inhalt mit Zeitpunkt und Person (AE-15); die Versionsansicht zeigt den ursprünglichen Inhalt, eine Löschfunktion gibt es nicht. Automatisch geprüft in tests/integration/test_history_export.py. Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "NFA-05",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Testfälle zu Zeitablauf und Sperre“ erfüllt. Sitzungen enden nach 15 Minuten ohne Aktivität, die automatische Aktualisierung des Kalenders zählt nicht als Aktivität; nach fünf Fehlversuchen ist ein Konto 15 Minuten gesperrt (AE-16). Automatisch geprüft mit steuerbarer Uhr in tests/integration/test_auth.py, test_calendar.py und tests/unit/test_accounts.py. Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "NFA-06",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Statische Codeanalyse ohne Befund hoher Schwere; gezielte Testeingaben“ erfüllt. Ruff prüft bei jedem Push auch die Sicherheitsregeln von flake8-bandit, ohne offenen Befund (AE-08). Gezielte Eingaben: Skriptcode in Akteneinträgen erscheint als Text, Anführungszeichen verlassen kein Formularfeld, SQL in Suche und Anmeldung findet nichts und ändert nichts, Anfragen ohne gültiges CSRF-Token werden abgewiesen (AE-10); dazu kommen Content Security Policy und Sicherheits-Header. Automatisch geprüft in tests/integration/test_quality_requirements.py, test_auth.py und test_web.py. Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "NFA-07",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Zugriff von einem anderen Rechner scheitert“ erfüllt. Der Server bindet ausschließlich an 127.0.0.1, auch eine Umgebungsvariable ändert das nicht (AE-02). Im Auslieferungstest A7 zeigte netstat nur 127.0.0.1:5000 im Zustand ABHÖREN; Verbindungen anderer Rechner erreichen den Server damit nicht. Automatisch geprüft in tests/unit/test_launcher.py. Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "NFA-08",
+      "status": "Prüfung",
+      "comment": "Stand {date}: Synthetische Daten nachgewiesen: Die Testdaten sind frei erfunden, E-Mail-Adressen liegen unter example.org, Telefonnummern in dem Bereich, den die Bundesnetzagentur für Medienproduktionen bereitstellt (AE-29). Automatisch geprüft in tests/integration/test_testdata.py. Offen: Review des Datenmodells auf zweckgebundene Attribute mit dem Klassendiagramm im Architekturdokument (AP 2.2). Stand: Commit {commit}."
+    },
+    {
+      "card": "NFA-11",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Systemtest je Kernaufgabe“ erfüllt. Von der Startseite aus erreicht man die Patientensuche über die Schnellsuche mit einer Interaktion, die Fälligkeitsübersicht über die Navigation mit einer und die Terminvergabe über „Kalender“ und „Termin anlegen“ mit zwei Interaktionen. Automatisch geprüft in tests/integration/test_quality_requirements.py, manuell im Browser. Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "NFA-12",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Testfälle mit ungültigen Eingaben“ erfüllt. Ungültige Eingaben führen zu deutschen Meldungen direkt am betroffenen Feld, die die Korrektur nennen, z. B. „Bitte ein gültiges Datum im Format TT.MM.JJJJ eingeben.“; unbekannte Adressen führen zu einer deutschen Fehlerseite. Automatisch geprüft in tests/unit/test_errors.py, tests/integration/test_user_administration.py, test_web.py und den Formulartests der Akte. Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "NFA-13",
+      "status": "Prüfung",
+      "comment": "Stand {date}: Informationen stehen nie nur in Farbe: Hinweise und Termine nennen Art und Status als Text, Pausen und Zeiten ohne Sprechstunde haben im Kalender ein Muster und eine Beschriftung. Automatisch geprüft in tests/integration/test_calendar.py. Offen bis zum Systemtest der Phase 3: Prüfung der Kontrastverhältnisse mit einem Kontrastwerkzeug. Stand: Commit {commit}."
+    },
+    {
+      "card": "NFA-14",
+      "status": "Prüfung",
+      "comment": "Stand {date}: Termin aus einem Fälligkeitshinweis umgesetzt (US-15): Der Hinweis öffnet die Terminvergabe mit Person, Terminart und Dauer vorbelegt (AE-26); bei einem Konflikt schlägt der Dialog den nächsten freien Termin vor. Offen bis zum Systemtest der Phase 3: Benutzertest mit einer Person ohne Einweisung und Zeitmessung. Stand: Commit {commit}."
+    },
+    {
+      "card": "NFA-15",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Messung mit Testdatensatz“ erfüllt. Mit 1.000 Personen aus dem Testdatengenerator (AE-29) bauen sich alle Seiten im Median in unter zwei Sekunden auf, die Fälligkeitsübersicht mit Recall-Prüfung aller Akten in unter fünf Sekunden. Automatisch geprüft in tests/performance/test_response_times.py (Median aus drei Aufrufen je Seite); die Messwerte folgen im Testdokument der Phase 3. Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "NFA-16",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Integrationstest mit zwei Sitzungen“ erfüllt. Zwei Sitzungen, die gleichzeitig denselben Zeitraum buchen, speichern genau einen Termin; parallele Recall-Prüfungen erzeugen keine doppelten Hinweise (AE-04, AE-28). Veraltete Formulare werden mit einer Meldung abgewiesen, keine Änderung geht unbemerkt verloren (AE-05). Automatisch geprüft in tests/integration/test_calendar.py, test_recall.py und test_transactions.py. Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "NFA-18",
+      "status": "Prüfung",
+      "comment": "Stand {date}: Drei Sitzungen mit verschiedenen Rollen speichern gleichzeitig, ohne dass eine Änderung verloren geht; automatisch geprüft in tests/integration/test_quality_requirements.py. In Edge bedienbar (Auslieferungstest A6). Offen bis zum Systemtest der Phase 3: Bedienung in Chrome und Firefox. Stand: Commit {commit}."
+    },
+    {
+      "card": "NFA-19",
+      "status": "Prüfung",
+      "comment": "Stand {date}: Auslieferungstest A1 bis A5 bestanden: Das Programmpaket startet per Doppelklick ohne Installation, auch nach Neustart, erzwungenem Beenden und Austausch des Programmordners (AE-06, AE-07). Durchgeführt auf dem Entwicklungsrechner. Offen bis zum Systemtest der Phase 3: Test auf einem sauberen Windows-System, z. B. in der Windows-Sandbox. Stand: Commit {commit}."
+    },
+    {
+      "card": "NFA-21",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Code-Review; Unit-Tests ohne Oberfläche“ erfüllt. Darstellung (web), Anwendungsfälle (services), Geschäftsregeln (domain) und Datenzugriff (persistence) liegen in getrennten Paketen (AE-01). Ein Test prüft die Importregeln: domain nutzt nur die Standardbibliothek, services und persistence kennen weder Flask noch das Paket web. Die Geschäftsregeln sind mit Unit-Tests ohne Oberfläche und Datenbank geprüft. Automatisch geprüft in tests/unit/test_architecture.py und den übrigen Unit-Tests. Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "NFA-22",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Abdeckungsbericht“ erfüllt. pytest-cov misst bei jedem Push die Zweigabdeckung, die CI schlägt unter 80 Prozent fehl (AE-08). Geschäftsregeln (domain) und Anwendungsfälle (services) sind zu über 90 Prozent abgedeckt. Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "NFA-23",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Linter ohne Befund; Code-Review“ erfüllt. Ruff prüft bei jedem Push PEP 8, Benennung und Docstrings nach PEP 257 ohne Befund, ruff format die Formatierung (AE-08). Bezeichner, Kommentare und Docstrings sind englisch, Texte der Oberfläche deutsch; das Code-Review gehört zu jeder Abnahme. Automatisch geprüft in der CI (GitHub Actions). Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "NFA-24",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Testfall: Daten nach Neustart, nach erzwungenem Beenden und nach Austausch der Programmdatei unverändert vorhanden“ erfüllt. Die Datenbank liegt in %LOCALAPPDATA%\\PraxisRecall außerhalb des Programmordners (AE-03). Auslieferungstest A2, A4 und A5 bestanden; automatisch geprüft in tests/unit/test_config.py und tests/integration/test_web.py. Nachweis im Stand von Commit {commit}."
+    }
+  ]
+}

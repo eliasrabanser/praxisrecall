@@ -3,10 +3,12 @@ Create the Kanban board of PraxisRecall on GitHub (AP 2.3).
 
 The script reads the backlog from board_backlog.json and uses the GitHub
 CLI (gh) to create the labels, one issue per user story of the Must
-scope and a GitHub project with all user stories and the work packages
+scope, one issue per non-functional requirement of the priorities Must
+and Should and a GitHub project with these cards and the work packages
 of phase 2 in the planned order (project documentation, section 3.1).
 Existing labels, issues, project items and the project itself are
-reused, so the script can safely be run again.
+reused, so the script can safely be run again; new cards start in the
+first column. Acceptances are recorded by record_acceptance.py.
 
 Usage in the project folder (Windows):
 
@@ -270,6 +272,97 @@ def story_body(story: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def quality_title(requirement: dict[str, Any]) -> str:
+    """
+    Build the issue title of a non-functional requirement.
+
+    input arguments:
+    - requirement: non-functional requirement from the backlog file
+    dependencies:
+    - none
+    output arguments:
+    Title of the issue, e.g. "NFA-07: Server nur lokal erreichbar"
+    """
+    return f"{requirement['id']}: {requirement['title']}"
+
+
+def quality_body(requirement: dict[str, Any]) -> str:
+    """
+    Build the Markdown text of a non-functional requirement issue.
+
+    The check criterion becomes a task, which is ticked when its proof is
+    recorded (record_acceptance.py).
+
+    input arguments:
+    - requirement: non-functional requirement from the backlog file
+    dependencies:
+    - none
+    output arguments:
+    Body of the issue in Markdown (str)
+    """
+    lines = [
+        f"**Nichtfunktionale Anforderung** ({requirement['characteristic']})",
+        "",
+        requirement["requirement"],
+        "",
+        "**Prüfkriterium**",
+        "",
+        f"- [ ] {requirement['check']}",
+    ]
+    references = (
+        ("User Stories", "stories"),
+        ("Architekturentscheidungen", "decisions"),
+    )
+    found = [
+        f"- {label}: {', '.join(requirement[key])}"
+        for label, key in references
+        if requirement.get(key)
+    ]
+    if found:
+        lines += ["", "**Bezug**", "", *found]
+    lines += ["", f"**Priorität:** {requirement['priority']}"]
+    table = requirement["table"]
+    lines += [
+        "",
+        f"_Quelle: Anforderungsdokument, Tabelle {table} (Phase 1)._",
+    ]
+    return "\n".join(lines)
+
+
+def issue_cards(backlog: dict[str, Any]) -> list[tuple[str, str, str, list]]:
+    """
+    List the issues of the board: user stories first, then the NFAs.
+
+    input arguments:
+    - backlog: content of the backlog file
+    dependencies:
+    - story_title, story_body, quality_title, quality_body
+    output arguments:
+    Tuples of card ID, title, body and labels (list)
+    """
+    cards = [
+        (
+            story["id"],
+            story_title(story),
+            story_body(story),
+            ["User Story", "Must", f"Iteration {story['iteration']}"],
+        )
+        for story in sorted(backlog["stories"], key=lambda entry: entry["id"])
+    ]
+    cards += [
+        (
+            item["id"],
+            quality_title(item),
+            quality_body(item),
+            ["NFA", item["priority"]],
+        )
+        for item in sorted(
+            backlog.get("quality", []), key=lambda entry: entry["id"]
+        )
+    ]
+    return cards
+
+
 def _issue_url(output: str) -> str:
     """
     Extract the URL of a new issue from the output of gh issue create.
@@ -337,22 +430,23 @@ def ensure_labels(
 
 
 def ensure_issues(
-    gh: GitHubCli, repo: str, stories: list[dict[str, Any]]
+    gh: GitHubCli, repo: str, cards: list[tuple[str, str, str, list]]
 ) -> dict[str, str]:
     """
-    Create one issue per user story unless it already exists.
+    Create one issue per card unless it already exists.
 
-    The issues are created in the order of the story numbers, so that
-    in a new repository issue #12 belongs to US-12.
+    The issues are created in the order of the cards, so that in a new
+    repository issue #12 belongs to US-12. An issue belongs to a card if
+    its title begins with the card ID.
 
     input arguments:
     - gh: GitHub CLI wrapper
     - repo: repository as OWNER/NAME
-    - stories: user stories from the backlog file
+    - cards: ID, title, body and labels per card (issue_cards)
     dependencies:
     - gh issue list, gh issue create
     output arguments:
-    URL of the issue per story ID (dict)
+    URL of the issue per card ID (dict)
     """
     output = gh.read(
         "issue",
@@ -368,31 +462,23 @@ def ensure_issues(
     )
     existing = {}
     for issue in _parse(output, []):
-        story_id = issue["title"].split(":", 1)[0].strip()
-        existing.setdefault(story_id, issue)
+        card_id = issue["title"].split(":", 1)[0].strip()
+        existing.setdefault(card_id, issue)
     urls = {}
     print("Issues")
-    for story in sorted(stories, key=lambda entry: entry["id"]):
-        if story["id"] in existing:
-            issue = existing[story["id"]]
-            urls[story["id"]] = issue["url"]
+    for card_id, title, body, labels in cards:
+        if card_id in existing:
+            issue = existing[card_id]
+            urls[card_id] = issue["url"]
             print(f"  vorhanden: #{issue['number']} {issue['title']}")
             continue
-        args = [
-            "issue",
-            "create",
-            "--repo",
-            repo,
-            "--title",
-            story_title(story),
-            "--body",
-            story_body(story),
-        ]
-        for label in ("User Story", "Must", f"Iteration {story['iteration']}"):
+        args = ["issue", "create", "--repo", repo, "--title", title]
+        args += ["--body", body]
+        for label in labels:
             args += ["--label", label]
         url = _issue_url(gh.change(*args))
-        urls[story["id"]] = url
-        print(f"  angelegt: {story_title(story)} ({url})")
+        urls[card_id] = url
+        print(f"  angelegt: {title} ({url})")
     return urls
 
 
@@ -504,14 +590,14 @@ def ensure_items(
     issue_urls: dict[str, str],
 ) -> None:
     """
-    Add stories and work packages to the project in backlog order.
+    Add stories, NFAs and work packages to the project in backlog order.
 
     input arguments:
     - gh: GitHub CLI wrapper
     - owner: owner of the project
     - number: number of the project
     - backlog: content of the backlog file
-    - issue_urls: URL of the issue per story ID
+    - issue_urls: URL of the issue per card ID
     dependencies:
     - gh project item-list, gh project item-add, gh project item-create
     output arguments:
@@ -696,7 +782,7 @@ def main(argv: list[str] | None = None) -> int:
         mode = " (Probelauf, es wird nichts geändert)" if args.dry_run else ""
         print(f"Repository: {repo}{mode}")
         ensure_labels(gh, repo, backlog["labels"])
-        issue_urls = ensure_issues(gh, repo, backlog["stories"])
+        issue_urls = ensure_issues(gh, repo, issue_cards(backlog))
         number, project_id, url = ensure_project(
             gh, args.owner, backlog["project"]
         )

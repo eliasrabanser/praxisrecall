@@ -11,6 +11,8 @@ from flask import Flask
 
 from praxisrecall.domain.clock import to_local
 
+_KILOBYTE = 1024
+
 
 def format_local_datetime(timestamp: datetime | None) -> str:
     """
@@ -190,6 +192,38 @@ def format_time(moment: datetime) -> str:
     return moment.strftime("%H:%M")
 
 
+def format_datetime(moment: datetime) -> str:
+    """
+    Format a local point in time with seconds, e.g. of a backup (D14).
+
+    input arguments:
+    - moment: local point in time without time zone
+    dependencies:
+    - none
+    output arguments:
+    Text such as "07.12.2026, 14:30:12 Uhr"
+    """
+    return moment.strftime("%d.%m.%Y, %H:%M:%S Uhr")
+
+
+def format_size(size: int) -> str:
+    """
+    Format the size of a file with a decimal comma (D14).
+
+    input arguments:
+    - size: size in bytes
+    dependencies:
+    - none
+    output arguments:
+    Text such as "512 Byte", "850 KB" or "4,2 MB"
+    """
+    if size < _KILOBYTE:
+        return f"{size} Byte"
+    if size < _KILOBYTE * _KILOBYTE:
+        return f"{size / _KILOBYTE:.0f} KB"
+    return f"{size / (_KILOBYTE * _KILOBYTE):.1f} MB".replace(".", ",")
+
+
 def register_filters(app: Flask) -> None:
     """
     Register the template filters of PraxisRecall.
@@ -198,7 +232,8 @@ def register_filters(app: Flask) -> None:
     - app: Flask application
     dependencies:
     - format_local_datetime, format_long_date, format_local_timestamp,
-      format_date, format_decimal, format_local_date
+      format_date, format_decimal, format_local_date, format_datetime,
+      format_size
     output arguments:
     none
     """
@@ -212,3 +247,5 @@ def register_filters(app: Flask) -> None:
     app.add_template_filter(format_day_month, "day_month")
     app.add_template_filter(format_day_short, "day_short")
     app.add_template_filter(format_time, "hhmm")
+    app.add_template_filter(format_datetime, "datetime_de")
+    app.add_template_filter(format_size, "size_de")

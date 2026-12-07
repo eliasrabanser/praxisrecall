@@ -15,6 +15,7 @@ from praxisrecall.domain.accounts import (
     unique_username,
     username_for,
 )
+from praxisrecall.persistence.models import SCHEMA_VERSION
 
 
 def _columns(connection: Connection, table: str) -> set[str]:
@@ -93,15 +94,39 @@ def split_account_names(connection: Connection) -> list[tuple[str, str]]:
     return [(account.username, username) for account, *_, username in changes]
 
 
-def upgrade(connection: Connection) -> list[tuple[str, str]]:
+def record_schema_version(connection: Connection) -> None:
     """
-    Bring a database of an earlier version to the current schema.
+    Record the current schema version in the system information.
 
     input arguments:
     - connection: open connection inside a writing transaction
     dependencies:
-    - split_account_names
+    - SCHEMA_VERSION
+    output arguments:
+    none; a new database without system information stays unchanged
+    """
+    connection.execute(
+        text(
+            "UPDATE system_info SET schema_version = :version "
+            "WHERE schema_version < :version"
+        ),
+        {"version": SCHEMA_VERSION},
+    )
+
+
+def upgrade(connection: Connection) -> list[tuple[str, str]]:
+    """
+    Bring a database of an earlier version to the current schema.
+
+    Runs on every start and after every restore of a backup (NFA-17).
+
+    input arguments:
+    - connection: open connection inside a writing transaction
+    dependencies:
+    - split_account_names, record_schema_version
     output arguments:
     Pairs of former and new user names changed by the update (list)
     """
-    return split_account_names(connection)
+    renamed = split_account_names(connection)
+    record_schema_version(connection)
+    return renamed

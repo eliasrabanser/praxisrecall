@@ -106,6 +106,12 @@ def navigation_for(user: SessionUser | None) -> list[NavItem]:
         NavItem(
             "Zugriffsprotokoll", "admin.access_log", Permission.ACCESS_LOG_READ
         ),
+        NavItem(
+            "Datensicherung",
+            "backup.overview",
+            Permission.BACKUP,
+            prefix="backup.",
+        ),
     ]
     return [
         item

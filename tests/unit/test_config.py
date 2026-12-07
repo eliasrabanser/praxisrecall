@@ -14,6 +14,7 @@ from praxisrecall.config import (
     default_data_dir,
     load_or_create_secret_key,
     program_dir,
+    renew_secret_key,
 )
 
 
@@ -77,6 +78,22 @@ def test_secret_keys_differ_between_installations(tmp_path):
     first = load_or_create_secret_key(tmp_path / "a.key")
     second = load_or_create_secret_key(tmp_path / "b.key")
     assert first != second
+
+
+def test_renewed_secret_key_replaces_the_stored_one(tmp_path):
+    """A restore ends all sessions, also after a restart (NFA-17)."""
+    path = tmp_path / "secret.key"
+    first = load_or_create_secret_key(path)
+    renewed = renew_secret_key(path)
+    assert renewed != first
+    assert len(renewed) == 64
+    assert load_or_create_secret_key(path) == renewed
+
+
+def test_backup_folder_is_remembered_in_the_data_directory(tmp_path):
+    """The chosen backup folder lies outside the database (NFA-17)."""
+    settings = Settings(data_dir=tmp_path)
+    assert settings.backup_folder_path.parent == tmp_path
 
 
 def test_test_data_are_created_unless_switched_off(tmp_path):

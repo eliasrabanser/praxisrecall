@@ -22,6 +22,10 @@
 - 40 Namen von Terminen in der Wochenansicht, weil die Terminzellen benachbarte Zeilen überlagern. Ihre Farben prüft der Test `tests/unit/test_contrast.py`, auch für abgeschlossene Termine, die mit 75 % Deckkraft erscheinen; der niedrigste Wert liegt bei 5,75 : 1.
 - 52 Trennzeichen „·“ und Pfeile „→“, die für Screenreader ausgeblendet sind. Als reine Dekoration fallen sie nicht unter 1.4.3.
 
+## Nachtrag: Datensicherung (D14)
+
+Am 07.12.2026 mit demselben Werkzeug und denselben Regeln geprüft: Datensicherung ohne Ordner, mit Fehlermeldung am Feld, mit Liste, Hinweis zum Laufwerk und Plakette „Vor Wiederherstellung“, Bestätigung der Wiederherstellung und Ablehnung einer ungültigen Datei. 5 Zustände mit 134 geprüften Textelementen, **kein Verstoß**, kein Element ohne Bewertung. Der Dialog verwendet nur Farbpaare, die der Test des Stylesheets bereits abdeckt.
+
 ## Fortlaufende Prüfung
 
 `tests/unit/test_contrast.py` berechnet bei jedem Push die Kontrastverhältnisse aller 134 Paare aus Text- und Hintergrundfarbe des Stylesheets nach der Formel der WCAG. Der niedrigste Wert liegt bei 4,73 : 1 (Rollenbezeichnung in der Navigation).

@@ -2,7 +2,7 @@
 
 Webbasierte Praxisverwaltung mit regelbasiertem Recall-System für kleine Hausarztpraxen. Prototyp im Rahmen des Portfolios DLMCSPSE01_D „Projekt: Software Engineering“ (IU Internationale Hochschule). Die Anwendung arbeitet ausschließlich mit synthetischen Testdaten und ist nicht für den klinischen Einsatz bestimmt.
 
-**Stand:** Phase 2, Iterationen 1 und 2 – Iteration 1: Anmeldung mit Rollen, Sitzungsablauf, Kontosperre, Rechteprüfung nach der Rechtematrix, CSRF-Schutz, Benutzerverwaltung, Zugriffsprotokoll, Änderungshistorie Stammdaten mit Patientensuche und Einwilligungen sowie die Krankenakte mit Übersicht, Diagnosen, Allergien, Medikation, Vitalwerten, Impfungen und Vorsorge. Dazu kommen die Änderungshistorie jeder Akte mit allen Versionen eines Eintrags und der Export der Akte als JSON-Datei. Iteration 2: Sprechzeiten, Terminvergabe mit Konfliktprüfung und der Kalender mit Tages- und Wochenansicht, die Recall-Prüfung mit Fälligkeitsübersicht, fälligen Maßnahmen in der Akte, Termin aus einem Hinweis und Verwaltung der Recall-Regeln sowie synthetische Testdaten beim ersten Start.
+**Stand:** Phase 2, Iterationen 1 und 2 – Iteration 1: Anmeldung mit Rollen, Sitzungsablauf, Kontosperre, Rechteprüfung nach der Rechtematrix, CSRF-Schutz, Benutzerverwaltung, Zugriffsprotokoll, Änderungshistorie Stammdaten mit Patientensuche und Einwilligungen sowie die Krankenakte mit Übersicht, Diagnosen, Allergien, Medikation, Vitalwerten, Impfungen und Vorsorge. Dazu kommen die Änderungshistorie jeder Akte mit allen Versionen eines Eintrags und der Export der Akte als JSON-Datei. Iteration 2: Sprechzeiten, Terminvergabe mit Konfliktprüfung und der Kalender mit Tages- und Wochenansicht, die Recall-Prüfung mit Fälligkeitsübersicht, fälligen Maßnahmen in der Akte, Termin aus einem Hinweis und Verwaltung der Recall-Regeln, synthetische Testdaten beim ersten Start sowie Datensicherung und Wiederherstellung (NFA-17).
 
 ## Programmpaket starten
 
@@ -37,6 +37,12 @@ Beim ersten Start mit einem leeren Datenverzeichnis erzeugt PraxisRecall synthet
 - Fällige, überfällige und eingeplante Maßnahmen sowie fehlende Impfungen („Daten unvollständig“).
 
 E-Mail-Adressen verwenden die Beispieldomain `example.org`, Telefonnummern den Berliner Bereich 030 23125 000 bis 999, den die Bundesnetzagentur für Medienproduktionen bereitstellt. Ein fester Startwert macht die Daten reproduzierbar; die Personen sind an jedem Starttag dieselben, nur die Datumsangaben richten sich nach dem Tag. Ein weiterer Start ändert die Daten nicht; neue Testdaten entstehen mit einem neuen, leeren Datenverzeichnis (siehe Umgebungsvariablen). Die Antwortzeiten nach NFA-15 misst `.\.venv\Scripts\python.exe -m pytest tests\performance -s` mit 1.000 Personen.
+
+## Datensicherung
+
+Im Dialog „Datensicherung“ erstellt die Administration eine vollständige Kopie der Datenbank in einem Sicherungsordner, am besten auf einem anderen Laufwerk wie einer USB-Festplatte oder einem Netzlaufwerk (NFA-17). Jede Sicherung ist eine einzelne Datei `praxisrecall-sicherung-JJJJ-MM-TT-hhmmss.db`; die Arbeitsplätze arbeiten währenddessen weiter. Liegt der Ordner auf dem Laufwerk der Praxisdaten, weist der Dialog darauf hin.
+
+Jede Sicherung der Liste lässt sich wiederherstellen. PraxisRecall prüft die Datei, sichert vorher automatisch den aktuellen Stand (`…-vor-wiederherstellung.db`) und ersetzt dann alle Daten im laufenden Betrieb; danach melden sich alle neu an. Sicherungen einer früheren Programmversion werden dabei auf den aktuellen Stand gebracht (AE-31, AE-33). Sicherungen enthalten alle Patientendaten unverschlüsselt und gehören auf geschützte Datenträger.
 
 ## Entwicklung
 
@@ -96,7 +102,7 @@ packaging/       Programmsymbol
 
 ## Dokumentation
 
-- `docs/entscheidungen.md` – Architektur- und Technologieentscheidungen (AE-01 bis AE-32)
+- `docs/entscheidungen.md` – Architektur- und Technologieentscheidungen (AE-01 bis AE-33)
 - `docs/aenderungen.md` – Änderungen an Anforderungen und Spezifikation gegenüber Phase 1
 - `docs/auslieferungstest.md` – Prüfprotokoll des Windows-Auslieferungstests
 - `docs/nachweise/kontrastpruefung.md` – Kontrastprüfung aller Seiten (NFA-13)

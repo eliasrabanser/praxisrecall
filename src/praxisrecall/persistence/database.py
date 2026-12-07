@@ -10,9 +10,11 @@ of it. The engine therefore emits its own BEGIN at the start of every
 transaction: BEGIN DEFERRED for reading and BEGIN IMMEDIATE for writing
 units of work. A writing unit of work thus holds the write lock from
 its first statement on, and checks and changes of two workstations
-cannot interleave (GR-18, NFA-16).
+cannot interleave (GR-18, NFA-16). Backups and restores copy the file
+with the online backup API of SQLite (NFA-17, AE-33).
 """
 
+from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import Any
 
@@ -20,12 +22,16 @@ from sqlalchemy import URL, Connection, Engine, MetaData, create_engine, event
 from sqlalchemy.orm import sessionmaker
 
 from praxisrecall.domain.patients import compare_names
+from praxisrecall.persistence.backup import copy_database, restore_database
+from praxisrecall.persistence.gate import MaintenanceGate
 from praxisrecall.persistence.migrations import upgrade
 from praxisrecall.persistence.models import Base
 from praxisrecall.persistence.unit_of_work import UnitOfWork
 
 #: Maximum time a unit of work waits for the write lock.
 BUSY_TIMEOUT_SECONDS = 10
+#: Maximum time a restore waits for running units of work (NFA-17).
+MAINTENANCE_TIMEOUT_SECONDS = 30
 BEGIN_MODE_OPTION = "praxisrecall_begin_mode"
 READ_MODE = "read"
 WRITE_MODE = "write"
@@ -93,6 +99,8 @@ class Database:
     """
     SQLite practice database with reading and writing units of work.
 
+    Units of work pass a gate that a restore closes (AE-33).
+
     attributes:
     - path: path of the database file
     - engine: SQLAlchemy engine for reading transactions
@@ -125,6 +133,7 @@ class Database:
         self._write_sessions = sessionmaker(
             bind=self._write_engine, expire_on_commit=False
         )
+        self._gate = MaintenanceGate()
 
     def create_schema(self, metadata: MetaData = Base.metadata) -> None:
         """
@@ -166,7 +175,62 @@ class Database:
         A unit of work to be used in a with block (UnitOfWork)
         """
         factory = self._write_sessions if write else self._read_sessions
-        return UnitOfWork(factory, write=write)
+        return UnitOfWork(factory, write=write, gate=self._gate)
+
+    def exclusive(
+        self, timeout: float = MAINTENANCE_TIMEOUT_SECONDS
+    ) -> AbstractContextManager[None]:
+        """
+        Reserve the database for a maintenance task (NFA-17, AE-33).
+
+        Inside the with block no unit of work of another thread runs;
+        those that start meanwhile wait until the block has ended.
+
+        input arguments:
+        - timeout: longest wait in seconds for running units of work
+        dependencies:
+        - MaintenanceGate.closed
+        output arguments:
+        Context manager without value; raises TimeoutError
+        """
+        return self._gate.closed(timeout)
+
+    def backup_to(self, target: Path) -> None:
+        """
+        Copy the database consistently into a new file (NFA-17).
+
+        input arguments:
+        - target: path of the copy; an existing file is overwritten
+        dependencies:
+        - copy_database, MaintenanceGate.passage
+        output arguments:
+        none; raises sqlite3.Error or OSError if the copy fails
+        """
+        with self._gate.passage():
+            copy_database(self.path, target)
+
+    def restore_from(self, source: Path) -> None:
+        """
+        Replace all data with those of a checked backup (NFA-17).
+
+        Must run inside the with block of exclusive(). Open connections
+        are closed before and after, so that every later unit of work
+        reads the restored file.
+
+        input arguments:
+        - source: path of the checked local copy of a backup
+        dependencies:
+        - restore_database, dispose
+        output arguments:
+        none; raises RestoreFailedError, the data are unchanged then
+        """
+        if not self._gate.held():
+            raise RuntimeError("A restore requires exclusive().")
+        self.dispose()
+        try:
+            restore_database(source, self.path)
+        finally:
+            self.dispose()
 
     def dispose(self) -> None:
         """

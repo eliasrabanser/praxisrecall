@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Daten wiederherstellen{% endblock %}
+
+{% macro counts(contents) -%}
+{{ contents.patients }} {{ "Patient:in" if contents.patients == 1 else "Patient:innen" }}, {{ contents.accounts }} {{ "Benutzerkonto" if contents.accounts == 1 else "Benutzerkonten" }}
+{%- endmacro %}
+
+{% block content %}
+<header class="page-header">
+  <p class="breadcrumb"><a href="{{ url_for('backup.overview') }}">Datensicherung</a></p>
+  <h1 class="page-title">Daten wiederherstellen</h1>
+</header>
+
+{% if error and not confirm_error and error != details.problem %}
+<p class="message message-error" role="alert">{{ error }}</p>
+{% endif %}
+
+<div class="form-stack">
+  <section class="panel form-narrow" aria-labelledby="titel-sicherung">
+    <h2 class="panel-title" id="titel-sicherung">Gewählte Sicherung</h2>
+    <dl class="facts">
+      <dt>Erstellt am</dt>
+      <dd>{{ details.file.created_at | datetime_de }}</dd>
+      <dt>Anlass</dt>
+      <dd>{{ details.file.kind.label }}</dd>
+      <dt>Datei</dt>
+      <dd class="mono">{{ details.file.name }}</dd>
+      <dt>Größe</dt>
+      <dd>{{ details.file.size | size_de }}</dd>
+      {% if details.contents %}
+      <dt>Inhalt</dt>
+      <dd>{{ counts(details.contents) }}</dd>
+      <dt>Aktueller Stand</dt>
+      <dd>{{ counts(details.current) }}</dd>
+      {% endif %}
+    </dl>
+  </section>
+
+  {% if details.problem %}
+  <p class="message message-error" role="alert">{{ details.problem }}</p>
+  <p><a class="button button-secondary" href="{{ url_for('backup.overview') }}">Zurück zur Datensicherung</a></p>
+  {% else %}
+  <form class="form form-narrow panel" method="post" action="{{ url_for('backup.restore') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="datei" value="{{ details.file.name }}">
+    <div class="message message-warning" id="hinweis-wiederherstellung">
+      <p><strong>Alle Änderungen seit dieser Sicherung gehen verloren.</strong></p>
+      <p>PraxisRecall sichert vorher automatisch den aktuellen Stand in den Sicherungsordner. Danach enden alle Sitzungen, auch diese; alle Personen melden sich neu an.</p>
+    </div>
+    <div class="field{% if confirm_error %} has-error{% endif %}">
+      <div class="field-check">
+        <input id="bestaetigung" name="bestaetigung" type="checkbox" value="ja" required{% if confirm_error %} aria-invalid="true" aria-describedby="bestaetigung-fehler"{% else %} aria-describedby="hinweis-wiederherstellung"{% endif %}>
+        <label for="bestaetigung">Mir ist bewusst, dass alle Änderungen seit dieser Sicherung verloren gehen.</label>
+      </div>
+      {% if confirm_error %}
+      <p class="field-error" id="bestaetigung-fehler">{{ error }}</p>
+      {% endif %}
+    </div>
+    <div class="form-actions">
+      <button class="button" type="submit">Jetzt wiederherstellen</button>
+      <a class="button button-secondary" href="{{ url_for('backup.overview') }}">Abbrechen</a>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

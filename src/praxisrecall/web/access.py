@@ -5,8 +5,13 @@ Every view declares who may call it: everybody (public), every
 logged-in person (login_required) or persons whose role has a certain
 permission (requires). A view without declaration cannot be called at
 all, so a forgotten check never opens an area (secure by default).
+
+A session belongs to the secret key it was started with. A restore of
+a backup replaces the key and so ends all sessions (NFA-17, AE-33).
 """
 
+import hashlib
+import hmac
 from collections.abc import Callable
 from datetime import datetime
 
@@ -22,6 +27,7 @@ from flask import (
     url_for,
 )
 
+from praxisrecall.config import renew_secret_key
 from praxisrecall.domain.accounts import session_expired
 from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.permissions import Permission, has_permission
@@ -31,6 +37,13 @@ PUBLIC = "public"
 LOGIN = "login"
 USER_KEY = "user_id"
 ACTIVITY_KEY = "last_activity"
+#: Identifies the secret key a session was started with.
+KEY_ID_KEY = "key_id"
+_KEY_ID_LABEL = b"praxisrecall-sitzung"
+MSG_SESSION_RESTORED = (
+    "Die Administration hat den Datenbestand aus einer Sicherung "
+    "wiederhergestellt. Bitte erneut anmelden."
+)
 _ACCESS_ATTRIBUTE = "praxisrecall_access"
 _PASSIVE_ATTRIBUTE = "praxisrecall_passive"
 #: Endpoints usable while the initial password has to be changed.
@@ -133,20 +146,73 @@ def _parse_time(value: str | None) -> datetime | None:
         return None
 
 
-def _load_user() -> None:
+def session_key_id() -> str:
     """
-    Load the logged-in person and end inactive sessions (NFA-05).
+    Identify the current secret key for the session.
+
+    The value is derived with HMAC, so it reveals nothing about the key.
 
     input arguments:
     - none
     dependencies:
-    - AccountService, AuditService, session_expired
+    - flask.current_app (secret key)
+    output arguments:
+    Identifier of 16 hexadecimal digits (str)
+    """
+    key = current_app.secret_key.encode("ascii")
+    digest = hmac.new(key, _KEY_ID_LABEL, hashlib.sha256)
+    return digest.hexdigest()[:16]
+
+
+def end_all_sessions() -> None:
+    """
+    End every session, the current one included (NFA-17, AE-33).
+
+    A new secret key replaces the old one and is stored for restarts.
+    The old key remains valid for reading cookies until the next start,
+    so that ended sessions can be recognised and their persons informed.
+
+    input arguments:
+    - none
+    dependencies:
+    - renew_secret_key, Settings.secret_key_path
+    output arguments:
+    none
+    """
+    app = current_app
+    previous = app.secret_key
+    fallbacks = app.config.get("SECRET_KEY_FALLBACKS") or []
+    app.config["SECRET_KEY_FALLBACKS"] = [*fallbacks, previous]
+    app.config["SECRET_KEY"] = renew_secret_key(
+        services().settings.secret_key_path
+    )
+    session.clear()
+
+
+def _load_user() -> None:
+    """
+    Load the logged-in person and end inactive sessions (NFA-05).
+
+    Sessions started before a restore are ended first, before their
+    account is looked up in the restored data (NFA-17).
+
+    input arguments:
+    - none
+    dependencies:
+    - AccountService, AuditService, session_expired, session_key_id
     output arguments:
     none; sets g.user to the person or None
     """
     g.user = None
     user_id = session.get(USER_KEY)
     if user_id is None:
+        return
+    if session.get(KEY_ID_KEY) != session_key_id():
+        # Sessions of an earlier version have no key identifier.
+        restored = KEY_ID_KEY in session
+        session.clear()
+        if restored:
+            flash(MSG_SESSION_RESTORED, "info")
         return
     now = services().clock()
     last_activity = _parse_time(session.get(ACTIVITY_KEY))

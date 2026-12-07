@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_forms.html" import input_field %}
+
+{% block title %}Datensicherung{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <h1 class="page-title">Datensicherung</h1>
+  <p class="lead">Vollständige Kopien der Datenbank in einem Sicherungsordner ablegen und den Datenbestand bei Bedarf daraus wiederherstellen.</p>
+</header>
+
+<form class="form form-narrow panel" method="post" action="{{ url_for('backup.overview') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2 class="panel-title">Sicherung erstellen</h2>
+  {{ input_field("folder", "Sicherungsordner", folder, errors, autocomplete="off", maxlength=500, placeholder="z. B. E:\\PraxisRecall-Sicherung", hint="Am besten ein anderes Laufwerk, etwa eine USB-Festplatte oder ein Netzlaufwerk. Ein fehlender Ordner wird angelegt.") }}
+  {% if overview.same_drive and not errors %}
+  <div class="message message-warning" id="hinweis-laufwerk">
+    <p><strong>Gleiches Laufwerk wie die Praxisdaten.</strong></p>
+    <p>Fällt dieses Laufwerk aus, sind auch die Sicherungen verloren. Bitte einen Ordner auf einem anderen Laufwerk wählen.</p>
+  </div>
+  {% endif %}
+  <div class="form-actions">
+    <button class="button" type="submit" name="aktion" value="sichern">Sicherung erstellen</button>
+    <button class="button button-secondary" type="submit" name="aktion" value="ordner">Ordner übernehmen</button>
+  </div>
+  <p class="panel-note">Eine Sicherung enthält alle Patientendaten unverschlüsselt. Datenträger mit Sicherungen bitte verschlossen aufbewahren und nicht weitergeben.</p>
+</form>
+
+<section class="section-gap" aria-labelledby="titel-sicherungen">
+  <h2 class="section-title" id="titel-sicherungen">Vorhandene Sicherungen</h2>
+  {% if overview.folder is none %}
+  <p class="empty-state">Noch kein Sicherungsordner festgelegt.</p>
+  {% elif not overview.reachable %}
+  <p class="message message-error" role="alert">Der Sicherungsordner <span class="mono">{{ overview.folder }}</span> ist nicht erreichbar. Bitte prüfen, ob das Laufwerk angeschlossen ist.</p>
+  {% elif overview.backups %}
+  <p class="panel-text section-gap-bottom">Im Ordner <span class="mono">{{ overview.folder }}</span>, neueste zuerst. Vor jeder Wiederherstellung sichert PraxisRecall den aktuellen Stand automatisch.</p>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Erstellt am</th>
+          <th scope="col">Anlass</th>
+          <th scope="col">Datei</th>
+          <th scope="col">Größe</th>
+          <th scope="col"><span class="visually-hidden">Aktion</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for backup in overview.backups %}
+        <tr>
+          <td class="nowrap">{{ backup.created_at | datetime_de }}</td>
+          <td class="nowrap">{% if backup.kind.value == "before_restore" %}<span class="badge badge-info">{{ backup.kind.label }}</span>{% else %}{{ backup.kind.label }}{% endif %}</td>
+          <td class="mono">{{ backup.name }}</td>
+          <td class="nowrap">{{ backup.size | size_de }}</td>
+          <td class="cell-action"><a href="{{ url_for('backup.confirm_restore', datei=backup.name) }}">Wiederherstellen<span class="visually-hidden">: Sicherung vom {{ backup.created_at | datetime_de }}</span></a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-state">Im Ordner <span class="mono">{{ overview.folder }}</span> liegen noch keine Sicherungen.</p>
+  {% endif %}
+</section>
+{% endblock %}

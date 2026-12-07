@@ -22,6 +22,9 @@ DATABASE_FILENAME = "praxisrecall.db"
 # File name only; the key itself is generated at runtime.
 SECRET_KEY_FILENAME = "secret.key"  # noqa: S105
 LOG_DIRNAME = "logs"
+#: Remembers the backup folder chosen in D14 (NFA-17); a restore does
+#: not change it, because it lies outside the database.
+BACKUP_FOLDER_FILENAME = "backup_folder.txt"
 
 # Environment variables for development, tests and special setups.
 ENV_DATA_DIR = "PRAXISRECALL_DATA_DIR"
@@ -118,6 +121,23 @@ def load_or_create_secret_key(path: Path) -> str:
         key = path.read_text(encoding="ascii").strip()
         if len(key) >= 64:
             return key
+    return renew_secret_key(path)
+
+
+def renew_secret_key(path: Path) -> str:
+    """
+    Create a new secret key and store it in place of the old one.
+
+    Session cookies signed with the old key become invalid, so a new
+    key ends all sessions, also after a restart (NFA-17, AE-33).
+
+    input arguments:
+    - path: path of the key file
+    dependencies:
+    - none
+    output arguments:
+    The new secret key as hexadecimal string
+    """
     key = secrets.token_hex(32)
     # Restrict the file to its owner where the platform supports it.
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
@@ -205,6 +225,11 @@ class Settings:
     def log_dir(self) -> Path:
         """Return the directory of the technical log files."""
         return self.data_dir / LOG_DIRNAME
+
+    @property
+    def backup_folder_path(self) -> Path:
+        """Return the path of the file naming the backup folder."""
+        return self.data_dir / BACKUP_FOLDER_FILENAME
 
     @classmethod
     def from_environment(

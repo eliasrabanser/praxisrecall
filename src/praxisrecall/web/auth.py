@@ -22,9 +22,11 @@ from praxisrecall.domain.errors import ValidationError
 from praxisrecall.services.account_service import AuthenticationError
 from praxisrecall.web.access import (
     ACTIVITY_KEY,
+    KEY_ID_KEY,
     USER_KEY,
     login_required,
     public,
+    session_key_id,
 )
 from praxisrecall.web.context import services
 from praxisrecall.web.csrf import renew_csrf_token
@@ -60,6 +62,7 @@ def login() -> str | Response:
         else:
             session.clear()
             session[USER_KEY] = user.id
+            session[KEY_ID_KEY] = session_key_id()
             session[ACTIVITY_KEY] = services().clock().isoformat()
             renew_csrf_token()
             return redirect(url_for("main.index"))

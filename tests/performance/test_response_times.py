@@ -133,6 +133,7 @@ def test_pages_are_built_within_the_limits(loaded):
             PAGE_LIMIT,
         ),
         ("Recall-Regeln", admin, "/verwaltung/regeln", PAGE_LIMIT),
+        ("Datensicherung", admin, "/verwaltung/datensicherung", PAGE_LIMIT),
         (
             "Recall-Regel mit Vorschau",
             admin,

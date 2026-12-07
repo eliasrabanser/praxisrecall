@@ -15,6 +15,7 @@ from praxisrecall.config import Settings
 from praxisrecall.persistence.database import Database
 from praxisrecall.services.account_service import AccountService
 from praxisrecall.services.audit_service import AuditService
+from praxisrecall.services.backup_service import BackupService
 from praxisrecall.services.calendar_service import CalendarService
 from praxisrecall.services.export_service import ExportService
 from praxisrecall.services.measure_service import MeasureService
@@ -55,6 +56,7 @@ class AppServices:
     - calendar: service for office hours, appointments and calendar
     - recall: service for the overview of due measures
     - rules: service for the administration of recall rules
+    - backups: service for data backup and restore (D14)
     """
 
     settings: Settings
@@ -73,6 +75,7 @@ class AppServices:
     calendar: CalendarService
     recall: RecallService
     rules: RuleService
+    backups: BackupService
 
 
 def services() -> AppServices:

@@ -50,7 +50,11 @@ def test_administration_navigation_lists_its_areas(web):
     """The administration reaches all its dialogs via the navigation."""
     web.login("thomas.brandt")
     page = web.client.get("/").get_data(as_text=True)
-    for link in ("/verwaltung/benutzer", "/verwaltung/zugriffsprotokoll"):
+    for link in (
+        "/verwaltung/benutzer",
+        "/verwaltung/zugriffsprotokoll",
+        "/verwaltung/datensicherung",
+    ):
         assert f'href="{link}"' in page
 
 

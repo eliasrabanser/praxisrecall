@@ -127,6 +127,11 @@
       "card": "NFA-13",
       "status": "Fertig",
       "comment": "Abgenommen am {date}: Prüfkriterium „Prüfung mit Kontrastwerkzeug“ erfüllt. axe-core 4.14.1 hat 34 Seiten und Zustände aller Rollen mit 3.649 Textelementen geprüft, darunter Formulare mit Fehlermeldungen: kein Text unter 4,5 : 1 (docs/nachweise/kontrastpruefung.md). Zusätzlich berechnet ein Test bei jedem Push das Kontrastverhältnis aller 134 Paare aus Text- und Hintergrundfarbe des Stylesheets, auch für abgeschlossene Termine im Kalender; der niedrigste Wert liegt bei 4,73 : 1. Informationen stehen nie nur in Farbe: Art und Status stehen als Text, Pausen und Zeiten ohne Sprechstunde haben Muster und Beschriftung. Automatisch geprüft in tests/unit/test_contrast.py und tests/integration/test_calendar.py. Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "NFA-17",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Testfall Sicherung und Wiederherstellung“ erfüllt. Im neuen Dialog D14 erstellt die Administration eine vollständige Sicherung der Datenbank als eine Datei in einem Sicherungsordner; liegt der Ordner auf dem Laufwerk der Praxisdaten, weist der Dialog darauf hin (Ä-29). Testfall: Person A anlegen, Sicherung erstellen, Person B anlegen, Sicherung wiederherstellen. Danach ist A vorhanden und B nicht; der Stand davor liegt als automatische Sicherung im Ordner und lässt sich ebenso wiederherstellen. Die Wiederherstellung läuft im laufenden Betrieb: PraxisRecall prüft die Datei (Integrität, Schemaversion, Konto der Administration), sichert den aktuellen Stand, ersetzt die Daten, während Anfragen anderer Arbeitsplätze warten, und beendet alle Sitzungen (AE-33). Automatisch geprüft in tests/integration/test_backup.py, auch mit beschädigten, fremden und älteren Sicherungen sowie Schreibfehlern, und in tests/unit/test_backups.py; im Browser mit laufendem Server und gleichzeitigen Anfragen einer zweiten Sitzung geprüft. Nachweis im Stand von Commit {commit}."
     }
   ]
 }

@@ -2,7 +2,9 @@
 Actions recorded in the access protocol (NFA-03, US-19).
 
 Besides every access to a patient record, the protocol records logins
-and logouts, so that unauthorized access attempts become visible.
+and logouts, so that unauthorized access attempts become visible. It
+also records backups and restores, which copy or replace all patient
+data at once (NFA-17).
 """
 
 from enum import StrEnum
@@ -39,6 +41,8 @@ class AccessAction(StrEnum):
     APPOINTMENT_CANCELLED = "appointment_cancelled"
     APPOINTMENT_COMPLETED = "appointment_completed"
     VIEWED_DUE_LIST = "viewed_due_list"
+    BACKUP_CREATED = "backup_created"
+    BACKUP_RESTORED = "backup_restored"
 
     @property
     def label(self) -> str:
@@ -74,6 +78,8 @@ _LABELS = {
     AccessAction.APPOINTMENT_CANCELLED: "Termin abgesagt",
     AccessAction.APPOINTMENT_COMPLETED: "Termin abgeschlossen",
     AccessAction.VIEWED_DUE_LIST: "Fälligkeitsübersicht geöffnet",
+    AccessAction.BACKUP_CREATED: "Datensicherung erstellt",
+    AccessAction.BACKUP_RESTORED: "Datensicherung wiederhergestellt",
 }
 
 

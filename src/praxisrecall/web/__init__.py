@@ -18,6 +18,7 @@ from praxisrecall.domain.permissions import Permission
 from praxisrecall.persistence.database import Database
 from praxisrecall.services.account_service import AccountService
 from praxisrecall.services.audit_service import AuditService
+from praxisrecall.services.backup_service import BackupService
 from praxisrecall.services.calendar_service import CalendarService
 from praxisrecall.services.export_service import ExportService
 from praxisrecall.services.measure_service import MeasureService
@@ -35,6 +36,7 @@ from praxisrecall.services.vitals_service import VitalsService
 from praxisrecall.web import (
     admin,
     auth,
+    backup,
     calendar,
     due,
     history,
@@ -121,6 +123,7 @@ def create_app(
         calendar=CalendarService(database, clock),
         recall=RecallService(database, clock),
         rules=rule_service,
+        backups=BackupService(database, settings, clock),
     )
     register_security(app)
     register_csrf(app)
@@ -140,6 +143,7 @@ def create_app(
     app.register_blueprint(calendar.register_bp)
     app.register_blueprint(due.bp)
     app.register_blueprint(rules.bp)
+    app.register_blueprint(backup.bp)
     app.add_template_global(can, "can")
     app.add_template_global(Permission, "Permission")
     return app

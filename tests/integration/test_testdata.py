@@ -147,9 +147,9 @@ def test_test_accounts_for_every_role(generated, services, web):
     ]
     assert staff[Role.ADMINISTRATION] == ["Thomas Brandt"]
     for username, name in (
-        ("lang", "Dr. Miriam Lang"),
-        ("roth", "Jana Roth"),
-        ("arslan", "Selin Arslan"),
+        ("miriam.lang", "Dr. Miriam Lang"),
+        ("jana.roth", "Jana Roth"),
+        ("selin.arslan", "Selin Arslan"),
     ):
         web.post("/abmelden")
         web.login(username)
@@ -274,7 +274,7 @@ def test_entries_have_a_change_history(generated, services, web):
         ),
     )
     assert sorted(recorded) == sorted(diagnoses)
-    web.login("keller")
+    web.login("sabine.keller")
     patient = scalars(services, select(Diagnosis.patient_id))[0]
     history = web.client.get(f"/patienten/{patient}/historie")
     assert history.status_code == 200
@@ -283,7 +283,7 @@ def test_entries_have_a_change_history(generated, services, web):
 
 def test_pages_work_with_the_test_data(generated, services, web):
     """Start page, overview of due measures, calendar and records."""
-    web.login("weber")
+    web.login("laura.weber")
     for url in (
         "/",
         "/patienten/",

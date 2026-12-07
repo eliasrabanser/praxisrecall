@@ -31,7 +31,7 @@ VITALS = {
 CONFLICT = "zwischenzeitlich von einer anderen Person geändert"
 
 
-def new_record(web, services, username="weber"):
+def new_record(web, services, username="laura.weber"):
     """Create a patient and return the record address."""
     web.login(username)
     web.post("/patienten/neu", ANNA)
@@ -66,7 +66,7 @@ def vaccination(services, **changes):
         "vaccine": "Td-Impfstoff",
         "performed_on": "12.03.2025",
         "batch_number": "AB1234",
-        "vaccinated_by": str(account_id(services, "keller")),
+        "vaccinated_by": str(account_id(services, "sabine.keller")),
         "external_source": "",
         **changes,
     }
@@ -186,7 +186,7 @@ def test_only_doctors_can_be_responsible(web, services):
     rejected = web.post(
         f"{url}/impfungen/neu",
         vaccination(
-            services, vaccinated_by=str(account_id(services, "weber"))
+            services, vaccinated_by=str(account_id(services, "laura.weber"))
         ),
     )
     assert "Bitte die externe Stelle angeben" in rejected.get_data(
@@ -198,11 +198,11 @@ def test_only_doctors_can_be_responsible(web, services):
 def test_doctor_is_preselected_only_for_doctors(web, services):
     """Doctors are preselected, MFA choose the doctor themselves."""
     url = new_record(web, services)
-    keller = account_id(services, "keller")
+    keller = account_id(services, "sabine.keller")
     selected = f'<option value="{keller}" selected>'
     assert selected not in page(web, f"{url}/impfungen/neu")
     web.post("/abmelden")
-    web.login("keller")
+    web.login("sabine.keller")
     assert selected in page(web, f"{url}/impfungen/neu")
 
 
@@ -238,7 +238,7 @@ def test_vaccination_in_the_future_is_rejected(web, services):
 
 def test_doctor_documents_an_examination(web, services):
     """Kind, date and result are recorded (US-11 AK 1)."""
-    url = new_record(web, services, "keller")
+    url = new_record(web, services, "sabine.keller")
     response = web.post(
         f"{url}/vorsorge/neu",
         {
@@ -263,11 +263,11 @@ def test_examinations_are_read_only_for_mfa(web, services):
 
 def test_measures_share_one_table(web, services):
     """Vaccinations and examinations are performed measures (AE-21)."""
-    url = new_record(web, services, "keller")
+    url = new_record(web, services, "sabine.keller")
     web.post(
         f"{url}/impfungen/neu",
         vaccination(
-            services, vaccinated_by=str(account_id(services, "keller"))
+            services, vaccinated_by=str(account_id(services, "sabine.keller"))
         ),
     )
     web.post(
@@ -286,14 +286,14 @@ def test_administration_cannot_open_the_registers(web, services):
     """The administration has no access to medical content (table 7)."""
     url = new_record(web, services)
     web.post("/abmelden")
-    web.login("brandt")
+    web.login("thomas.brandt")
     for register in ("/vitalwerte", "/impfungen", "/vorsorge"):
         assert web.client.get(url + register).status_code == 403
 
 
 def test_examination_result_is_a_multi_line_text(web, services):
     """The result is a long, multi-line text (Ä-11)."""
-    url = new_record(web, services, "keller")
+    url = new_record(web, services, "sabine.keller")
     form = page(web, f"{url}/vorsorge/neu")
     assert '<textarea id="result" name="result"' in form
     result = "Allgemeinzustand gut.\r\nLabor ohne Befund.\r\n" + "x" * 1900

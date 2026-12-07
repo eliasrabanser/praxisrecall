@@ -19,6 +19,7 @@ from flask import (
 )
 from werkzeug.wrappers import Response
 
+from praxisrecall.domain.accounts import TITLES
 from praxisrecall.domain.clock import local_day_start
 from praxisrecall.domain.errors import (
     ConcurrentModificationError,
@@ -70,6 +71,39 @@ def _role_options() -> list[tuple[str, str]]:
     return [(role.value, role.label) for role in Role]
 
 
+def _title_options() -> list[tuple[str, str]]:
+    """
+    List the academic titles for a selection field (Ä-28).
+
+    input arguments:
+    - none
+    dependencies:
+    - TITLES
+    output arguments:
+    Pairs of stored value and label (list); "Keine Angabe" is the
+    empty option of the field
+    """
+    return [(title, title) for title in TITLES]
+
+
+def _names_from_form() -> tuple[str | None, str, str]:
+    """
+    Read title, first and last name of the account form.
+
+    input arguments:
+    - none (form fields title, first_name, last_name)
+    dependencies:
+    - none
+    output arguments:
+    Tuple of title (or None), first name and last name
+    """
+    return (
+        request.form.get("title", "").strip() or None,
+        request.form.get("first_name", ""),
+        request.form.get("last_name", ""),
+    )
+
+
 def _load_account(user_id: int) -> AccountView:
     """
     Load an account or answer with "not found".
@@ -99,7 +133,9 @@ def _form_of(account: AccountView) -> dict:
     Form values (dict)
     """
     return {
-        "display_name": account.display_name,
+        "title": account.title or "",
+        "first_name": account.first_name,
+        "last_name": account.last_name,
         "role": account.role.value,
         "active": account.active,
         "version": account.version,
@@ -144,6 +180,7 @@ def _edit_page(account, form, errors=None, error=None, reset_errors=None):
         error=error,
         reset_errors=reset_errors or {},
         roles=_role_options(),
+        titles=_title_options(),
     )
 
 
@@ -170,21 +207,21 @@ def user_new() -> str | Response:
     Create a user account with initial password (US-17).
 
     input arguments:
-    - none (form fields username, display_name, role, initial_password)
+    - none (form fields title, first_name, last_name, role,
+      initial_password)
     dependencies:
     - UserAdministrationService.create_account
     output arguments:
     The form, or a redirect to the list after saving
     """
-    form = {"username": "", "display_name": "", "role": ""}
+    form = {"title": "", "first_name": "", "last_name": "", "role": ""}
     errors = {}
     if request.method == "POST":
         form = {key: request.form.get(key, "") for key in form}
         try:
             account = services().users.create_account(
                 g.user.id,
-                form["username"],
-                form["display_name"],
+                *_names_from_form(),
                 _role_from_form(form["role"]),
                 request.form.get("initial_password", ""),
             )
@@ -192,8 +229,9 @@ def user_new() -> str | Response:
             errors = failure.field_errors
         else:
             flash(
-                f"Das Konto „{account.username}“ wurde angelegt. Bei der "
-                "ersten Anmeldung muss das Initialpasswort geändert werden.",
+                f"Das Konto für {account.display_name} wurde angelegt. "
+                f"Benutzername: {account.username}. Bei der ersten "
+                "Anmeldung muss das Initialpasswort geändert werden.",
                 "info",
             )
             return redirect(url_for("admin.users"))
@@ -206,6 +244,7 @@ def user_new() -> str | Response:
         error=None,
         reset_errors={},
         roles=_role_options(),
+        titles=_title_options(),
     )
 
 
@@ -216,8 +255,8 @@ def user_edit(user_id: int) -> str | Response:
     Change name, role and status of an account (US-17, GR-25).
 
     input arguments:
-    - user_id: primary key of the account (form fields display_name,
-      role, active, version)
+    - user_id: primary key of the account (form fields title,
+      first_name, last_name, role, active, version)
     dependencies:
     - UserAdministrationService.update_account
     output arguments:
@@ -227,17 +266,19 @@ def user_edit(user_id: int) -> str | Response:
     if request.method == "GET":
         return _edit_page(account, _form_of(account))
     form = {
-        "display_name": request.form.get("display_name", ""),
+        "title": request.form.get("title", ""),
+        "first_name": request.form.get("first_name", ""),
+        "last_name": request.form.get("last_name", ""),
         "role": request.form.get("role", ""),
         "active": "active" in request.form,
         "version": request.form.get("version", ""),
     }
     try:
-        services().users.update_account(
+        changed = services().users.update_account(
             g.user.id,
             user_id,
             _parse_version(form["version"]),
-            form["display_name"],
+            _names_from_form(),
             _role_from_form(form["role"]),
             form["active"],
         )
@@ -248,7 +289,10 @@ def user_edit(user_id: int) -> str | Response:
         return _edit_page(current, _form_of(current), error=failure.message)
     except ConflictError as failure:
         return _edit_page(account, form, error=failure.message)
-    flash("Die Änderungen wurden gespeichert.", "info")
+    message = "Die Änderungen wurden gespeichert."
+    if changed.username != account.username:
+        message += f" Der Benutzername lautet jetzt {changed.username}."
+    flash(message, "info")
     return redirect(url_for("admin.users"))
 
 

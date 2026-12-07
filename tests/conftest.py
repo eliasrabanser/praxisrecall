@@ -62,7 +62,9 @@ class WebSession:
         form = {"csrf_token": self.token(), **(data or {})}
         return self.client.post(url, data=form)
 
-    def login(self, username: str = "keller", password: str = TEST_PASSWORD):
+    def login(
+        self, username: str = "sabine.keller", password: str = TEST_PASSWORD
+    ):
         """Log in with a test account (default: Dr. Sabine Keller)."""
         return self.post(
             "/anmelden", {"username": username, "password": password}

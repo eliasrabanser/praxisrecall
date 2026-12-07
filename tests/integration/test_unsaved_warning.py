@@ -16,7 +16,7 @@ ANNA = {
 
 def record_url(web, services):
     """Create a patient as doctor and return the record address."""
-    web.login("keller")
+    web.login("sabine.keller")
     web.post("/patienten/neu", ANNA)
     with services.database.unit_of_work() as uow:
         patient_id = uow.session.scalar(select(Patient.id))

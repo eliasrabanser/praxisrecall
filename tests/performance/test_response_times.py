@@ -83,9 +83,9 @@ def test_pages_are_built_within_the_limits(loaded):
     patient = busiest_patient(services)
     record = f"/patienten/{patient}"
     doctor = WebSession(app.test_client())
-    doctor.login("keller")
+    doctor.login("sabine.keller")
     admin = WebSession(app.test_client())
-    admin.login("brandt")
+    admin.login("thomas.brandt")
     pages = [
         ("Startseite", doctor, "/", PAGE_LIMIT),
         ("Patientenliste", doctor, "/patienten/", PAGE_LIMIT),

@@ -18,7 +18,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="field">
         <label for="username">Benutzername <span class="required" aria-hidden="true">*</span></label>
-        <input id="username" name="username" type="text" value="{{ username }}" autocomplete="username" maxlength="60" required autofocus>
+        <input id="username" name="username" type="text" value="{{ username }}" autocomplete="username" maxlength="60" placeholder="vorname.nachname" required autofocus>
       </div>
       <div class="field">
         <label for="password">Passwort <span class="required" aria-hidden="true">*</span></label>

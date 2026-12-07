@@ -366,15 +366,16 @@ APPOINTMENT_MIX = (
     (AppointmentKind.VACCINATION, 0.13),
     (AppointmentKind.PREVENTION, 0.15),
 )
-#: Doctors of the test data: user name, name, and office hours per
-#: weekday (0 = Monday) as local windows (hour, minute, hour, minute).
+#: Doctors of the test data: title, first and last name, and office hours
+#: per weekday (0 = Monday) as local windows (hour, minute, hour, minute).
 #: Dr. Sabine Keller is the test account of the role "Ärzt:in". Her
 #: practice has two doctors (persona in section 3.2 of the requirements
 #: document), so the test data add Dr. Miriam Lang as the second doctor.
 DOCTORS = (
     (
-        "keller",
-        "Dr. Sabine Keller",
+        "Dr.",
+        "Sabine",
+        "Keller",
         {
             0: ((8, 0, 12, 0), (15, 0, 18, 0)),
             1: ((8, 0, 12, 0), (15, 0, 18, 0)),
@@ -384,8 +385,9 @@ DOCTORS = (
         },
     ),
     (
-        "lang",
-        "Dr. Miriam Lang",
+        "Dr.",
+        "Miriam",
+        "Lang",
         {
             0: ((8, 0, 13, 0),),
             1: ((13, 0, 18, 0),),
@@ -396,13 +398,14 @@ DOCTORS = (
     ),
 )
 
-#: Further medical assistants of the test data: user name and name. With
+#: Further medical assistants of the test data: title, first and last
+#: name. With
 #: Laura Weber, the test account of the role "MFA", the practice has the
 #: three medical assistants of the persona (section 3.2 of the
 #: requirements document); their surnames are not used for patients.
 ASSISTANTS = (
-    ("roth", "Jana Roth"),
-    ("arslan", "Selin Arslan"),
+    (None, "Jana", "Roth"),
+    (None, "Selin", "Arslan"),
 )
 
 #: Public holidays in Berlin, where the addresses of the test data lie.

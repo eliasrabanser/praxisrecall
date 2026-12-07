@@ -30,7 +30,7 @@ DIABETES = {
 
 def new_record(web, services):
     """Create a patient as doctor and return address and key."""
-    web.login("keller")
+    web.login("sabine.keller")
     web.post("/patienten/neu", ANNA)
     with services.database.unit_of_work() as uow:
         patient_id = uow.session.scalar(select(Patient.id))
@@ -95,7 +95,7 @@ def test_history_is_for_doctors_only(web, services):
     """MFA and administration cannot read the history (table 7)."""
     url, patient_id = new_record(web, services)
     web.post("/abmelden")
-    for username in ("weber", "brandt"):
+    for username in ("laura.weber", "thomas.brandt"):
         web.login(username)
         assert web.client.get(f"{url}/historie").status_code == 403
         target = f"{url}/historie/stammdaten/{patient_id}"
@@ -143,7 +143,7 @@ def test_export_is_json_in_utf8_with_filename(web, services):
     assert response.headers["Cache-Control"] == "no-store"
     content = json.loads(response.get_data().decode("utf-8"))
     assert content["formatversion"] == "1.0"
-    assert content["erstelltVon"] == "keller"
+    assert content["erstelltVon"] == "sabine.keller"
     assert content["erstelltAm"].startswith("2026-12-01T")
 
 
@@ -209,7 +209,7 @@ def test_export_is_for_doctors_only(web, services):
     """MFA and administration cannot export (table 7)."""
     url, _ = new_record(web, services)
     web.post("/abmelden")
-    for username in ("weber", "brandt"):
+    for username in ("laura.weber", "thomas.brandt"):
         web.login(username)
         assert export(web, url).status_code == 403
         web.post("/abmelden")
@@ -222,7 +222,7 @@ def test_export_button_and_history_tab_for_doctors(web, services):
     assert "Akte exportieren" in overview
     assert "Änderungshistorie" in overview
     web.post("/abmelden")
-    web.login("weber")
+    web.login("laura.weber")
     overview = page(web, url)
     assert "Akte exportieren" not in overview
     assert "Änderungshistorie" not in overview

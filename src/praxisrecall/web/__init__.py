@@ -80,6 +80,8 @@ def create_app(
     settings.ensure_directories()
     database = Database(settings.database_path)
     database.create_schema()
+    for former, current in database.upgrade_schema():
+        logger.info("Benutzername umgestellt: %s -> %s", former, current)
     system = SystemService(database, settings, clock)
     first_start = system.register_start()
     accounts = AccountService(database, clock)

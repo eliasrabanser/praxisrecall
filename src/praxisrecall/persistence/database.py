@@ -20,6 +20,7 @@ from sqlalchemy import URL, Connection, Engine, MetaData, create_engine, event
 from sqlalchemy.orm import sessionmaker
 
 from praxisrecall.domain.patients import compare_names
+from praxisrecall.persistence.migrations import upgrade
 from praxisrecall.persistence.models import Base
 from praxisrecall.persistence.unit_of_work import UnitOfWork
 
@@ -138,6 +139,20 @@ class Database:
         """
         with self._write_engine.begin() as connection:
             metadata.create_all(connection)
+
+    def upgrade_schema(self) -> list[tuple[str, str]]:
+        """
+        Update a database of an earlier version (NFA-24, AE-31).
+
+        input arguments:
+        - none
+        dependencies:
+        - migrations.upgrade
+        output arguments:
+        Pairs of former and new user names changed by the update (list)
+        """
+        with self._write_engine.begin() as connection:
+            return upgrade(connection)
 
     def unit_of_work(self, write: bool = False) -> UnitOfWork:
         """

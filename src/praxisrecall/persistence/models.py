@@ -30,7 +30,8 @@ from praxisrecall.domain.roles import Role
 from praxisrecall.persistence.versioning import VersionedMixin
 
 #: Version of the database schema; increased with every schema change.
-SCHEMA_VERSION = 8
+#: Version 9 splits the names of user accounts (Ä-28, migrations.py).
+SCHEMA_VERSION = 9
 
 
 def _enum_column(enum_class: type[StrEnum]) -> Enum:
@@ -91,8 +92,11 @@ class UserAccount(VersionedMixin, Base):
 
     attributes:
     - id: primary key
-    - username: unique login name in lower case
-    - display_name: name shown in the navigation
+    - username: unique login name vorname.nachname in lower case (Ä-28)
+    - title: academic title such as "Dr.", or None
+    - first_name: first name
+    - last_name: last name
+    - display_name: title, first and last name as shown in the navigation
     - role: role according to the permission matrix
     - active: False for deactivated accounts
     - password_hash: salted hash of the password
@@ -107,6 +111,9 @@ class UserAccount(VersionedMixin, Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(60), unique=True)
+    title: Mapped[str | None] = mapped_column(String(10))
+    first_name: Mapped[str] = mapped_column(String(60))
+    last_name: Mapped[str] = mapped_column(String(60))
     display_name: Mapped[str] = mapped_column(String(200))
     role: Mapped[Role] = mapped_column(_enum_column(Role))
     active: Mapped[bool]

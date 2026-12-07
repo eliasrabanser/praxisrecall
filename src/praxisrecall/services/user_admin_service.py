@@ -3,6 +3,8 @@ Administration of user accounts (US-17, dialog D11, GR-25).
 
 Accounts are created, assigned to a role and deactivated, but never
 deleted. Every creation and change is recorded in the change history.
+The user name is built from first and last name as vorname.nachname and
+follows a change of the name (Ä-28).
 """
 
 from collections.abc import Callable
@@ -13,12 +15,13 @@ from sqlalchemy import func, select
 
 from praxisrecall.domain.accounts import (
     LAST_ADMINISTRATOR_MESSAGE,
-    display_name_problems,
+    display_name_for,
     is_locked,
-    normalize_username,
     password_problems,
+    person_name_problems,
     removes_last_administrator,
-    username_problems,
+    unique_username,
+    username_for,
 )
 from praxisrecall.domain.clock import utc_now
 from praxisrecall.domain.errors import (
@@ -27,7 +30,7 @@ from praxisrecall.domain.errors import (
     ValidationError,
 )
 from praxisrecall.domain.roles import Role
-from praxisrecall.persistence.database import Database
+from praxisrecall.persistence.database import NAME_COLLATION, Database
 from praxisrecall.persistence.models import UserAccount
 from praxisrecall.persistence.versioning import ensure_version
 from praxisrecall.services.history_service import record_change
@@ -36,11 +39,8 @@ from praxisrecall.services.passwords import hash_password
 #: Kind of entry in the change history.
 ENTITY_TYPE = "user_account"
 #: Form fields of dialog D11.
-FIELD_USERNAME = "username"
-FIELD_DISPLAY_NAME = "display_name"
 FIELD_ROLE = "role"
 FIELD_INITIAL = "initial_password"
-_MSG_TAKEN = "Dieser Benutzername ist bereits vergeben."
 _MSG_ROLE = "Bitte eine Rolle auswählen."
 
 
@@ -51,8 +51,11 @@ class AccountView:
 
     attributes:
     - id: primary key
-    - username: login name
-    - display_name: name shown in the navigation
+    - username: login name vorname.nachname
+    - title: academic title, or None
+    - first_name: first name
+    - last_name: last name
+    - display_name: title, first and last name
     - role: role of the account
     - active: False for deactivated accounts
     - locked: True while a lock after failed logins lasts
@@ -64,6 +67,9 @@ class AccountView:
 
     id: int
     username: str
+    title: str | None
+    first_name: str
+    last_name: str
     display_name: str
     role: Role
     active: bool
@@ -87,6 +93,9 @@ def _snapshot(account: UserAccount) -> dict:
     """
     return {
         "username": account.username,
+        "title": account.title,
+        "first_name": account.first_name,
+        "last_name": account.last_name,
         "display_name": account.display_name,
         "role": account.role.value,
         "active": account.active,
@@ -94,25 +103,59 @@ def _snapshot(account: UserAccount) -> dict:
     }
 
 
-def _check_fields(display_name: str, role: Role | None) -> dict[str, str]:
+def _check_fields(
+    title: str | None, first_name: str, last_name: str, role: Role | None
+) -> dict[str, str]:
     """
     Check the fields shared by creating and editing an account.
 
     input arguments:
-    - display_name: name as entered
+    - title: selected title, or None
+    - first_name: first name as entered
+    - last_name: last name as entered
     - role: selected role, or None
     dependencies:
-    - display_name_problems
+    - person_name_problems
     output arguments:
     German message per invalid field (dict)
     """
-    errors = {}
-    problems = display_name_problems(display_name)
-    if problems:
-        errors[FIELD_DISPLAY_NAME] = " ".join(problems)
+    errors = person_name_problems(title, first_name, last_name)
     if role is None:
         errors[FIELD_ROLE] = _MSG_ROLE
     return errors
+
+
+def _set_name(
+    session, account: UserAccount, title, first_name, last_name
+) -> None:
+    """
+    Set the names of an account and build its user name (Ä-28).
+
+    input arguments:
+    - session: session of the running writing unit of work
+    - account: account to change (new or stored)
+    - title: academic title, or None
+    - first_name, last_name: names as entered
+    dependencies:
+    - username_for, unique_username, display_name_for
+    output arguments:
+    none
+    """
+    account.title = title or None
+    account.first_name = first_name.strip()
+    account.last_name = last_name.strip()
+    account.display_name = display_name_for(
+        account.title, account.first_name, account.last_name
+    )
+    base = username_for(account.first_name, account.last_name)
+    if account.username and account.username.rstrip("0123456789") == base:
+        return
+    taken = session.scalars(
+        select(UserAccount.username).where(
+            UserAccount.username.startswith(base, autoescape=True)
+        )
+    )
+    account.username = unique_username(base, set(taken))
 
 
 class UserAdministrationService:
@@ -150,6 +193,9 @@ class UserAdministrationService:
         return AccountView(
             id=account.id,
             username=account.username,
+            title=account.title,
+            first_name=account.first_name,
+            last_name=account.last_name,
             display_name=account.display_name,
             role=account.role,
             active=account.active,
@@ -162,7 +208,7 @@ class UserAdministrationService:
 
     def accounts(self) -> list[AccountView]:
         """
-        List all accounts, ordered by name.
+        List all accounts by last and first name (DIN 5007, AE-22).
 
         input arguments:
         - none
@@ -173,7 +219,10 @@ class UserAdministrationService:
         """
         with self._database.unit_of_work() as uow:
             accounts = uow.session.scalars(
-                select(UserAccount).order_by(UserAccount.display_name)
+                select(UserAccount).order_by(
+                    UserAccount.last_name.collate(NAME_COLLATION),
+                    UserAccount.first_name.collate(NAME_COLLATION),
+                )
             )
             return [self._view(account) for account in accounts]
 
@@ -197,49 +246,42 @@ class UserAdministrationService:
     def create_account(
         self,
         admin_id: int,
-        username: str,
-        display_name: str,
+        title: str | None,
+        first_name: str,
+        last_name: str,
         role: Role | None,
         initial_password: str,
     ) -> AccountView:
         """
-        Create an account with initial password (US-17).
+        Create an account with initial password (US-17, Ä-28).
 
-        The person must change the initial password at the first login.
+        The user name is built as vorname.nachname; if it is taken, the
+        smallest free number from 2 is added. The person must change the
+        initial password at the first login.
 
         input arguments:
         - admin_id: administrator creating the account
-        - username: user name as entered
-        - display_name: name as entered
+        - title: selected title, or None
+        - first_name: first name as entered
+        - last_name: last name as entered
         - role: selected role, or None
         - initial_password: initial password
         dependencies:
-        - account rules of the domain, record_change
+        - account rules of the domain, _set_name, record_change
         output arguments:
         View of the new account; raises ValidationError
         """
-        name = normalize_username(username)
-        errors = _check_fields(display_name, role)
-        problems = username_problems(name)
-        if problems:
-            errors[FIELD_USERNAME] = " ".join(problems)
-        problems = password_problems(initial_password, name)
+        errors = _check_fields(title, first_name, last_name, role)
+        username = username_for(first_name, last_name)
+        problems = password_problems(initial_password, username)
         if problems:
             errors[FIELD_INITIAL] = " ".join(problems)
+        if errors:
+            raise ValidationError(errors)
         with self._database.unit_of_work(write=True) as uow:
-            taken = uow.session.scalar(
-                select(func.count(UserAccount.id)).where(
-                    UserAccount.username == name
-                )
-            )
-            if taken and FIELD_USERNAME not in errors:
-                errors[FIELD_USERNAME] = _MSG_TAKEN
-            if errors:
-                raise ValidationError(errors)
             now = self._clock()
             account = UserAccount(
-                username=name,
-                display_name=display_name.strip(),
+                username="",
                 role=role,
                 active=True,
                 password_hash=hash_password(initial_password),
@@ -249,6 +291,7 @@ class UserAdministrationService:
                 locked_until=None,
                 created_at=now,
             )
+            _set_name(uow.session, account, title, first_name, last_name)
             uow.session.add(account)
             uow.session.flush()
             record_change(
@@ -267,27 +310,30 @@ class UserAdministrationService:
         admin_id: int,
         user_id: int,
         expected_version: int,
-        display_name: str,
+        names: tuple[str | None, str, str],
         role: Role | None,
         active: bool,
-    ) -> None:
+    ) -> AccountView:
         """
         Change name, role and status of an account (US-17, GR-25).
+
+        A changed first or last name changes the user name (Ä-28).
 
         input arguments:
         - admin_id: administrator changing the account
         - user_id: primary key of the account
         - expected_version: version the form was opened with (GR-08)
-        - display_name: name as entered
+        - names: title (or None), first name and last name as entered
         - role: selected role, or None
         - active: False to deactivate the account
         dependencies:
-        - ensure_version, removes_last_administrator, record_change
+        - ensure_version, removes_last_administrator, _set_name,
+          record_change
         output arguments:
-        none; raises NotFoundError, ConcurrentModificationError,
-        ValidationError or ConflictError
+        View of the changed account; raises NotFoundError,
+        ConcurrentModificationError, ValidationError or ConflictError
         """
-        errors = _check_fields(display_name, role)
+        errors = _check_fields(*names, role)
         with self._database.unit_of_work(write=True) as uow:
             account = uow.session.get(UserAccount, user_id)
             if account is None:
@@ -307,7 +353,7 @@ class UserAdministrationService:
             if removes_last_administrator(is_admin, stays_admin, others):
                 raise ConflictError(LAST_ADMINISTRATOR_MESSAGE)
             before = _snapshot(account)
-            account.display_name = display_name.strip()
+            _set_name(uow.session, account, *names)
             account.role = role
             account.active = active
             after = _snapshot(account)
@@ -321,6 +367,7 @@ class UserAdministrationService:
                     after,
                     self._clock(),
                 )
+            return self._view(account)
 
     def reset_password(
         self, admin_id: int, user_id: int, initial_password: str

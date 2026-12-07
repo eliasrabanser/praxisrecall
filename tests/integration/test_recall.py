@@ -66,7 +66,7 @@ def key_of(services, model, **where):
 
 def prepare(web, services):
     """Log in as doctor and create Anna Berger and Jonas Krüger."""
-    web.login("keller")
+    web.login("sabine.keller")
     web.post("/patienten/neu", ANNA)
     web.post("/patienten/neu", JONAS)
     return (
@@ -174,25 +174,25 @@ def test_navigation_shows_overdue_hints(web, services):
         start
     )
     assert "Fällige Maßnahmen" in start
-    switch(web, "brandt")
+    switch(web, "thomas.brandt")
     assert "überfällig: " not in page(web, "/")
 
 
 def test_due_list_is_logged_and_needs_permission(web, services):
     """MFA may open D09; the administration may not (table 7)."""
     prepare(web, services)
-    switch(web, "weber")
+    switch(web, "laura.weber")
     assert web.client.get("/faelligkeiten").status_code == 200
     with services.database.unit_of_work() as uow:
         actions = uow.session.scalars(select(AccessLogEntry.action)).all()
     assert AccessAction.VIEWED_DUE_LIST in actions
-    switch(web, "brandt")
+    switch(web, "thomas.brandt")
     assert web.client.get("/faelligkeiten").status_code == 403
 
 
 def test_record_begins_with_due_measures(web, services):
     """Opening a record checks the person; D04 lists hints (US-05)."""
-    web.login("keller")
+    web.login("sabine.keller")
     web.post("/patienten/neu", ANNA)
     anna = key_of(services, Patient, last_name="Berger")
     assert hints(services) == []
@@ -261,7 +261,7 @@ def test_parallel_checks_create_no_duplicates(app, web, services):
     prepare(web, services)
     sessions = [WebSession(app.test_client()) for _ in range(2)]
     for session in sessions:
-        session.login("weber")
+        session.login("laura.weber")
     barrier = threading.Barrier(2)
     results = []
 
@@ -290,7 +290,7 @@ def test_parallel_checks_create_no_duplicates(app, web, services):
 
 def office_hours(web, services):
     """Enter office hours of Dr. Keller on Wednesday morning."""
-    doctor = key_of(services, UserAccount, username="keller")
+    doctor = key_of(services, UserAccount, username="sabine.keller")
     web.post(
         "/kalender/sprechzeiten",
         {"arzt": doctor, "weekday": "2", "start": "08:00", "end": "12:00"},
@@ -401,11 +401,11 @@ def rule_form(**changes):
 
 def test_rule_administration_needs_its_permission(web, services):
     """Only the administration maintains rules (table 7)."""
-    web.login("keller")
+    web.login("sabine.keller")
     assert web.client.get("/verwaltung/regeln").status_code == 403
-    switch(web, "weber")
+    switch(web, "laura.weber")
     assert web.client.get("/verwaltung/regeln/3").status_code == 403
-    switch(web, "brandt")
+    switch(web, "thomas.brandt")
     rules = page(web, "/verwaltung/regeln")
     for key in ("RR-01", "RR-02", "RR-03", "RR-04", "RR-05"):
         assert key in rules
@@ -416,7 +416,7 @@ def test_rule_administration_needs_its_permission(web, services):
 def test_rule_page_shows_sentence_and_preview(web, services):
     """Sentence and numbers of affected persons (D12)."""
     prepare(web, services)
-    switch(web, "brandt")
+    switch(web, "thomas.brandt")
     rule = page(web, "/verwaltung/regeln/3")
     assert "<code>IMPF_TETANUS</code>" in rule
     assert "Fehlt eine Vorimpfung" in rule
@@ -439,7 +439,7 @@ def test_rule_change_is_logged_and_takes_effect(web, services):
     anna, _ = prepare(web, services)
     page(web, "/faelligkeiten")
     assert hint(services, anna, 3) is not None
-    switch(web, "brandt")
+    switch(web, "thomas.brandt")
     response = web.post("/verwaltung/regeln/3", rule_form(active=""))
     assert response.status_code == 302
     assert hint(services, anna, 3) is None
@@ -458,7 +458,7 @@ def test_rule_change_is_logged_and_takes_effect(web, services):
 
 def test_rule_validation_and_concurrent_change(web, services):
     """Limits are checked (GR-24); outdated forms are rejected (GR-08)."""
-    web.login("brandt")
+    web.login("thomas.brandt")
     invalid = web.post(
         "/verwaltung/regeln/3", rule_form(min_age="40", max_age="30")
     ).get_data(as_text=True)
@@ -474,7 +474,7 @@ def test_rule_validation_and_concurrent_change(web, services):
 
 def test_new_rule_gets_the_next_identifier(web, services):
     """New rules are numbered after the standard rules (US-16 AK 1)."""
-    web.login("brandt")
+    web.login("thomas.brandt")
     response = web.post(
         "/verwaltung/regeln/neu",
         rule_form(
@@ -496,7 +496,7 @@ def test_new_rule_gets_the_next_identifier(web, services):
 def test_codes_of_new_rules_are_offered_and_named(web, services):
     """New codes of the administration reach forms and records (Ä-27)."""
     anna, _ = prepare(web, services)
-    switch(web, "brandt")
+    switch(web, "thomas.brandt")
     fsme = rule_form(
         name="FSME-Auffrischimpfung",
         measure_code="IMPF_FSME",
@@ -505,17 +505,17 @@ def test_codes_of_new_rules_are_offered_and_named(web, services):
     assert web.post("/verwaltung/regeln/neu", fsme).status_code == 302
     option = '<option value="IMPF_FSME">FSME-Auffrischimpfung</option>'
     assert option in page(web, "/verwaltung/regeln/neu")
-    switch(web, "weber")
+    switch(web, "laura.weber")
     assert option in page(web, f"/patienten/{anna}/impfungen/neu")
     vaccinate(web, anna, "15.06.2025", code="IMPF_FSME")
     assert "FSME-Auffrischimpfung" in page(web, f"/patienten/{anna}/impfungen")
-    switch(web, "keller")
+    switch(web, "sabine.keller")
     assert "IMPF_FSME" not in page(web, f"/patienten/{anna}/vorsorge/neu")
     history = page(web, f"/patienten/{anna}/historie")
     assert "FSME-Auffrischimpfung (IMPF_FSME)" in history
-    switch(web, "brandt")
+    switch(web, "thomas.brandt")
     rule_id = key_of(services, RecallRule, measure_code="IMPF_FSME")
     web.post(f"/verwaltung/regeln/{rule_id}", {**fsme, "active": ""})
-    switch(web, "weber")
+    switch(web, "laura.weber")
     assert "IMPF_FSME" not in page(web, f"/patienten/{anna}/impfungen/neu")
     assert "FSME-Auffrischimpfung" in page(web, f"/patienten/{anna}/impfungen")

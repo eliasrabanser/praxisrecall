@@ -55,7 +55,7 @@ def scalar(services, query):
         return uow.session.scalar(query)
 
 
-def record_of_anna(web, services, username="keller"):
+def record_of_anna(web, services, username="sabine.keller"):
     """Log in, create Anna Berger and return the address of her record."""
     web.login(username)
     web.post("/patienten/neu", ANNA)
@@ -87,7 +87,7 @@ def test_quotes_cannot_leave_a_form_field(web, services):
     url = record_of_anna(web, services)
     doctor = scalar(
         services,
-        select(UserAccount.id).where(UserAccount.username == "keller"),
+        select(UserAccount.id).where(UserAccount.username == "sabine.keller"),
     )
     response = web.post(
         f"{url}/impfungen/neu",
@@ -121,7 +121,7 @@ def test_sql_in_the_search_finds_and_changes_nothing(web, services):
 def test_sql_in_the_login_is_rejected_neutrally(web):
     """Login data are compared as values, never as SQL (injection)."""
     for username, password in (
-        ("keller' --", "egal"),
+        ("sabine.keller' --", "egal"),
         ("' OR '1'='1", "' OR '1'='1"),
     ):
         response = web.login(username, password)
@@ -134,7 +134,7 @@ def test_sql_in_the_login_is_rejected_neutrally(web):
 
 def test_core_tasks_take_at_most_three_interactions(web, services):
     """Search, due list and booking dialog are close to the start page."""
-    record_of_anna(web, services, "weber")
+    record_of_anna(web, services, "laura.weber")
     start = text(web, "/")
     assert 'action="/patienten/"' in start
     assert 'name="q"' in start
@@ -179,9 +179,12 @@ def rule_form(**changes):
 def test_three_sessions_work_at_the_same_time(app, services):
     """Three workstations save at the same moment; nothing is lost."""
     work = {
-        "keller": ("/patienten/neu", ANNA),
-        "weber": ("/patienten/neu", JONAS),
-        "brandt": ("/verwaltung/regeln/3", rule_form(interval_months="60")),
+        "sabine.keller": ("/patienten/neu", ANNA),
+        "laura.weber": ("/patienten/neu", JONAS),
+        "thomas.brandt": (
+            "/verwaltung/regeln/3",
+            rule_form(interval_months="60"),
+        ),
     }
     sessions = {}
     for username in work:
@@ -202,7 +205,11 @@ def test_three_sessions_work_at_the_same_time(app, services):
         thread.start()
     for thread in threads:
         thread.join()
-    assert results == {"keller": 302, "weber": 302, "brandt": 302}
+    assert results == {
+        "sabine.keller": 302,
+        "laura.weber": 302,
+        "thomas.brandt": 302,
+    }
     assert scalar(services, select(func.count(Patient.id))) == 2
     interval = select(RecallRule.interval_months).where(RecallRule.id == 3)
     assert scalar(services, interval) == 60

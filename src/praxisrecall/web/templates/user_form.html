@@ -27,13 +27,18 @@
 <div class="form-stack">
   <form class="form form-narrow panel" method="post" action="{{ url_for('admin.user_new') if creating else url_for('admin.user_edit', user_id=account.id) }}" data-unsaved-warning{% if errors %} data-unsaved{% endif %}>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    {% if creating %}
-    {{ input_field("username", "Benutzername", form.username, errors, autocomplete="off", maxlength=60, hint="3 bis 60 Zeichen: Buchstaben ohne Umlaute, Ziffern, Punkt, Binde- oder Unterstrich") }}
-    {% else %}
+    {% if not creating %}
     <input type="hidden" name="version" value="{{ form.version }}">
-    <p class="field-static"><span class="field-static-label">Benutzername</span> <span class="mono">{{ account.username }}</span></p>
     {% endif %}
-    {{ input_field("display_name", "Name", form.display_name, errors) }}
+    {{ select_field("title", "Titel", titles, form.title, errors, required=false, empty="Keine Angabe") }}
+    {{ input_field("first_name", "Vorname", form.first_name, errors, autocomplete="off", maxlength=60) }}
+    {{ input_field("last_name", "Nachname", form.last_name, errors, autocomplete="off", maxlength=60) }}
+    {% if creating %}
+    <p class="field-hint">Der Benutzername für die Anmeldung entsteht aus Vor- und Nachname, z. B. sabine.keller.</p>
+    {% else %}
+    <p class="field-static"><span class="field-static-label">Benutzername</span> <span class="mono">{{ account.username }}</span></p>
+    <p class="field-hint">Ändert sich mit Vor- oder Nachname.</p>
+    {% endif %}
     {{ select_field("role", "Rolle", roles, form.role, errors) }}
     {% if creating %}
     {{ input_field("initial_password", "Initialpasswort", errors=errors, type="password", autocomplete="new-password", hint="Mindestens 12 Zeichen; muss bei der ersten Anmeldung geändert werden.") }}

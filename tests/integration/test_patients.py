@@ -85,7 +85,7 @@ def find(web, term):
 
 def test_new_patient_opens_record_with_computed_age(web, services):
     """A new patient is stored, the age is computed (US-02 AK 1, 2)."""
-    web.login("weber")
+    web.login("laura.weber")
     response = create(web)
     patient = stored(services)
     assert response.headers["Location"].endswith(f"/patienten/{patient.id}")
@@ -103,7 +103,7 @@ def test_new_patient_opens_record_with_computed_age(web, services):
 
 def test_invalid_master_data_are_reported_per_field(web):
     """Invalid inputs are reported below the fields (US-02 AK 4)."""
-    web.login("keller")
+    web.login("sabine.keller")
     page = create(
         web,
         first_name="R2D2",
@@ -119,7 +119,7 @@ def test_invalid_master_data_are_reported_per_field(web):
 
 def test_insurance_numbers_are_unique(web):
     """An insurance number is used only once (GR-05)."""
-    web.login("weber")
+    web.login("laura.weber")
     create(web)
     page = create(web, first_name="Bernd", last_name="Huber")
     assert "Diese Versichertennummer ist bereits vergeben." in page.get_data(
@@ -129,7 +129,7 @@ def test_insurance_numbers_are_unique(web):
 
 def test_duplicate_hint_can_be_confirmed(web, services):
     """Same name and birth date need a confirmation (GR-04, US-02 AK 3)."""
-    web.login("weber")
+    web.login("laura.weber")
     create(web)
     twin = {"first_name": "anna", "last_name": "BERGER"}
     page = create(web, insurance_number="B987654321", **twin)
@@ -146,7 +146,7 @@ def test_duplicate_hint_can_be_confirmed(web, services):
 
 def test_master_data_change_is_recorded(web, services):
     """Every change creates a change record (US-03 AK 1, GR-07)."""
-    web.login("weber")
+    web.login("laura.weber")
     create(web)
     patient = stored(services)
     response = web.post(
@@ -162,7 +162,7 @@ def test_master_data_change_is_recorded(web, services):
 
 def test_outdated_master_data_form_is_rejected(web, services):
     """A form opened before another change is not saved (GR-08)."""
-    web.login("weber")
+    web.login("laura.weber")
     create(web)
     opened = stored(services)
     url = f"/patienten/{opened.id}/stammdaten/bearbeiten"
@@ -175,7 +175,7 @@ def test_outdated_master_data_form_is_rejected(web, services):
 
 def test_consents_are_recorded_per_channel_with_date(web, services):
     """Consents are recorded per channel with date (US-03 AK 2)."""
-    web.login("weber")
+    web.login("laura.weber")
     create(web)
     patient = stored(services)
     url = f"/patienten/{patient.id}/einwilligungen"
@@ -198,7 +198,7 @@ def test_consents_are_recorded_per_channel_with_date(web, services):
 
 def test_revocation_before_consent_is_rejected(web, services):
     """A revocation cannot lie before the consent."""
-    web.login("weber")
+    web.login("laura.weber")
     create(web)
     patient = stored(services)
     url = f"/patienten/{patient.id}/einwilligungen"
@@ -213,7 +213,7 @@ def test_revocation_before_consent_is_rejected(web, services):
 
 def test_search_by_partial_name_ignores_case_and_umlauts(web):
     """Names are found by part, case and umlauts do not matter (US-04)."""
-    web.login("weber")
+    web.login("laura.weber")
     create(web)
     create(web, JUERGEN)
     for term in ("müll", "MÜLLER", "jürgen müller", "Müller Jürgen"):
@@ -224,7 +224,7 @@ def test_search_by_partial_name_ignores_case_and_umlauts(web):
 
 def test_search_by_birth_date_and_insurance_number(web):
     """Date of birth and insurance number find the record (US-04)."""
-    web.login("weber")
+    web.login("laura.weber")
     create(web)
     create(web, JUERGEN)
     for term in ("12.04.1968", "a123456789"):
@@ -235,7 +235,7 @@ def test_search_by_birth_date_and_insurance_number(web):
 
 def test_hit_list_shows_name_birth_date_and_age(web):
     """The hit list shows name, date of birth and age (US-04 AK 2)."""
-    web.login("keller")
+    web.login("sabine.keller")
     create(web)
     rows = table(find(web, "berger"))
     for text in ("Berger, Anna", "12.04.1968", "58 Jahre"):
@@ -258,7 +258,7 @@ def test_search_answers_within_a_second_for_1000_patients(web, services):
             )
             for number in range(1000)
         )
-    web.login("weber")
+    web.login("laura.weber")
     started = time.perf_counter()
     response = find(web, "nachname99")
     assert time.perf_counter() - started < 1.0
@@ -267,11 +267,11 @@ def test_search_answers_within_a_second_for_1000_patients(web, services):
 
 def test_administration_cannot_open_patient_pages(web, services):
     """The administration has no access to patient data (US-17 AK 3)."""
-    web.login("weber")
+    web.login("laura.weber")
     create(web)
     patient_id = stored(services).id
     web.post("/abmelden")
-    web.login("brandt")
+    web.login("thomas.brandt")
     for url in (
         "/patienten/",
         "/patienten/neu",
@@ -284,11 +284,11 @@ def test_administration_cannot_open_patient_pages(web, services):
 
 def test_access_protocol_names_the_record(web):
     """The protocol shows the affected record (US-19 AK 1)."""
-    web.login("weber")
+    web.login("laura.weber")
     response = create(web)
     web.client.get(response.headers["Location"])
     web.post("/abmelden")
-    web.login("brandt")
+    web.login("thomas.brandt")
     rows = table(web.client.get("/verwaltung/zugriffsprotokoll"))
     assert "Berger, Anna (geb. 12.04.1968)" in rows
     assert "Patient:in angelegt" in rows
@@ -297,7 +297,7 @@ def test_access_protocol_names_the_record(web):
 
 def test_start_page_offers_quick_search(web):
     """The start page of medical roles has a quick search (D02)."""
-    web.login("keller")
+    web.login("sabine.keller")
     page = web.client.get("/").get_data(as_text=True)
     assert "Schnellsuche" in page
     assert 'action="/patienten/"' in page
@@ -305,7 +305,7 @@ def test_start_page_offers_quick_search(web):
 
 def test_unknown_patient_is_not_found(web):
     """Unknown records lead to the German error page."""
-    web.login("keller")
+    web.login("sabine.keller")
     assert web.client.get("/patienten/9999").status_code == 404
 
 
@@ -337,7 +337,7 @@ def names_in(response):
 
 def test_list_shows_all_patients_alphabetically(web):
     """Without a term the list shows everybody by last name (Ä-12)."""
-    web.login("weber")
+    web.login("laura.weber")
     for first, last, number in (
         ("Zoe", "Zander", "Z123456789"),
         ("Ömer", "Öztürk", "O123456789"),
@@ -358,7 +358,7 @@ def test_list_shows_all_patients_alphabetically(web):
 def test_list_is_split_into_pages_of_50(web, services):
     """At most 50 entries per page; further pages follow (Ä-12)."""
     add_patients(services, 120)
-    web.login("weber")
+    web.login("laura.weber")
     first = web.client.get("/patienten/")
     page = first.get_data(as_text=True)
     assert len(names_in(first)) == 50
@@ -375,7 +375,7 @@ def test_hits_are_paged_and_keep_the_term(web, services):
     """Search results use the same pages and keep the term (Ä-12)."""
     add_patients(services, 60, "Huber")
     add_patients_other = {"first_name": "Anna", "last_name": "Berger"}
-    web.login("weber")
+    web.login("laura.weber")
     create(web, **add_patients_other)
     response = web.client.get("/patienten/", query_string={"q": "huber"})
     page = response.get_data(as_text=True)
@@ -387,6 +387,6 @@ def test_hits_are_paged_and_keep_the_term(web, services):
 
 def test_empty_list_has_a_hint(web):
     """An empty practice shows a hint instead of a table row."""
-    web.login("weber")
+    web.login("laura.weber")
     page = web.client.get("/patienten/").get_data(as_text=True)
     assert "Noch keine Patient:innen erfasst." in page

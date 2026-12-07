@@ -14,16 +14,16 @@ Die Daten liegen unter `%LOCALAPPDATA%\PraxisRecall`, außerhalb des Programmord
 
 ## Testzugänge
 
-Beim ersten Start legt PraxisRecall je Rolle einen Testzugang an (US-21), mit den Testdaten außerdem die zweite Ärztin und zwei weitere MFA. So entspricht das Team der Praxis aus den Personas: zwei Ärztinnen, drei MFA und die Administration. Alle verwenden das Passwort `PraxisRecall-Test`.
+Beim ersten Start legt PraxisRecall je Rolle einen Testzugang an (US-21), mit den Testdaten außerdem die zweite Ärztin und zwei weitere MFA. So entspricht das Team der Praxis aus den Personas: zwei Ärztinnen, drei MFA und die Administration. Angemeldet wird mit `vorname.nachname`; alle verwenden das Passwort `PraxisRecall-Test`.
 
 | Benutzername | Person | Rolle |
 |---|---|---|
-| `keller` | Dr. Sabine Keller | Ärzt:in |
-| `lang` | Dr. Miriam Lang | Ärzt:in (aus den Testdaten) |
-| `weber` | Laura Weber | MFA |
-| `roth` | Jana Roth | MFA (aus den Testdaten) |
-| `arslan` | Selin Arslan | MFA (aus den Testdaten) |
-| `brandt` | Thomas Brandt | Administration |
+| `sabine.keller` | Dr. Sabine Keller | Ärzt:in |
+| `miriam.lang` | Dr. Miriam Lang | Ärzt:in (aus den Testdaten) |
+| `laura.weber` | Laura Weber | MFA |
+| `jana.roth` | Jana Roth | MFA (aus den Testdaten) |
+| `selin.arslan` | Selin Arslan | MFA (aus den Testdaten) |
+| `thomas.brandt` | Thomas Brandt | Administration |
 
 Testzugänge müssen ihr Passwort nicht ändern (US-17). Nach fünf Fehlversuchen ist die Anmeldung für 15 Minuten gesperrt; die Administration kann die Sperre in der Benutzerverwaltung vorzeitig aufheben. Nach 15 Minuten ohne Aktivität endet die Sitzung (US-01, NFA-05). Neue Passwörter brauchen mindestens 12 Zeichen und dürfen nicht dem Benutzernamen entsprechen; Passphrasen mit Leerzeichen sind erlaubt.
 
@@ -95,7 +95,7 @@ packaging/       Programmsymbol
 
 ## Dokumentation
 
-- `docs/entscheidungen.md` – Architektur- und Technologieentscheidungen (AE-01 bis AE-30)
+- `docs/entscheidungen.md` – Architektur- und Technologieentscheidungen (AE-01 bis AE-31)
 - `docs/aenderungen.md` – Änderungen an Anforderungen und Spezifikation gegenüber Phase 1
 - `docs/auslieferungstest.md` – Prüfprotokoll des Windows-Auslieferungstests
 - `THIRD_PARTY_NOTICES.md` – verwendete Bibliotheken, Werkzeuge, Schriften und ihre Lizenzen

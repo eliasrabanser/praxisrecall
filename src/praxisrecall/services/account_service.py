@@ -14,10 +14,12 @@ from sqlalchemy import func, select
 from praxisrecall.domain.accounts import (
     LOGIN_FAILED_MESSAGE,
     SessionUser,
+    display_name_for,
     is_locked,
     normalize_username,
     password_problems,
     register_failed_attempt,
+    username_for,
 )
 from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.clock import utc_now
@@ -36,11 +38,12 @@ from praxisrecall.services.passwords import (
 #: Documented password of the test accounts (US-21, README).
 TEST_PASSWORD = "PraxisRecall-Test"  # noqa: S105
 
-#: Test accounts, one per role (US-21); named after the personas.
+#: Test accounts, one per role (US-21), named after the personas: title,
+#: first name, last name and role; user name vorname.nachname (Ä-28).
 TEST_ACCOUNTS = (
-    ("keller", "Dr. Sabine Keller", Role.DOCTOR),
-    ("weber", "Laura Weber", Role.MEDICAL_ASSISTANT),
-    ("brandt", "Thomas Brandt", Role.ADMINISTRATION),
+    ("Dr.", "Sabine", "Keller", Role.DOCTOR),
+    (None, "Laura", "Weber", Role.MEDICAL_ASSISTANT),
+    (None, "Thomas", "Brandt", Role.ADMINISTRATION),
 )
 
 
@@ -108,7 +111,7 @@ class AccountService:
         input arguments:
         - none
         dependencies:
-        - TEST_ACCOUNTS, shared_hash
+        - TEST_ACCOUNTS, shared_hash, username_for, display_name_for
         output arguments:
         True if the test accounts were created, otherwise False
         """
@@ -117,11 +120,16 @@ class AccountService:
             if count:
                 return False
             now = self._clock()
-            for username, display_name, role in TEST_ACCOUNTS:
+            for title, first_name, last_name, role in TEST_ACCOUNTS:
                 uow.session.add(
                     UserAccount(
-                        username=username,
-                        display_name=display_name,
+                        username=username_for(first_name, last_name),
+                        title=title,
+                        first_name=first_name,
+                        last_name=last_name,
+                        display_name=display_name_for(
+                            title, first_name, last_name
+                        ),
                         role=role,
                         active=True,
                         password_hash=shared_hash(TEST_PASSWORD),

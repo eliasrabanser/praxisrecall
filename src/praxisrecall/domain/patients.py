@@ -10,8 +10,6 @@ from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
 
-from praxisrecall.domain.accounts import MAX_TEXT_LENGTH
-
 
 class Sex(StrEnum):
     """Sex of a person (enumeration Geschlecht, table 2)."""
@@ -61,6 +59,7 @@ class ContactChannel(StrEnum):
 
 #: Limits of table 6.
 MAX_NAME_LENGTH = 60
+MAX_TEXT_LENGTH = 200
 MAX_AGE_YEARS = 120
 MAX_PRIVATE_NUMBER_LENGTH = 20
 

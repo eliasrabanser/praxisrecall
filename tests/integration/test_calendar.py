@@ -33,7 +33,9 @@ def ids(services):
     """Return the keys of Dr. Keller and of the first patient."""
     with services.database.unit_of_work() as uow:
         doctor = uow.session.scalar(
-            select(UserAccount.id).where(UserAccount.username == "keller")
+            select(UserAccount.id).where(
+                UserAccount.username == "sabine.keller"
+            )
         )
         patient = uow.session.scalar(select(Patient.id))
     return doctor, patient
@@ -41,7 +43,7 @@ def ids(services):
 
 def prepare(web, services, office_hours=True):
     """Log in as doctor, create Anna Berger and office hours on Wednesday."""
-    web.login("keller")
+    web.login("sabine.keller")
     web.post("/patienten/neu", ANNA)
     doctor, patient = ids(services)
     if office_hours:
@@ -88,7 +90,7 @@ def week(web, doctor):
 
 def test_office_hours_are_added_and_removed(web, services):
     """MFA and doctors maintain office hours (US-12 AK 5, table 6)."""
-    web.login("weber")
+    web.login("laura.weber")
     doctor, _ = ids(services)
     for start, end in (("08:00", "12:00"), ("14:00", "17:00")):
         web.post(
@@ -252,7 +254,7 @@ def test_parallel_bookings_store_exactly_one(app, web, services):
     """Two workstations, one period: exactly one booking (US-12 AK 3)."""
     doctor, patient = prepare(web, services)
     second = type(web)(app.test_client())
-    second.login("weber")
+    second.login("laura.weber")
     barrier = threading.Barrier(2)
     results = []
 
@@ -297,7 +299,7 @@ def test_completion_from_the_day_of_the_appointment(web, services, clock):
     assert early.status_code == 302
     assert stored(services)[0].status is AppointmentStatus.PLANNED
     clock.advance(hours=24)
-    web.login("keller")
+    web.login("sabine.keller")
     web.post(url, {"version": entry.version})
     assert stored(services)[0].status is AppointmentStatus.COMPLETED
 
@@ -330,7 +332,7 @@ def test_update_shows_changes_of_other_workstations(app, web, services):
     """The table delivered for the update shows new bookings (AK 3)."""
     doctor, patient = prepare(web, services)
     other = type(web)(app.test_client())
-    other.login("weber")
+    other.login("laura.weber")
     query = {"ansicht": "woche", "datum": "2026-12-02", "arzt": doctor}
     before = page(other, "/kalender/raster", **query)
     assert "Berger, Anna" not in before
@@ -357,8 +359,9 @@ def test_calendar_filters_by_doctor(web, services):
     """Day view shows all doctors, filterable (US-13 AK 1)."""
     services.users.create_account(
         _admin(services),
-        "huber",
-        "Dr. Paul Huber",
+        "Dr.",
+        "Paul",
+        "Huber",
         Role.DOCTOR,
         "Initial-Passwort-1",
     )
@@ -379,7 +382,9 @@ def _admin(services):
     """Return the key of the administration test account."""
     with services.database.unit_of_work() as uow:
         return uow.session.scalar(
-            select(UserAccount.id).where(UserAccount.username == "brandt")
+            select(UserAccount.id).where(
+                UserAccount.username == "thomas.brandt"
+            )
         )
 
 
@@ -451,7 +456,7 @@ def test_start_page_lists_todays_appointments(web, services, clock):
     doctor, patient = prepare(web, services)
     book(web, doctor, patient)
     clock.advance(hours=22)
-    web.login("keller")
+    web.login("sabine.keller")
     start = page(web, "/")
     assert "Berger, Anna" in start
     assert "09:00–09:20" in start
@@ -485,6 +490,6 @@ def test_history_shows_changes_of_appointments(web, services):
 
 def test_administration_has_no_calendar_access(web):
     """The administration has no access to the calendar (table 7)."""
-    web.login("brandt")
+    web.login("thomas.brandt")
     for url in ("/kalender", "/kalender/sprechzeiten", "/kalender/termin/neu"):
         assert web.client.get(url).status_code == 403

@@ -105,6 +105,18 @@
       "status": "Fertig",
       "key": "US-21 Praxisteam",
       "comment": "Ergänzung am {date}: Die Testdaten legen neben Dr. Miriam Lang zwei weitere MFA an, Jana Roth und Selin Arslan, die sich Terminvergabe und Dokumentation am Empfang tageweise teilen. Damit entspricht das Team der Praxis der Persona Dr. Keller mit zwei Ärztinnen und drei MFA (Ä-26). Automatisch geprüft in tests/integration/test_testdata.py. Umsetzung: Commit {commit}."
+    },
+    {
+      "card": "US-17",
+      "status": "Fertig",
+      "key": "US-17 Namen und Benutzername",
+      "comment": "Ergänzung am {date}: Konten haben jetzt einen optionalen Titel (Keine Angabe oder Dr.) sowie Vor- und Nachname als Pflichtfelder. Der Benutzername entsteht daraus als vorname.nachname, bei gleichem Namen mit der nächsten freien Ziffer, und folgt einer Namensänderung; die Anmeldung akzeptiert Groß- und Kleinschreibung und Umlaute. Bestehende Konten werden beim Update umgestellt (Ä-28, AE-31). Automatisch geprüft in tests/unit/test_accounts.py, tests/integration/test_user_administration.py und test_migrations.py, manuell im Browser. Umsetzung: Commit {commit}."
+    },
+    {
+      "card": "NFA-24",
+      "status": "Fertig",
+      "key": "NFA-24 Update Schemaversion 9",
+      "comment": "Ergänzung am {date}: Das erste Update mit geänderter Tabelle (Schemaversion 9) übernimmt bestehende Daten: Neue Spalten werden beim Start ergänzt und gefüllt, Akten, Termine und Historie bleiben unverändert (AE-31). Automatisch geprüft in tests/integration/test_migrations.py mit einer Datenbank des Vorgängerstands. Umsetzung: Commit {commit}."
     }
   ]
 }

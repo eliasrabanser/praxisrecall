@@ -6,9 +6,17 @@ them to the stored user accounts.
 """
 
 import re
+import unicodedata
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from praxisrecall.domain.patients import (
+    MAX_TEXT_LENGTH,
+    MSG_NAME,
+    MSG_REQUIRED,
+    is_valid_name,
+)
 from praxisrecall.domain.roles import Role
 
 #: Failed attempts after which an account is locked (US-01, NFA-05).
@@ -19,11 +27,28 @@ LOCK_DURATION = timedelta(minutes=15)
 SESSION_TIMEOUT = timedelta(minutes=15)
 #: Minimum length of a password (specification, table 6, D11).
 MIN_PASSWORD_LENGTH = 12
-#: Maximum length of text fields (specification, table 6).
-MAX_TEXT_LENGTH = 200
 
-#: Allowed user names after normalization (dialog D11).
-_USERNAME_PATTERN = re.compile(r"[a-z0-9._-]{3,60}")
+#: Academic titles offered in dialog D11; no title is also allowed (Ä-28).
+TITLES = ("Dr.",)
+#: Maximum length of a user name.
+MAX_USERNAME_LENGTH = 60
+#: Message for a title that is not offered.
+MSG_TITLE = "Bitte einen Titel aus der Liste wählen."
+#: Letters spelled out in user names, as in e-mail addresses; other
+#: accents are dropped.
+_SPELLED_OUT = str.maketrans(
+    {
+        "ä": "ae",
+        "ö": "oe",
+        "ü": "ue",
+        "æ": "ae",
+        "ø": "oe",
+        "œ": "oe",
+        "ı": "i",
+        "ł": "l",
+        "đ": "d",
+    }
+)
 
 #: Message of rule GR-25.
 LAST_ADMINISTRATOR_MESSAGE = (
@@ -59,14 +84,144 @@ def normalize_username(raw: str) -> str:
     """
     Normalize a user name for storage and comparison.
 
+    Upper case and umlauts as entered at the login still find the
+    account, e.g. "Jürgen.Müller" finds "juergen.mueller".
+
     input arguments:
     - raw: user name as entered
     dependencies:
     - none
     output arguments:
-    User name without surrounding spaces in lower case
+    User name without surrounding spaces in lower case, umlauts spelled
+    out
     """
-    return raw.strip().lower()
+    return raw.strip().casefold().translate(_SPELLED_OUT)
+
+
+def _username_part(name: str) -> str:
+    """
+    Write a first or last name with the characters of a user name.
+
+    input arguments:
+    - name: first or last name
+    dependencies:
+    - none
+    output arguments:
+    Lower-case letters a to z; spaces and hyphens become one hyphen
+    """
+    text = unicodedata.normalize("NFKD", normalize_username(name))
+    characters = [
+        char if "a" <= char <= "z" else "-"
+        for char in text
+        if "a" <= char <= "z" or char in " -"
+    ]
+    return re.sub("-+", "-", "".join(characters)).strip("-")
+
+
+def username_for(first_name: str, last_name: str) -> str:
+    """
+    Build the user name of an account as vorname.nachname (Ä-28).
+
+    input arguments:
+    - first_name: first name of the person
+    - last_name: last name of the person
+    dependencies:
+    - _username_part
+    output arguments:
+    User name, e.g. "juergen.mueller-schmidt" for Jürgen Müller-Schmidt
+    """
+    parts = [_username_part(first_name), _username_part(last_name)]
+    name = ".".join(part for part in parts if part)[:MAX_USERNAME_LENGTH]
+    return name.rstrip(".-") or "benutzer"
+
+
+def unique_username(base: str, taken: Collection[str]) -> str:
+    """
+    Make a user name unique with the smallest free number from 2.
+
+    input arguments:
+    - base: user name built from the name (username_for)
+    - taken: user names of the other accounts
+    dependencies:
+    - none
+    output arguments:
+    The base name, or e.g. "laura.weber2" if it is taken
+    """
+    if base not in taken:
+        return base
+    number = 2
+    while f"{base}{number}" in taken:
+        number += 1
+    return f"{base}{number}"
+
+
+def display_name_for(
+    title: str | None, first_name: str, last_name: str
+) -> str:
+    """
+    Build the name shown for an account, e.g. "Dr. Sabine Keller".
+
+    input arguments:
+    - title: academic title, or None
+    - first_name: first name
+    - last_name: last name
+    dependencies:
+    - none
+    output arguments:
+    Title, first and last name separated by spaces (str)
+    """
+    parts = (title, first_name.strip(), last_name.strip())
+    return " ".join(part for part in parts if part)
+
+
+def split_display_name(display_name: str) -> tuple[str | None, str, str]:
+    """
+    Split a former name field into title, first and last name.
+
+    Used once when a database of an earlier version is updated; the
+    last word becomes the last name.
+
+    input arguments:
+    - display_name: name as stored by earlier versions
+    dependencies:
+    - TITLES
+    output arguments:
+    Tuple of title (or None), first name and last name
+    """
+    words = display_name.split()
+    title = None
+    if words and words[0] in TITLES:
+        title, words = words[0], words[1:]
+    if len(words) < 2:
+        return title, " ".join(words), ""
+    return title, " ".join(words[:-1]), words[-1]
+
+
+def person_name_problems(
+    title: str | None, first_name: str, last_name: str
+) -> dict[str, str]:
+    """
+    Check title, first and last name of an account (D11, Ä-28).
+
+    input arguments:
+    - title: selected title, or None for no title
+    - first_name: first name as entered
+    - last_name: last name as entered
+    dependencies:
+    - is_valid_name, TITLES
+    output arguments:
+    German message per invalid field: title, first_name, last_name
+    """
+    errors = {}
+    if title and title not in TITLES:
+        errors["title"] = MSG_TITLE
+    for field, value in (("first_name", first_name), ("last_name", last_name)):
+        stripped = value.strip()
+        if not stripped:
+            errors[field] = MSG_REQUIRED
+        elif not is_valid_name(stripped):
+            errors[field] = MSG_NAME
+    return errors
 
 
 def is_locked(locked_until: datetime | None, now: datetime) -> bool:
@@ -144,46 +299,6 @@ def password_problems(password: str, username: str) -> list[str]:
             "Das Passwort darf nicht dem Benutzernamen entsprechen."
         )
     return problems
-
-
-def username_problems(username: str) -> list[str]:
-    """
-    Check a normalized user name for a new account (dialog D11).
-
-    input arguments:
-    - username: user name after normalize_username
-    dependencies:
-    - none
-    output arguments:
-    German messages of the violated rules (empty if valid)
-    """
-    if not username:
-        return ["Bitte dieses Feld ausfüllen."]
-    if not _USERNAME_PATTERN.fullmatch(username):
-        return [
-            "Bitte 3 bis 60 Zeichen eingeben: Buchstaben ohne Umlaute, "
-            "Ziffern, Punkt, Binde- oder Unterstrich."
-        ]
-    return []
-
-
-def display_name_problems(display_name: str) -> list[str]:
-    """
-    Check the name shown for an account (specification, table 6).
-
-    input arguments:
-    - display_name: name as entered
-    dependencies:
-    - none
-    output arguments:
-    German messages of the violated rules (empty if valid)
-    """
-    stripped = display_name.strip()
-    if not stripped:
-        return ["Bitte dieses Feld ausfüllen."]
-    if len(stripped) > MAX_TEXT_LENGTH:
-        return ["Bitte höchstens 200 Zeichen eingeben."]
-    return []
 
 
 def removes_last_administrator(

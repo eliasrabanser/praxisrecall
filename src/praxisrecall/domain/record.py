@@ -11,8 +11,8 @@ from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
 
-from praxisrecall.domain.accounts import MAX_TEXT_LENGTH
 from praxisrecall.domain.patients import (
+    MAX_TEXT_LENGTH,
     MSG_DATE,
     MSG_FUTURE_DATE,
     MSG_REQUIRED,

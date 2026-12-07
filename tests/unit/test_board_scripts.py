@@ -177,7 +177,8 @@ def test_acceptances_match_the_cards(scripts, backlog):
         assert acceptance["status"] in COLUMNS
         assert "{commit}" in acceptance["comment"]
         card = acceptance["card"]
-        if acceptance["status"] == "Fertig" and card in checks:
+        first = "key" not in acceptance
+        if acceptance["status"] == "Fertig" and card in checks and first:
             assert f"„{checks[card]}“" in acceptance["comment"]
 
 

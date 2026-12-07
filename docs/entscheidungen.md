@@ -34,6 +34,7 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 | AE-28 | Recall-Prüfung als Domänenfunktion mit gespeicherten Hinweisen | 02.12.2026 | angenommen | US-14, US-16, GR-19 bis GR-23, GR-28, GR-33, NFA-15, NFA-16 |
 | AE-29 | Testdaten aus einem Generator beim ersten Start | 07.12.2026 | angenommen | US-21, NFA-15, R05 |
 | AE-30 | Maßnahmen-Codes aus Standardliste und Recall-Regeln | 07.12.2026 | angenommen | US-10, US-11, US-16, Ä-09, Ä-27 |
+| AE-31 | Datenbank-Updates beim Start mit Prüfung der Struktur | 07.12.2026 | angenommen | NFA-24, R12, Ä-28 |
 
 ## AE-01 Schichtenarchitektur mit vier Paketen
 
@@ -149,7 +150,7 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 
 **Kontext.** Für die Abnahme braucht jede Rolle einen Testzugang (US-21); Testzugänge sind von der Pflicht zur Passwortänderung ausgenommen (US-17).
 
-**Entscheidung.** Existiert beim Start noch kein Konto, legt PraxisRecall drei Testzugänge nach den Personas an (`keller`, `weber`, `brandt`) mit dem in der README dokumentierten Passwort `PraxisRecall-Test`.
+**Entscheidung.** Existiert beim Start noch kein Konto, legt PraxisRecall drei Testzugänge nach den Personas an (`sabine.keller`, `laura.weber`, `thomas.brandt`; Format nach Ä-28) mit dem in der README dokumentierten Passwort `PraxisRecall-Test`.
 
 **Folgen.** Vertretbar nur im Prototyp mit synthetischen Daten (NFA-08), der ausschließlich auf 127.0.0.1 läuft (NFA-07). Für einen Echtbetrieb wären die Testzugänge zu entfernen.
 
@@ -314,3 +315,13 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 **Verworfen.** Ein eigener Katalog der Maßnahmen mit Verwaltungsdialog: erlaubt auch Codes ohne Regel, braucht aber eine weitere Tabelle und einen Dialog, für die es keine Anforderung gibt. Nur die feste Liste: Jede neue Maßnahme erforderte eine neue Programmversion.
 
 **Folgen.** Ein neuer Code wird mit seiner ersten Regel vorgeschlagen; ohne Regel bleibt er frei eingebbar und erscheint als Code. Der Regelname benennt damit auch die Maßnahme und sollte sie bezeichnen, nicht nur die Bedingung; eine Umbenennung der Regel ändert die Anzeige auch bereits dokumentierter Maßnahmen. Codes deaktivierter Regeln werden nicht mehr vorgeschlagen, behalten aber ihren Namen.
+
+## AE-31 Datenbank-Updates beim Start mit Prüfung der Struktur
+
+**Kontext.** Beim Start legt PraxisRecall fehlende Tabellen an (AE-03); fehlende Spalten bestehender Tabellen ergänzt das nicht. Mit Ä-28 erhält die Tabelle der Benutzerkonten erstmals neue Spalten. Die Daten einer Installation müssen bei einer Aktualisierung erhalten bleiben (NFA-24, R12).
+
+**Entscheidung.** Ein Modul `migrations` im Paket `persistence` enthält je Schemaänderung einen Schritt. Jeder Schritt prüft zuerst die Struktur der Datenbank, hier mit `PRAGMA table_info`, und ändert sie nur, wenn sie fehlt; alle Schritte laufen beim Start in einer schreibenden Transaktion, bevor die Anwendung auf die Daten zugreift. Der erste Schritt (Schemaversion 9) ergänzt Titel, Vor- und Nachname, teilt das bisherige Namensfeld auf und stellt die Benutzernamen auf `vorname.nachname` um. Die neuen Namen werden in zwei Durchgängen gesetzt, damit ein Name, den ein anderes Konto im selben Update abgibt, nie mit dem eindeutigen Index kollidiert. Die Umstellung steht im Protokoll der Anwendung.
+
+**Verworfen.** Alembic: verbreitetes Werkzeug für Migrationen, aber eine weitere Abhängigkeit (AE-09) mit eigener Konfiguration und Versionstabelle für bisher eine Änderung. Neues Datenverzeichnis bei Schemaänderungen: einfach, verletzt aber NFA-24.
+
+**Folgen.** Neue Installationen brauchen keinen Schritt, weil die Tabellen sofort vollständig entstehen; ein erneuter Start ändert nichts. Jede künftige Spaltenänderung braucht einen eigenen Schritt mit Test gegen eine Datenbank des Vorgängerstands. Die Umstellung schreibt keine Einträge in die Änderungshistorie, weil sie keine fachliche Änderung ist.

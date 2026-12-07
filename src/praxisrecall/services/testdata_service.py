@@ -30,6 +30,7 @@ from praxisrecall.config import (
     MAX_TEST_PATIENTS,
     MIN_TEST_PATIENTS,
 )
+from praxisrecall.domain.accounts import display_name_for, username_for
 from praxisrecall.domain.appointments import (
     AppointmentKind,
     AppointmentStatus,
@@ -755,8 +756,8 @@ class _Builder:
     def office_hours(self, keys: dict[str, int]) -> None:
         """Create the office hours of the doctors (US-12 AK 5)."""
         setup = self.open_day(self.today - timedelta(90))
-        for username, _, week in DOCTORS:
-            doctor_id = keys[username]
+        for _, first_name, last_name, week in DOCTORS:
+            doctor_id = keys[username_for(first_name, last_name)]
             self.slots[doctor_id] = defaultdict(list)
             for weekday, windows in week.items():
                 for hour, minute, end_hour, end_minute in windows:
@@ -1004,18 +1005,19 @@ class TestDataService:
             account.username: account
             for account in session.scalars(select(UserAccount))
         }
-        staff = [
-            (username, name, Role.DOCTOR) for username, name, _ in DOCTORS
-        ]
-        staff += [
-            (username, name, Role.MEDICAL_ASSISTANT)
-            for username, name in ASSISTANTS
-        ]
-        for username, display_name, role in staff:
+        staff = [(*names, Role.DOCTOR) for *names, _ in DOCTORS]
+        staff += [(*names, Role.MEDICAL_ASSISTANT) for names in ASSISTANTS]
+        for title, first_name, last_name, role in staff:
+            username = username_for(first_name, last_name)
             if username not in accounts:
                 account = UserAccount(
                     username=username,
-                    display_name=display_name,
+                    title=title,
+                    first_name=first_name,
+                    last_name=last_name,
+                    display_name=display_name_for(
+                        title, first_name, last_name
+                    ),
                     role=role,
                     active=True,
                     password_hash=shared_hash(TEST_PASSWORD),
@@ -1028,7 +1030,10 @@ class TestDataService:
                 session.add(account)
                 accounts[username] = account
         session.flush()
-        keys = {username: accounts[username].id for username, *_ in DOCTORS}
+        keys = {
+            username_for(first, last): accounts[username_for(first, last)].id
+            for _, first, last, _ in DOCTORS
+        }
         assistants = sorted(
             account.id
             for account in accounts.values()
@@ -1037,7 +1042,7 @@ class TestDataService:
         return {
             "keys": keys,
             "doctors": list(keys.values()),
-            "assistants": assistants or [keys["keller"]],
+            "assistants": assistants or list(keys.values())[:1],
         }
 
     def generate(

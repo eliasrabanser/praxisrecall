@@ -40,6 +40,8 @@ def create_user(app, username="neu", active=True):
         uow.session.add(
             UserAccount(
                 username=username,
+                first_name="Neue",
+                last_name="Kollegin",
                 display_name="Neue Kollegin",
                 role=Role.MEDICAL_ASSISTANT,
                 active=active,
@@ -79,7 +81,7 @@ def test_doctor_sees_role_start_page(web):
 
 def test_administration_sees_administration_start_page(web):
     """The administration starts with its functions (D02)."""
-    web.login("brandt")
+    web.login("thomas.brandt")
     page = web.client.get("/").get_data(as_text=True)
     assert "Verwaltung" in page
     assert "Systemstatus" in page
@@ -115,7 +117,7 @@ def test_account_is_locked_for_15_minutes_after_5_failures(web, clock, app):
 def test_lock_shows_the_neutral_message(web):
     """A lock gives no hint about the account (US-01, AE-16)."""
     for _ in range(5):
-        locked = web.login("keller", "falsches-Passwort")
+        locked = web.login("sabine.keller", "falsches-Passwort")
         unknown = web.login("unbekannt", "falsches-Passwort")
     assert alert_of(locked) == NEUTRAL
     assert alert_of(unknown) == NEUTRAL
@@ -134,7 +136,7 @@ def test_successful_login_resets_failed_attempts(web, app):
     web.login()
     with services_of(app).database.unit_of_work() as uow:
         account = uow.session.scalar(
-            select(UserAccount).where(UserAccount.username == "keller")
+            select(UserAccount).where(UserAccount.username == "sabine.keller")
         )
     assert account.failed_attempts == 0
 
@@ -203,7 +205,7 @@ def test_new_account_must_change_initial_password(web, app):
 
 def test_test_accounts_need_not_change_password(web):
     """Test accounts are exempt from the password change (US-17)."""
-    web.login("weber")
+    web.login("laura.weber")
     assert web.client.get("/").status_code == 200
 
 
@@ -235,7 +237,8 @@ def test_request_without_token_is_rejected(client):
     """Changing requests without CSRF token are rejected (NFA-06)."""
     client.get("/anmelden")
     response = client.post(
-        "/anmelden", data={"username": "keller", "password": TEST_PASSWORD}
+        "/anmelden",
+        data={"username": "sabine.keller", "password": TEST_PASSWORD},
     )
     assert response.status_code == 400
     assert "nicht bestätigt" in response.get_data(as_text=True)
@@ -245,7 +248,7 @@ def test_request_with_wrong_token_is_rejected(web):
     """A foreign token does not help an attacker (NFA-06)."""
     response = web.post(
         "/anmelden",
-        {"csrf_token": "fremd", "username": "keller", "password": "x"},
+        {"csrf_token": "fremd", "username": "sabine.keller", "password": "x"},
     )
     assert response.status_code == 400
 

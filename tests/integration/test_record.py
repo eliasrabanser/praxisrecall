@@ -33,7 +33,7 @@ CONFLICT = "zwischenzeitlich von einer anderen Person geändert"
 
 def new_patient(web, services, data=None):
     """Create a patient as doctor and return the record address."""
-    web.login("keller")
+    web.login("sabine.keller")
     web.post("/patienten/neu", data or ANNA)
     with services.database.unit_of_work() as uow:
         number = (data or ANNA)["insurance_number"]
@@ -47,7 +47,9 @@ def doctor_id(services):
     """Return the account of the test doctor."""
     with services.database.unit_of_work() as uow:
         return uow.session.scalar(
-            select(UserAccount.id).where(UserAccount.username == "keller")
+            select(UserAccount.id).where(
+                UserAccount.username == "sabine.keller"
+            )
         )
 
 
@@ -140,7 +142,7 @@ def test_protocol_names_the_opened_register(web, services):
     web.client.get(url)
     web.client.get(f"{url}/medikation")
     web.post("/abmelden")
-    web.login("brandt")
+    web.login("thomas.brandt")
     page = web.client.get("/verwaltung/zugriffsprotokoll").get_data(
         as_text=True
     )
@@ -153,7 +155,7 @@ def test_medical_assistant_reads_but_cannot_write(web, services):
     url, _ = new_patient(web, services)
     web.post(f"{url}/diagnosen/neu", DIABETES)
     web.post("/abmelden")
-    web.login("weber")
+    web.login("laura.weber")
     register = page(web, f"{url}/diagnosen")
     assert "Diabetes mellitus Typ 2" in register
     assert "Diagnose hinzufügen" not in register
@@ -172,7 +174,7 @@ def test_administration_cannot_open_registers(web, services):
     """The administration has no access to medical content (table 7)."""
     url, _ = new_patient(web, services)
     web.post("/abmelden")
-    web.login("brandt")
+    web.login("thomas.brandt")
     for register in ("", "/diagnosen", "/medikation", "/allergien"):
         assert web.client.get(url + register).status_code == 403
 

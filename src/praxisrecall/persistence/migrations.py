@@ -1,0 +1,107 @@
+"""
+Updates of databases created by earlier versions (NFA-24, AE-31).
+
+Creating the schema adds missing tables, but no missing columns of an
+existing table. Every step of this module checks the structure of the
+database first and changes it only if needed, so all steps run on every
+start: a new database needs none of them, a database of an earlier
+version gets exactly the missing ones. The data stay in place (NFA-24).
+"""
+
+from sqlalchemy import Connection, text
+
+from praxisrecall.domain.accounts import (
+    split_display_name,
+    unique_username,
+    username_for,
+)
+
+
+def _columns(connection: Connection, table: str) -> set[str]:
+    """
+    Read the column names of a table.
+
+    input arguments:
+    - connection: open connection inside a transaction
+    - table: name of the table (fixed in this module)
+    dependencies:
+    - none
+    output arguments:
+    Column names; empty if the table does not exist yet
+    """
+    rows = connection.exec_driver_sql(f"PRAGMA table_info({table})")
+    return {row[1] for row in rows}
+
+
+def split_account_names(connection: Connection) -> list[tuple[str, str]]:
+    """
+    Split the names of accounts (schema version 9, Ä-28).
+
+    The former name field is split into title, first and last name, and
+    every account gets the user name vorname.nachname. The new names are
+    set in two passes, so that a name that another account gives up in
+    the same update never collides with the unique index.
+
+    input arguments:
+    - connection: open connection inside a writing transaction
+    dependencies:
+    - split_display_name, username_for, unique_username
+    output arguments:
+    Pairs of former and new user name of all accounts (list)
+    """
+    columns = _columns(connection, "user_account")
+    if not columns or "first_name" in columns:
+        return []
+    for statement in (
+        "ALTER TABLE user_account ADD COLUMN title VARCHAR(10)",
+        "ALTER TABLE user_account ADD COLUMN first_name VARCHAR(60) "
+        "NOT NULL DEFAULT ''",
+        "ALTER TABLE user_account ADD COLUMN last_name VARCHAR(60) "
+        "NOT NULL DEFAULT ''",
+    ):
+        connection.exec_driver_sql(statement)
+    accounts = connection.execute(
+        text("SELECT id, username, display_name FROM user_account ORDER BY id")
+    ).all()
+    taken: set[str] = set()
+    changes = []
+    for account in accounts:
+        title, first_name, last_name = split_display_name(account.display_name)
+        username = unique_username(username_for(first_name, last_name), taken)
+        taken.add(username)
+        changes.append((account, title, first_name, last_name, username))
+    for account, *_ in changes:
+        connection.execute(
+            text("UPDATE user_account SET username = :name WHERE id = :id"),
+            {"name": f"#update-{account.id}", "id": account.id},
+        )
+    for account, title, first_name, last_name, username in changes:
+        connection.execute(
+            text(
+                "UPDATE user_account SET username = :username, "
+                "title = :title, first_name = :first, last_name = :last "
+                "WHERE id = :id"
+            ),
+            {
+                "username": username,
+                "title": title,
+                "first": first_name,
+                "last": last_name,
+                "id": account.id,
+            },
+        )
+    return [(account.username, username) for account, *_, username in changes]
+
+
+def upgrade(connection: Connection) -> list[tuple[str, str]]:
+    """
+    Bring a database of an earlier version to the current schema.
+
+    input arguments:
+    - connection: open connection inside a writing transaction
+    dependencies:
+    - split_account_names
+    output arguments:
+    Pairs of former and new user names changed by the update (list)
+    """
+    return split_account_names(connection)

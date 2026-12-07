@@ -7,7 +7,7 @@ from praxisrecall.web.context import EXTENSION_KEY
 
 def test_system_status_shows_data_location_in_german(web):
     """The status page answers in German and shows the data location."""
-    web.login("brandt")
+    web.login("thomas.brandt")
     response = web.client.get("/system")
     page = response.get_data(as_text=True)
     assert response.status_code == 200

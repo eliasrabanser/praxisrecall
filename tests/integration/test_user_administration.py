@@ -8,8 +8,9 @@ from sqlalchemy import select, text
 from praxisrecall.persistence.models import ChangeRecord, UserAccount
 
 NEW_ACCOUNT = {
-    "username": "Anna.Meier",
-    "display_name": "Anna Meier",
+    "title": "",
+    "first_name": "Anna",
+    "last_name": "Meier",
     "role": "medical_assistant",
     "initial_password": "Initial-Passwort-1",
 }
@@ -31,6 +32,12 @@ def account(services, username):
         )
 
 
+def account_by_id(services, user_id):
+    """Load a stored account by primary key."""
+    with services.database.unit_of_work() as uow:
+        return uow.session.get(UserAccount, user_id)
+
+
 def changes(services, user_id):
     """Return the change records of an account in order."""
     with services.database.unit_of_work() as uow:
@@ -44,7 +51,9 @@ def changes(services, user_id):
 def edit(web, stored, **fields):
     """Send the edit form of an account with its current version."""
     form = {
-        "display_name": stored.display_name,
+        "title": stored.title or "",
+        "first_name": stored.first_name,
+        "last_name": stored.last_name,
         "role": stored.role.value,
         "active": "1",
         "version": str(stored.version),
@@ -56,7 +65,7 @@ def edit(web, stored, **fields):
 
 def test_administration_sees_all_accounts(web):
     """The list shows all accounts with role and status (D11)."""
-    web.login("brandt")
+    web.login("thomas.brandt")
     page = web.client.get("/verwaltung/benutzer").get_data(as_text=True)
     for name in ("Dr. Sabine Keller", "Laura Weber", "Thomas Brandt"):
         assert name in page
@@ -66,7 +75,7 @@ def test_administration_sees_all_accounts(web):
 
 def test_medical_roles_cannot_open_user_administration(web):
     """Doctors and medical assistants have no access (table 7)."""
-    for username in ("keller", "weber"):
+    for username in ("sabine.keller", "laura.weber"):
         web.login(username)
         assert web.client.get("/verwaltung/benutzer").status_code == 403
         web.post("/abmelden")
@@ -74,7 +83,7 @@ def test_medical_roles_cannot_open_user_administration(web):
 
 def test_new_account_must_change_initial_password(web, services):
     """A new account logs in once with the initial password (US-17)."""
-    web.login("brandt")
+    web.login("thomas.brandt")
     response = web.post("/verwaltung/benutzer/neu", NEW_ACCOUNT)
     assert response.headers["Location"].endswith("/verwaltung/benutzer")
     page = web.client.get("/verwaltung/benutzer").get_data(as_text=True)
@@ -92,119 +101,178 @@ def test_new_account_must_change_initial_password(web, services):
 
 def test_invalid_account_shows_messages_per_field(web):
     """Invalid inputs are reported below the fields (NFA-12)."""
-    web.login("brandt")
+    web.login("thomas.brandt")
     page = web.post(
         "/verwaltung/benutzer/neu",
         {
-            "username": "a",
-            "display_name": "",
+            "title": "Prof.",
+            "first_name": "",
+            "last_name": "K3ller",
             "role": "",
             "initial_password": "kurz",
         },
     ).get_data(as_text=True)
-    assert "Bitte 3 bis 60 Zeichen eingeben" in page
+    assert "Bitte einen Titel aus der Liste wählen." in page
     assert "Bitte dieses Feld ausfüllen." in page
+    assert "Bitte einen gültigen Namen eingeben." in page
     assert "Bitte eine Rolle auswählen." in page
     assert "mindestens 12 Zeichen" in page
 
 
-def test_user_names_are_unique(web):
-    """A user name can only be used once."""
-    web.login("brandt")
-    page = web.post(
-        "/verwaltung/benutzer/neu", {**NEW_ACCOUNT, "username": " Keller "}
-    ).get_data(as_text=True)
-    assert "Dieser Benutzername ist bereits vergeben." in page
+def test_form_asks_for_title_first_and_last_name(web):
+    """Title is optional, first and last name are required (Ä-28)."""
+    web.login("thomas.brandt")
+    page = web.client.get("/verwaltung/benutzer/neu").get_data(as_text=True)
+    assert '<option value="">Keine Angabe</option>' in page
+    assert '<option value="Dr.">Dr.</option>' in page
+    for field in ("first_name", "last_name"):
+        assert f'name="{field}"' in page
+    assert 'name="username"' not in page
+
+
+def test_user_name_is_first_and_last_name(web, services):
+    """The user name is vorname.nachname without umlauts (Ä-28)."""
+    web.login("thomas.brandt")
+    response = web.post(
+        "/verwaltung/benutzer/neu",
+        {
+            **NEW_ACCOUNT,
+            "title": "Dr.",
+            "first_name": "Jürgen",
+            "last_name": "Weiß-Öztürk",
+            "role": "doctor",
+        },
+    )
+    assert response.status_code == 302
+    created = account(services, "juergen.weiss-oeztuerk")
+    assert created.display_name == "Dr. Jürgen Weiß-Öztürk"
+    assert (created.title, created.first_name) == ("Dr.", "Jürgen")
+    page = web.client.get("/verwaltung/benutzer").get_data(as_text=True)
+    assert "Benutzername: juergen.weiss-oeztuerk" in page
+    web.post("/abmelden")
+    login = web.login("Jürgen.Weiß-Öztürk", "Initial-Passwort-1")
+    assert login.status_code == 302
+
+
+def test_same_name_gets_a_numbered_user_name(web, services):
+    """A second Laura Weber logs in as laura.weber2 (Ä-28)."""
+    web.login("thomas.brandt")
+    web.post(
+        "/verwaltung/benutzer/neu",
+        {**NEW_ACCOUNT, "first_name": "Laura", "last_name": "Weber"},
+    )
+    page = web.client.get("/verwaltung/benutzer").get_data(as_text=True)
+    assert "Benutzername: laura.weber2" in page
+    assert account(services, "laura.weber2").display_name == "Laura Weber"
 
 
 def test_change_of_name_and_role_is_recorded(web, services):
-    """Changes are saved and recorded with old and new content."""
-    web.login("brandt")
-    weber = account(services, "weber")
-    response = edit(
-        web, weber, display_name="Laura Weber-Schulz", role="doctor"
-    )
+    """Changes are saved and recorded; the user name follows (Ä-28)."""
+    web.login("thomas.brandt")
+    weber = account(services, "laura.weber")
+    response = edit(web, weber, last_name="Weber-Schulz", role="doctor")
     assert response.status_code == 302
+    page = web.client.get("/verwaltung/benutzer").get_data(as_text=True)
+    assert "Der Benutzername lautet jetzt laura.weber-schulz." in page
     record = changes(services, weber.id)[-1]
-    assert json.loads(record.old_content)["role"] == "medical_assistant"
-    assert json.loads(record.new_content)["role"] == "doctor"
-    assert account(services, "weber").display_name == "Laura Weber-Schulz"
+    old, new = json.loads(record.old_content), json.loads(record.new_content)
+    assert (old["role"], new["role"]) == ("medical_assistant", "doctor")
+    assert (old["username"], new["username"]) == (
+        "laura.weber",
+        "laura.weber-schulz",
+    )
+    changed = account_by_id(services, weber.id)
+    assert changed.display_name == "Laura Weber-Schulz"
+    web.post("/abmelden")
+    assert web.login("laura.weber-schulz").status_code == 302
+
+
+def test_unchanged_name_keeps_a_numbered_user_name(web, services):
+    """Saving other fields keeps laura.weber2 as it is."""
+    web.login("thomas.brandt")
+    web.post(
+        "/verwaltung/benutzer/neu",
+        {**NEW_ACCOUNT, "first_name": "Laura", "last_name": "Weber"},
+    )
+    second = account(services, "laura.weber2")
+    edit(web, second, role="doctor")
+    assert account_by_id(services, second.id).username == "laura.weber2"
 
 
 def test_deactivated_account_cannot_log_in(web, services):
     """Deactivated accounts are rejected at login (US-17)."""
-    web.login("brandt")
-    edit(web, account(services, "weber"), active=None)
+    web.login("thomas.brandt")
+    edit(web, account(services, "laura.weber"), active=None)
     web.post("/abmelden")
-    assert NEUTRAL in web.login("weber").get_data(as_text=True)
+    assert NEUTRAL in web.login("laura.weber").get_data(as_text=True)
 
 
 def test_deactivation_ends_a_running_session(app, web, services):
     """A deactivated person is logged out with the next request."""
     other = type(web)(app.test_client())
-    other.login("weber")
-    web.login("brandt")
-    edit(web, account(services, "weber"), active=None)
+    other.login("laura.weber")
+    web.login("thomas.brandt")
+    edit(web, account(services, "laura.weber"), active=None)
     assert other.client.get("/").status_code == 302
 
 
 def test_last_administrator_cannot_be_deactivated(web, services):
     """The last active administrator stays active (GR-25)."""
-    web.login("brandt")
-    page = edit(web, account(services, "brandt"), active=None)
+    web.login("thomas.brandt")
+    page = edit(web, account(services, "thomas.brandt"), active=None)
     assert LAST_ADMIN in page.get_data(as_text=True)
-    assert account(services, "brandt").active
+    assert account(services, "thomas.brandt").active
 
 
 def test_last_administrator_keeps_the_role(web, services):
     """The last administrator cannot lose the role (GR-25)."""
-    web.login("brandt")
-    page = edit(web, account(services, "brandt"), role="doctor")
+    web.login("thomas.brandt")
+    page = edit(web, account(services, "thomas.brandt"), role="doctor")
     assert LAST_ADMIN in page.get_data(as_text=True)
 
 
 def test_administrator_may_leave_when_another_remains(web, services):
     """With a second administrator the first may be deactivated."""
-    web.login("brandt")
+    web.login("thomas.brandt")
     web.post(
         "/verwaltung/benutzer/neu",
-        {**NEW_ACCOUNT, "username": "admin2", "role": "administration"},
+        {**NEW_ACCOUNT, "last_name": "Admin", "role": "administration"},
     )
-    response = edit(web, account(services, "brandt"), active=None)
+    response = edit(web, account(services, "thomas.brandt"), active=None)
     assert response.status_code == 302
     assert web.client.get("/").status_code == 302
 
 
 def test_outdated_form_is_rejected(web, services):
     """A form opened before another change is not saved (GR-08)."""
-    web.login("brandt")
-    opened = account(services, "weber")
-    edit(web, opened, display_name="Laura Weber-Schulz")
-    page = edit(web, opened, display_name="Laura W.").get_data(as_text=True)
+    web.login("thomas.brandt")
+    opened = account(services, "laura.weber")
+    edit(web, opened, last_name="Weber-Schulz")
+    page = edit(web, opened, last_name="Wagner").get_data(as_text=True)
     assert "zwischenzeitlich von einer anderen Person geändert" in page
-    assert account(services, "weber").display_name == "Laura Weber-Schulz"
+    assert account_by_id(services, opened.id).last_name == "Weber-Schulz"
 
 
 def test_password_reset_requires_change_and_lifts_lock(web, services):
     """A new initial password ends a lock and must be changed."""
     for _ in range(5):
-        web.login("weber", "falsches-Passwort")
-    web.login("brandt")
-    weber = account(services, "weber")
+        web.login("laura.weber", "falsches-Passwort")
+    web.login("thomas.brandt")
+    weber = account(services, "laura.weber")
     response = web.post(
         f"/verwaltung/benutzer/{weber.id}/passwort",
         {"initial_password": "Neues-Initial-1"},
     )
     assert response.status_code == 302
     web.post("/abmelden")
-    assert web.login("weber", "Neues-Initial-1").status_code == 302
+    assert web.login("laura.weber", "Neues-Initial-1").status_code == 302
     assert web.client.get("/").headers["Location"].endswith("/passwort")
 
 
 def test_short_initial_password_is_rejected(web, services):
     """A new initial password follows the password rules (D11)."""
-    web.login("brandt")
-    weber = account(services, "weber")
+    web.login("thomas.brandt")
+    weber = account(services, "laura.weber")
     page = web.post(
         f"/verwaltung/benutzer/{weber.id}/passwort",
         {"initial_password": "kurz"},
@@ -214,7 +282,7 @@ def test_short_initial_password_is_rejected(web, services):
 
 def test_unknown_account_is_not_found(web):
     """Unknown accounts lead to the German error page."""
-    web.login("brandt")
+    web.login("thomas.brandt")
     assert web.client.get("/verwaltung/benutzer/9999").status_code == 404
 
 
@@ -227,7 +295,7 @@ def test_accounts_cannot_be_deleted(app):
 
 def test_change_history_is_immutable(web, services):
     """Change records can neither be changed nor deleted (GR-26)."""
-    web.login("brandt")
+    web.login("thomas.brandt")
     web.post("/verwaltung/benutzer/neu", NEW_ACCOUNT)
     for statement in (
         "UPDATE change_record SET entity_id = 0",
@@ -240,9 +308,9 @@ def test_change_history_is_immutable(web, services):
 
 def test_administration_lifts_a_lock(web, services):
     """A locked account can log in at once after unlocking (Ä-03)."""
-    lock(web, "weber")
-    web.login("brandt")
-    weber = account(services, "weber")
+    lock(web, "laura.weber")
+    web.login("thomas.brandt")
+    weber = account(services, "laura.weber")
     page = web.client.get("/verwaltung/benutzer").get_data(as_text=True)
     assert "Sperre aufheben" in page
     edit_page = web.client.get(f"/verwaltung/benutzer/{weber.id}")
@@ -255,13 +323,13 @@ def test_administration_lifts_a_lock(web, services):
     assert json.loads(record.old_content)["locked_until"] is not None
     assert json.loads(record.new_content)["locked_until"] is None
     web.post("/abmelden")
-    assert web.login("weber").status_code == 302
+    assert web.login("laura.weber").status_code == 302
 
 
 def test_unlocking_an_open_account_changes_nothing(web, services):
     """Unlocking an account without lock records no change."""
-    web.login("brandt")
-    keller = account(services, "keller")
+    web.login("thomas.brandt")
+    keller = account(services, "sabine.keller")
     before = len(changes(services, keller.id))
     response = web.post(f"/verwaltung/benutzer/{keller.id}/entsperren")
     assert response.status_code == 302
@@ -270,8 +338,8 @@ def test_unlocking_an_open_account_changes_nothing(web, services):
 
 def test_medical_roles_cannot_unlock(web, services):
     """Only the administration lifts locks (table 7)."""
-    lock(web, "weber")
-    web.login("keller")
-    weber = account(services, "weber")
+    lock(web, "laura.weber")
+    web.login("sabine.keller")
+    weber = account(services, "laura.weber")
     response = web.post(f"/verwaltung/benutzer/{weber.id}/entsperren")
     assert response.status_code == 403

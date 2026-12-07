@@ -11,14 +11,7 @@ SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 REPO = "owner/praxisrecall"
 URL = "https://github.com/owner/praxisrecall/issues/"
 COLUMNS = {"Backlog": "o1", "In Arbeit": "o2", "Prüfung": "o3", "Fertig": "o4"}
-EXPECTED_NFAS = {
-    *(f"NFA-{number:02d}" for number in (1, 2, 3, 4, 5, 6, 7, 8, 9)),
-    *(f"NFA-{number}" for number in range(11, 20)),
-    "NFA-21",
-    "NFA-22",
-    "NFA-23",
-    "NFA-24",
-}
+EXPECTED_NFAS = {f"NFA-{number:02d}" for number in range(1, 25)}
 
 
 @pytest.fixture(scope="module")
@@ -109,14 +102,31 @@ ACCEPTANCE = {
 VALUES = {"date": "07.12.2026", "commit": "abc1234"}
 
 
-def test_backlog_holds_every_must_and_should_nfa(backlog):
-    """The board lists the NFAs of priority Must and Should."""
+def test_backlog_holds_every_requirement(backlog):
+    """All user stories and NFAs of phase 1 are cards of the board."""
+    stories = {story["id"]: story for story in backlog["stories"]}
+    assert set(stories) == {f"US-{number:02d}" for number in range(1, 33)}
     cards = {item["id"]: item for item in backlog["quality"]}
     assert set(cards) == EXPECTED_NFAS
-    assert sum(item["priority"] == "Must" for item in cards.values()) == 17
-    assert all(key in backlog["order"] for key in cards)
+    priorities = [item["priority"] for item in cards.values()]
+    assert (priorities.count("Must"), priorities.count("Could")) == (17, 2)
+    assert all(key in backlog["order"] for key in [*stories, *cards])
     labels = {label["name"] for label in backlog["labels"]}
-    assert {"NFA", "Should"} <= labels
+    assert {"NFA", "Should", "Could"} <= labels
+
+
+def test_later_story_has_no_iteration_and_no_criteria(scripts, backlog):
+    """Should and Could stories wait in the backlog for their planning."""
+    create_board, _ = scripts
+    cards = {card[0]: card for card in create_board.issue_cards(backlog)}
+    _, title, body, labels = cards["US-32"]
+    assert title.startswith("US-32: ")
+    assert labels == ["User Story", "Could"]
+    assert "Folgen bei der Einplanung." in body
+    assert "**Priorität:** Could, **Iteration:** nicht eingeplant" in body
+    assert "> **Hinweis:** Mit der Regelverwaltung" in body
+    assert "Tabelle 5" in body
+    assert cards["US-12"][3] == ["User Story", "Must", "Iteration 2"]
 
 
 def test_nfa_issue_names_requirement_and_open_criterion(scripts, backlog):
@@ -132,8 +142,8 @@ def test_nfa_issue_names_requirement_and_open_criterion(scripts, backlog):
     assert title == "NFA-07: Server nur lokal erreichbar"
 
 
-def test_existing_issues_are_kept_and_nfas_added(scripts, backlog):
-    """Stories exist already; only the NFA issues are created."""
+def test_existing_issues_are_kept_and_new_cards_added(scripts, backlog):
+    """Must stories exist already; the other cards are created."""
     create_board, _ = scripts
     stories = [
         {"number": n, "title": f"US-{n:02d}: Titel", "url": f"{URL}{n}"}
@@ -143,10 +153,11 @@ def test_existing_issues_are_kept_and_nfas_added(scripts, backlog):
     cards = create_board.issue_cards(backlog)
     urls = create_board.ensure_issues(gh, REPO, cards)
     created = [args for args in gh.changes if args[:2] == ("issue", "create")]
-    assert len(created) == len(EXPECTED_NFAS)
-    first = created[0]
-    assert first[first.index("--title") + 1].startswith("NFA-01:")
-    assert first[first.index("--label") + 1] == "NFA"
+    assert len(created) == 11 + len(EXPECTED_NFAS)
+    first, nfa = created[0], created[11]
+    assert first[first.index("--title") + 1].startswith("US-22:")
+    assert nfa[nfa.index("--title") + 1].startswith("NFA-01:")
+    assert nfa[nfa.index("--label") + 1] == "NFA"
     assert urls["US-12"] == f"{URL}12"
     assert set(urls) >= EXPECTED_NFAS
 
@@ -240,3 +251,28 @@ def test_column_names_match_in_any_umlaut_encoding(scripts):
     _, record_acceptance = scripts
     assert record_acceptance.same_name("Prüfung", "Prüfung")
     assert not record_acceptance.same_name("Prüfung", "Fertig")
+
+
+def test_close_done_closes_every_finished_card(scripts):
+    """Finished cards are closed, cards in other columns stay open."""
+    _, record_acceptance = scripts
+    answers = board_answers("- [ ] Zugriff scheitert", status="Prüfung")
+    answers[("issue", "list")].append(
+        {
+            "number": 12,
+            "title": "US-12: Termine vergeben",
+            "url": f"{URL}12",
+            "body": "- [x] (1) Termin",
+            "state": "OPEN",
+        }
+    )
+    answers[("project", "item-list")]["items"].append(
+        {"id": "I12", "status": "Fertig", "content": {"url": f"{URL}12"}}
+    )
+    gh = FakeGh(answers)
+    record_acceptance.record(
+        gh, REPO, "@me", "PraxisRecall", [], VALUES, close_done=True
+    )
+    assert gh.changes == [
+        ("issue", "close", "12", "--repo", REPO, "--reason", "completed")
+    ]

@@ -2,10 +2,10 @@
 Create the Kanban board of PraxisRecall on GitHub (AP 2.3).
 
 The script reads the backlog from board_backlog.json and uses the GitHub
-CLI (gh) to create the labels, one issue per user story of the Must
-scope, one issue per non-functional requirement of the priorities Must
-and Should and a GitHub project with these cards and the work packages
-of phase 2 in the planned order (project documentation, section 3.1).
+CLI (gh) to create the labels, one issue per user story and per
+non-functional requirement of all priorities and a GitHub project with
+these cards and the work packages of phase 2 in the planned order
+(project documentation, section 3.1).
 Existing labels, issues, project items and the project itself are
 reused, so the script can safely be run again; new cards start in the
 first column. Acceptances are recorded by record_acceptance.py.
@@ -241,7 +241,8 @@ def story_body(story: dict[str, Any]) -> str:
     Build the Markdown text of a user story issue.
 
     The acceptance criteria become a task list, so that GitHub shows
-    how many of them are already checked.
+    how many of them are already checked. Stories of the priorities
+    Should and Could have no criteria and no iteration yet.
 
     input arguments:
     - story: user story from the backlog file
@@ -250,25 +251,34 @@ def story_body(story: dict[str, Any]) -> str:
     output arguments:
     Body of the issue in Markdown (str)
     """
+    priority = story.get("priority", "Must")
     lines = ["**User Story**", "", story["story"], ""]
     lines += ["**Akzeptanzkriterien**", ""]
     lines += [
         f"- [ ] ({number}) {criterion}"
         for number, criterion in enumerate(story["criteria"], start=1)
-    ]
-    lines += ["", "**Bezug**", ""]
+    ] or ["Folgen bei der Einplanung."]
     references = (
         ("Anwendungsfälle", "use_cases"),
         ("Geschäftsregeln", "rules"),
         ("Nichtfunktionale Anforderungen", "nfr"),
     )
-    for label, key in references:
-        if story.get(key):
-            lines.append(f"- {label}: {', '.join(story[key])}")
-    lines += ["", f"**Priorität:** Must, **Iteration:** {story['iteration']}"]
+    found = [
+        f"- {label}: {', '.join(story[key])}"
+        for label, key in references
+        if story.get(key)
+    ]
+    if found:
+        lines += ["", "**Bezug**", "", *found]
+    iteration = story.get("iteration", "nicht eingeplant")
+    lines += ["", f"**Priorität:** {priority}, **Iteration:** {iteration}"]
     for note in story.get("notes", []):
         lines += ["", f"> **Hinweis:** {note}"]
-    lines += ["", "_Quelle: Anforderungsdokument, Tabelle 4 (Phase 1)._"]
+    table = 4 if priority == "Must" else 5
+    lines += [
+        "",
+        f"_Quelle: Anforderungsdokument, Tabelle {table} (Phase 1)._",
+    ]
     return "\n".join(lines)
 
 
@@ -345,7 +355,12 @@ def issue_cards(backlog: dict[str, Any]) -> list[tuple[str, str, str, list]]:
             story["id"],
             story_title(story),
             story_body(story),
-            ["User Story", "Must", f"Iteration {story['iteration']}"],
+            ["User Story", story.get("priority", "Must")]
+            + (
+                [f"Iteration {story['iteration']}"]
+                if "iteration" in story
+                else []
+            ),
         )
         for story in sorted(backlog["stories"], key=lambda entry: entry["id"])
     ]

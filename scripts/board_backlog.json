@@ -1,8 +1,8 @@
 {
   "project": {
     "title": "PraxisRecall",
-    "description": "Kanban-Board für PraxisRecall (Portfolio DLMCSPSE01_D): User Stories des Must-Umfangs, nichtfunktionale Anforderungen der Prioritäten Must und Should und Arbeitspakete der Phase 2.",
-    "readme": "## Arbeitsweise\n\nDas Board setzt die Kanban-Methode aus der Projektdokumentation (Abschnitt 3.1) um und ist die einzige Quelle der Arbeit in Phase 2.\n\n**Karten:** die User Stories des Must-Umfangs als Issues (#1 bis #21 entsprechen US-01 bis US-21), die nichtfunktionalen Anforderungen der Prioritäten Must und Should als Issues mit dem Label „NFA“ und die Arbeitspakete der Phase 2 als Entwürfe.\n\n**Spalten:** Backlog → In Arbeit → Prüfung → Fertig. Die Reihenfolge im Backlog ist die geplante Umsetzungsreihenfolge; die Labels „Iteration 1“ und „Iteration 2“ ordnen die Stories den Iterationen zu.\n\n**WIP-Limit:** In der Spalte „In Arbeit“ liegen höchstens zwei Karten.\n\n**Begonnen** ist eine Karte, sobald sie nach „In Arbeit“ wandert. **Fertig** ist eine User Story, wenn\n- alle Akzeptanzkriterien im Issue abgehakt sind,\n- Tests vorhanden sind und `pytest` sowie `ruff check` ohne Befund durchlaufen,\n- die CI auf GitHub grün ist und\n- betroffene Dokumente und Diagramme aktualisiert sind.\n\n**Fertig** ist eine nichtfunktionale Anforderung, wenn ihr Prüfkriterium nachgewiesen und im Issue abgehakt ist und ein Kommentar den Nachweis nennt. Steht ein Nachweis erst mit dem Systemtest der Phase 3 aus, bleibt die Karte in „Prüfung“.\n\n**Commits** nennen die Kennung und verweisen auf das Issue, z. B. `US-12: Konfliktprüfung bei der Terminvergabe (refs #12)`.\n",
+    "description": "Kanban-Board für PraxisRecall (Portfolio DLMCSPSE01_D): User Stories und nichtfunktionale Anforderungen aller Prioritäten und Arbeitspakete der Phase 2.",
+    "readme": "## Arbeitsweise\n\nDas Board setzt die Kanban-Methode aus der Projektdokumentation (Abschnitt 3.1) um und ist die einzige Quelle der Arbeit in Phase 2.\n\n**Karten:** alle User Stories (#1 bis #21 entsprechen US-01 bis US-21, den Stories des Must-Umfangs) und alle nichtfunktionalen Anforderungen als Issues mit den Labels „User Story“ bzw. „NFA“ und der Priorität „Must“, „Should“ oder „Could“, dazu die Arbeitspakete der Phase 2 als Entwürfe.\n\n**Spalten:** Backlog → In Arbeit → Prüfung → Fertig. Die Reihenfolge im Backlog ist die geplante Umsetzungsreihenfolge; die Labels „Iteration 1“ und „Iteration 2“ ordnen die Stories den Iterationen zu. Should- und Could-Stories gehören keiner Iteration an und bleiben am Ende des Backlogs, bis sie eingeplant werden.\n\n**WIP-Limit:** In der Spalte „In Arbeit“ liegen höchstens zwei Karten.\n\n**Begonnen** ist eine Karte, sobald sie nach „In Arbeit“ wandert. **Fertig** ist eine User Story, wenn\n- alle Akzeptanzkriterien im Issue abgehakt sind,\n- Tests vorhanden sind und `pytest` sowie `ruff check` ohne Befund durchlaufen,\n- die CI auf GitHub grün ist und\n- betroffene Dokumente und Diagramme aktualisiert sind.\n\n**Fertig** ist eine nichtfunktionale Anforderung, wenn ihr Prüfkriterium nachgewiesen und im Issue abgehakt ist und ein Kommentar den Nachweis nennt. Steht ein Nachweis erst mit dem Systemtest der Phase 3 aus, bleibt die Karte in „Prüfung“.\n\n**Commits** nennen die Kennung und verweisen auf das Issue, z. B. `US-12: Konfliktprüfung bei der Terminvergabe (refs #12)`.\n",
     "public": true
   },
   "labels": [
@@ -30,6 +30,11 @@
       "name": "Should",
       "color": "c27c2c",
       "description": "Priorität Should nach MoSCoW"
+    },
+    {
+      "name": "Could",
+      "color": "8a8f99",
+      "description": "Priorität Could nach MoSCoW"
     },
     {
       "name": "NFA",
@@ -523,6 +528,135 @@
       "rules": [],
       "nfr": [],
       "notes": []
+    },
+    {
+      "id": "US-22",
+      "title": "Rezepte dokumentieren",
+      "priority": "Should",
+      "story": "Als Ärzt:in möchte ich ausgestellte Rezepte mit Datum, Medikament, Menge und Status dokumentieren, damit Verordnungen nachvollziehbar sind.",
+      "criteria": [],
+      "use_cases": [],
+      "rules": [],
+      "nfr": [],
+      "notes": []
+    },
+    {
+      "id": "US-23",
+      "title": "Befunde und Laborwerte mit grafischem Verlauf",
+      "priority": "Should",
+      "story": "Als Ärzt:in möchte ich Befunde und Laborwerte erfassen und deren Verlauf grafisch sehen, damit ich Entwicklungen erkenne.",
+      "criteria": [],
+      "use_cases": [],
+      "rules": [],
+      "nfr": [],
+      "notes": [
+        "Teilweise vorhanden: Vitalwerte mit allen Messungen (US-09) und Ergebnisse von Untersuchungen als Text (US-11). Es fehlen Laborwerte und der grafische Verlauf."
+      ]
+    },
+    {
+      "id": "US-24",
+      "title": "Risikofaktoren messbar erfassen",
+      "priority": "Should",
+      "story": "Als Ärzt:in möchte ich Risikofaktoren wie Rauchen messbar erfassen (z. B. Zigaretten pro Tag seit Datum), damit Veränderungen nachvollziehbar sind.",
+      "criteria": [],
+      "use_cases": [],
+      "rules": [],
+      "nfr": [],
+      "notes": []
+    },
+    {
+      "id": "US-25",
+      "title": "Familienanamnese erfassen",
+      "priority": "Should",
+      "story": "Als Ärzt:in möchte ich die Familienanamnese erfassen, damit erbliche Risiken berücksichtigt werden.",
+      "criteria": [],
+      "use_cases": [],
+      "rules": [],
+      "nfr": [],
+      "notes": []
+    },
+    {
+      "id": "US-26",
+      "title": "Medikationsplan als PDF",
+      "priority": "Should",
+      "story": "Als Ärzt:in möchte ich einen Medikationsplan als PDF ausgeben, damit Patient:innen ihn mitnehmen können.",
+      "criteria": [],
+      "use_cases": [],
+      "rules": [],
+      "nfr": [],
+      "notes": []
+    },
+    {
+      "id": "US-27",
+      "title": "Monatsansicht des Kalenders",
+      "priority": "Could",
+      "story": "Als MFA möchte ich den Kalender in einer Monatsansicht sehen, damit ich längerfristig planen kann.",
+      "criteria": [],
+      "use_cases": [],
+      "rules": [],
+      "nfr": [],
+      "notes": [
+        "Vorhanden sind Tages- und Wochenansicht (US-13)."
+      ]
+    },
+    {
+      "id": "US-28",
+      "title": "Anmeldung mit zweitem Faktor",
+      "priority": "Could",
+      "story": "Als Praxismitarbeiter:in möchte ich mich mit einem zweiten Faktor anmelden, damit mein Konto besser geschützt ist.",
+      "criteria": [],
+      "use_cases": [],
+      "rules": [],
+      "nfr": [],
+      "notes": []
+    },
+    {
+      "id": "US-29",
+      "title": "Dateien an Befunde anhängen",
+      "priority": "Could",
+      "story": "Als Ärzt:in möchte ich Dateien an Befunde anhängen, damit Arztbriefe in der Akte liegen.",
+      "criteria": [],
+      "use_cases": [],
+      "rules": [],
+      "nfr": [],
+      "notes": []
+    },
+    {
+      "id": "US-30",
+      "title": "Terminerinnerungen im simulierten Postausgang",
+      "priority": "Could",
+      "story": "Als MFA möchte ich Terminerinnerungen für einwilligende Patient:innen in einem simulierten Postausgang erzeugen, damit der Ablauf ohne echten Versand demonstrierbar ist.",
+      "criteria": [],
+      "use_cases": [],
+      "rules": [],
+      "nfr": [],
+      "notes": [
+        "Die Einwilligungen je Kontaktweg werden bereits erfasst (US-03)."
+      ]
+    },
+    {
+      "id": "US-31",
+      "title": "Ablehnung einer fälligen Maßnahme dokumentieren",
+      "priority": "Should",
+      "story": "Als Ärzt:in möchte ich dokumentieren, dass eine Person eine fällige Maßnahme nach Aufklärung ablehnt, damit die Ablehnung nachvollziehbar ist und der Hinweis bis zur Wiedervorlage nicht als überfällig erscheint.",
+      "criteria": [],
+      "use_cases": [],
+      "rules": [],
+      "nfr": [],
+      "notes": []
+    },
+    {
+      "id": "US-32",
+      "title": "Erinnerung an Krebsfrüherkennung außerhalb der Praxis",
+      "priority": "Could",
+      "story": "Als Ärzt:in möchte ich auch an Vorsorgeuntersuchungen zur Krebsfrüherkennung erinnert werden, die meist außerhalb der Praxis stattfinden, etwa Mammographie, Koloskopie oder die urologische Früherkennungsuntersuchung bei Männern, damit ich Patient:innen gezielt ansprechen und bei Bedarf überweisen kann.",
+      "criteria": [],
+      "use_cases": [],
+      "rules": [],
+      "nfr": [],
+      "notes": [
+        "Mit der Regelverwaltung (US-16) und den Codes aus Recall-Regeln (AE-30) kann die Administration solche Regeln selbst anlegen, etwa für das Mammographie-Screening. Als Standardregeln werden sie nicht ausgeliefert."
+      ]
     }
   ],
   "quality": [
@@ -667,6 +801,17 @@
       ]
     },
     {
+      "id": "NFA-10",
+      "title": "Verschlüsselung besonders sensibler Felder",
+      "characteristic": "Sicherheit",
+      "requirement": "Besonders sensible Felder werden zusätzlich verschlüsselt gespeichert.",
+      "check": "Inspektion der Datenbank",
+      "priority": "Could",
+      "table": 6,
+      "stories": [],
+      "decisions": []
+    },
+    {
       "id": "NFA-11",
       "title": "Kernaufgaben mit höchstens drei Interaktionen",
       "characteristic": "Interaktionsfähigkeit",
@@ -799,6 +944,19 @@
       ]
     },
     {
+      "id": "NFA-20",
+      "title": "Betrieb im Praxisnetzwerk nur über HTTPS",
+      "characteristic": "Flexibilität",
+      "requirement": "Per Konfiguration kann der Server im Praxisnetzwerk betrieben werden, dann ausschließlich mit verschlüsselter Übertragung (HTTPS).",
+      "check": "Zugriff von zweitem Rechner nur über HTTPS möglich",
+      "priority": "Could",
+      "table": 8,
+      "stories": [],
+      "decisions": [
+        "AE-02"
+      ]
+    },
+    {
       "id": "NFA-21",
       "title": "Getrennte Schichten, testbare Geschäftslogik",
       "characteristic": "Wartbarkeit",
@@ -899,6 +1057,19 @@
     "NFA-22",
     "NFA-23",
     "NFA-24",
-    "AP 2.6"
+    "AP 2.6",
+    "US-22",
+    "US-23",
+    "US-24",
+    "US-25",
+    "US-26",
+    "US-27",
+    "US-28",
+    "US-29",
+    "US-30",
+    "US-31",
+    "US-32",
+    "NFA-10",
+    "NFA-20"
   ]
 }

@@ -9,7 +9,9 @@ current date and the current commit of the project folder.
 
 Each comment ends with an invisible marker. A card whose issue already
 carries the marker of an acceptance is not commented again, so the
-script can safely be run again. Cards are created by create_board.py.
+script can safely be run again. With --close-done the script finally
+closes the open issues of all cards in the column "Fertig". Cards are
+created by create_board.py.
 
 Usage in the project folder (Windows):
 
@@ -225,9 +227,9 @@ def board_items(gh: GitHubCli, owner: str, number: str) -> dict[str, dict]:
     return items
 
 
-def issues_by_card(gh: GitHubCli, repo: str) -> dict[str, dict]:
+def read_issues(gh: GitHubCli, repo: str) -> list[dict]:
     """
-    Read the issues of the repository by the card ID in their titles.
+    Read all issues of the repository.
 
     input arguments:
     - gh: GitHub CLI wrapper
@@ -235,7 +237,7 @@ def issues_by_card(gh: GitHubCli, repo: str) -> dict[str, dict]:
     dependencies:
     - gh issue list
     output arguments:
-    Issue with number, title, URL, text and state per card ID (dict)
+    Issues with number, title, URL, text and state (list of dict)
     """
     output = gh.read(
         "issue",
@@ -249,10 +251,46 @@ def issues_by_card(gh: GitHubCli, repo: str) -> dict[str, dict]:
         "--json",
         "number,title,url,body,state",
     )
-    issues = {}
-    for issue in _parse(output, []):
-        issues.setdefault(issue["title"].split(":", 1)[0].strip(), issue)
-    return issues
+    return _parse(output, [])
+
+
+def close_finished(
+    gh: GitHubCli,
+    repo: str,
+    items: dict[str, dict],
+    issues: dict[str, dict],
+) -> int:
+    """
+    Close the open issues of all cards in the column "Fertig".
+
+    input arguments:
+    - gh: GitHub CLI wrapper
+    - repo: repository as OWNER/NAME
+    - items: card per issue URL with its current column
+    - issues: issue per URL
+    dependencies:
+    - gh issue close
+    output arguments:
+    Number of closed issues (int)
+    """
+    closed = 0
+    for url, item in items.items():
+        issue = issues.get(url)
+        finished = same_name(item.get("status") or "", DONE_STATUS)
+        if issue is None or not finished or issue.get("state") != "OPEN":
+            continue
+        gh.change(
+            "issue",
+            "close",
+            str(issue["number"]),
+            "--repo",
+            repo,
+            "--reason",
+            "completed",
+        )
+        print(f"  geschlossen: #{issue['number']} {issue['title']}")
+        closed += 1
+    return closed
 
 
 def record(
@@ -274,13 +312,17 @@ def record(
     - project_title: title of the project
     - acceptances: card, status and comment per acceptance
     - values: values of the placeholders {date} and {commit}
-    - close_done: True to close the issues of finished cards
+    - close_done: True to close the issues of all finished cards
     dependencies:
-    - issues_by_card, find_project, status_field, board_items
+    - read_issues, find_project, status_field, board_items,
+      close_finished
     output arguments:
     Number of acceptances that could not be recorded (int)
     """
-    issues = issues_by_card(gh, repo)
+    all_issues = read_issues(gh, repo)
+    issues = {}
+    for issue in all_issues:
+        issues.setdefault(issue["title"].split(":", 1)[0].strip(), issue)
     number, project_id = find_project(gh, owner, project_title)
     field_id, options = status_field(gh, owner, number)
     items = board_items(gh, owner, number)
@@ -345,18 +387,13 @@ def record(
                 "--single-select-option-id",
                 option,
             )
+            item["status"] = status
             print(f"    Spalte „{status}“")
-        if close_done and done and issue.get("state") == "OPEN":
-            gh.change(
-                "issue",
-                "close",
-                issue_number,
-                "--repo",
-                repo,
-                "--reason",
-                "completed",
-            )
-            print("    Issue geschlossen")
+    if close_done:
+        print("Fertige Karten")
+        by_url = {issue["url"]: issue for issue in all_issues}
+        closed = close_finished(gh, repo, items, by_url)
+        print(f"  {closed} Issues geschlossen")
     return missing
 
 
@@ -384,7 +421,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--close-done",
         action="store_true",
-        help="Issues fertiger Karten zusätzlich schließen",
+        help="Issues aller Karten in „Fertig“ schließen",
     )
     parser.add_argument(
         "--delay",

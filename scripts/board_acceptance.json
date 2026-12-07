@@ -117,6 +117,16 @@
       "status": "Fertig",
       "key": "NFA-24 Update Schemaversion 9",
       "comment": "Ergänzung am {date}: Das erste Update mit geänderter Tabelle (Schemaversion 9) übernimmt bestehende Daten: Neue Spalten werden beim Start ergänzt und gefüllt, Akten, Termine und Historie bleiben unverändert (AE-31). Automatisch geprüft in tests/integration/test_migrations.py mit einer Datenbank des Vorgängerstands. Umsetzung: Commit {commit}."
+    },
+    {
+      "card": "NFA-09",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Prüfung mit einem Schwachstellenscanner“ erfüllt. pip-audit 2.10.1 prüft bei jedem Push alle exakt versionierten Abhängigkeiten aus requirements.txt und requirements-dev.txt gegen die Schwachstellendatenbank des Python Package Index; jede bekannte Schwachstelle lässt die CI fehlschlagen, unabhängig von ihrer Schwere (AE-32). Ergebnis am {date}: keine bekannten Schwachstellen. Weil die CI auch den Abgabestand prüft, gilt der Nachweis zum Abgabezeitpunkt. Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "NFA-13",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Prüfung mit Kontrastwerkzeug“ erfüllt. axe-core 4.14.1 hat 34 Seiten und Zustände aller Rollen mit 3.649 Textelementen geprüft, darunter Formulare mit Fehlermeldungen: kein Text unter 4,5 : 1 (docs/nachweise/kontrastpruefung.md). Zusätzlich berechnet ein Test bei jedem Push das Kontrastverhältnis aller 134 Paare aus Text- und Hintergrundfarbe des Stylesheets, auch für abgeschlossene Termine im Kalender; der niedrigste Wert liegt bei 4,73 : 1. Informationen stehen nie nur in Farbe: Art und Status stehen als Text, Pausen und Zeiten ohne Sprechstunde haben Muster und Beschriftung. Automatisch geprüft in tests/unit/test_contrast.py und tests/integration/test_calendar.py. Nachweis im Stand von Commit {commit}."
     }
   ]
 }

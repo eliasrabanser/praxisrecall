@@ -9,9 +9,10 @@ current date and the current commit of the project folder.
 
 Each comment ends with an invisible marker. A card whose issue already
 carries the marker of an acceptance is not commented again, so the
-script can safely be run again. With --close-done the script finally
-closes the open issues of all cards in the column "Fertig". Cards are
-created by create_board.py.
+script can safely be run again. If a card has several acceptances, e.g.
+first "Prüfung" and later "Fertig", the last one decides its column.
+With --close-done the script finally closes the open issues of all
+cards in the column "Fertig". Cards are created by create_board.py.
 
 Usage in the project folder (Windows):
 
@@ -332,9 +333,11 @@ def record(
     number, project_id = find_project(gh, owner, project_title)
     field_id, options = status_field(gh, owner, number)
     items = board_items(gh, owner, number)
+    last = {entry["card"]: index for index, entry in enumerate(acceptances)}
     missing = 0
-    for acceptance in acceptances:
+    for index, acceptance in enumerate(acceptances):
         card, status = acceptance["card"], acceptance["status"]
+        decides = last[card] == index
         issue = issues.get(card)
         option = next(
             (key for name, key in options.items() if same_name(name, status)),
@@ -366,7 +369,7 @@ def record(
             )
             print("    Kommentar geschrieben")
         done = same_name(status, DONE_STATUS)
-        if done and "- [ ] " in (issue.get("body") or ""):
+        if decides and done and "- [ ] " in (issue.get("body") or ""):
             gh.change(
                 "issue",
                 "edit",
@@ -380,7 +383,7 @@ def record(
         item = items.get(issue["url"])
         if item is None:
             print("    Hinweis: Karte nicht im Board (create_board.py)")
-        elif not same_name(item.get("status") or "", status):
+        elif decides and not same_name(item.get("status") or "", status):
             gh.change(
                 "project",
                 "item-edit",

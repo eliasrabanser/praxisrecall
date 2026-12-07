@@ -35,6 +35,7 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 | AE-29 | Testdaten aus einem Generator beim ersten Start | 07.12.2026 | angenommen | US-21, NFA-15, R05 |
 | AE-30 | Maßnahmen-Codes aus Standardliste und Recall-Regeln | 07.12.2026 | angenommen | US-10, US-11, US-16, Ä-09, Ä-27 |
 | AE-31 | Datenbank-Updates beim Start mit Prüfung der Struktur | 07.12.2026 | angenommen | NFA-24, R12, Ä-28 |
+| AE-32 | Schwachstellenprüfung mit pip-audit bei jedem Push | 07.12.2026 | angenommen | NFA-09, AE-09 |
 
 ## AE-01 Schichtenarchitektur mit vier Paketen
 
@@ -325,3 +326,13 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 **Verworfen.** Alembic: verbreitetes Werkzeug für Migrationen, aber eine weitere Abhängigkeit (AE-09) mit eigener Konfiguration und Versionstabelle für bisher eine Änderung. Neues Datenverzeichnis bei Schemaänderungen: einfach, verletzt aber NFA-24.
 
 **Folgen.** Neue Installationen brauchen keinen Schritt, weil die Tabellen sofort vollständig entstehen; ein erneuter Start ändert nichts. Jede künftige Spaltenänderung braucht einen eigenen Schritt mit Test gegen eine Datenbank des Vorgängerstands. Die Umstellung schreibt keine Einträge in die Änderungshistorie, weil sie keine fachliche Änderung ist.
+
+## AE-32 Schwachstellenprüfung mit pip-audit bei jedem Push
+
+**Kontext.** Zum Abgabezeitpunkt dürfen die eingesetzten Bibliotheken keine bekannten Schwachstellen hoher oder kritischer Schwere haben (NFA-09). AE-09 sieht eine Prüfung mit einem Schwachstellenscanner vor jeder Abgabe vor; eine Prüfung, die nur von Hand läuft, kann vergessen werden.
+
+**Entscheidung.** Die CI prüft bei jedem Push mit pip-audit 2.10.1 alle exakt versionierten Abhängigkeiten aus `requirements.txt` und `requirements-dev.txt` gegen die Schwachstellendatenbank des Python Package Index. Weil die Dateien auch alle indirekten Abhängigkeiten enthalten, prüft pip-audit sie ohne eigene Auflösung (`--no-deps`). Jede bekannte Schwachstelle lässt die CI fehlschlagen, unabhängig von ihrer Schwere. pip-audit ist ein Werkzeug der CI und keine Abhängigkeit der Anwendung.
+
+**Verworfen.** Safety: für die Schwachstellendatenbank ist ein Konto nötig. Dependabot: meldet Schwachstellen im Repository, liefert aber kein Prüfergebnis zu einem bestimmten Stand wie dem Abgabestand.
+
+**Folgen.** Auch der Abgabestand wird geprüft, das Ergebnis steht in der CI. Ist eine Schwachstelle gemeldet, wird die Bibliothek nach AE-09 auf eine Version ohne Schwachstelle aktualisiert; ist das nicht möglich, wird die Ausnahme mit Begründung in diesem Log festgehalten.

@@ -293,3 +293,40 @@ def test_supplement_gets_a_marker_of_its_own(scripts):
     assert record_acceptance.marker(supplement) == (
         "<!-- abnahme NFA-07 Nachtrag -->"
     )
+
+
+def test_last_acceptance_of_a_card_decides_its_column(scripts):
+    """Prüfung, then Fertig: the card ends in Fertig without detour."""
+    _, record_acceptance = scripts
+    review = {**ACCEPTANCE, "status": "Prüfung"}
+    gh = FakeGh(
+        board_answers(
+            "- [ ] Zugriff scheitert",
+            comments=["Text\n\n<!-- abnahme NFA-07 Prüfung -->"],
+            status="Prüfung",
+        )
+    )
+    record_acceptance.record(
+        gh, REPO, "@me", "PraxisRecall", [review, ACCEPTANCE], VALUES
+    )
+    assert [args[:2] for args in gh.changes] == [
+        ("issue", "comment"),
+        ("issue", "edit"),
+        ("project", "item-edit"),
+    ]
+    move = gh.changes[-1]
+    assert move[move.index("--single-select-option-id") + 1] == "o4"
+    finished = FakeGh(
+        board_answers(
+            "- [x] Zugriff scheitert",
+            comments=[
+                "Text\n\n<!-- abnahme NFA-07 Prüfung -->",
+                "Text\n\n<!-- abnahme NFA-07 Fertig -->",
+            ],
+            status="Fertig",
+        )
+    )
+    record_acceptance.record(
+        finished, REPO, "@me", "PraxisRecall", [review, ACCEPTANCE], VALUES
+    )
+    assert finished.changes == []

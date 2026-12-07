@@ -58,6 +58,7 @@ py -3.14 -m venv .venv
 | Codeprüfung (PEP 8, PEP 257, Sicherheit) | `.\.venv\Scripts\python.exe -m ruff check .` |
 | Formatierung | `.\.venv\Scripts\python.exe -m ruff format .` |
 | Programmpaket bauen | `.\.venv\Scripts\python.exe scripts\build_exe.py` |
+| Schwachstellenprüfung (NFA-09; sonst in der CI) | `.\.venv\Scripts\python.exe -m pip install pip-audit==2.10.1`, dann `.\.venv\Scripts\python.exe -m pip_audit -r requirements.txt --no-deps --disable-pip` |
 | Kanban-Board anlegen und ergänzen | `.\.venv\Scripts\python.exe scripts\create_board.py` |
 | Abnahmen im Kanban-Board eintragen | `.\.venv\Scripts\python.exe scripts\record_acceptance.py` |
 
@@ -95,9 +96,10 @@ packaging/       Programmsymbol
 
 ## Dokumentation
 
-- `docs/entscheidungen.md` – Architektur- und Technologieentscheidungen (AE-01 bis AE-31)
+- `docs/entscheidungen.md` – Architektur- und Technologieentscheidungen (AE-01 bis AE-32)
 - `docs/aenderungen.md` – Änderungen an Anforderungen und Spezifikation gegenüber Phase 1
 - `docs/auslieferungstest.md` – Prüfprotokoll des Windows-Auslieferungstests
+- `docs/nachweise/kontrastpruefung.md` – Kontrastprüfung aller Seiten (NFA-13)
 - `THIRD_PARTY_NOTICES.md` – verwendete Bibliotheken, Werkzeuge, Schriften und ihre Lizenzen
 
 Konventionen nach NFA-23: Bezeichner, Kommentare und Docstrings englisch, Texte der Oberfläche deutsch.

@@ -14,13 +14,15 @@ Die Daten liegen unter `%LOCALAPPDATA%\PraxisRecall`, außerhalb des Programmord
 
 ## Testzugänge
 
-Beim ersten Start legt PraxisRecall je Rolle einen Testzugang an (US-21), mit den Testdaten außerdem die zweite Ärztin der Praxis. Alle verwenden das Passwort `PraxisRecall-Test`.
+Beim ersten Start legt PraxisRecall je Rolle einen Testzugang an (US-21), mit den Testdaten außerdem die zweite Ärztin und zwei weitere MFA. So entspricht das Team der Praxis aus den Personas: zwei Ärztinnen, drei MFA und die Administration. Alle verwenden das Passwort `PraxisRecall-Test`.
 
 | Benutzername | Person | Rolle |
 |---|---|---|
 | `keller` | Dr. Sabine Keller | Ärzt:in |
 | `lang` | Dr. Miriam Lang | Ärzt:in (aus den Testdaten) |
 | `weber` | Laura Weber | MFA |
+| `roth` | Jana Roth | MFA (aus den Testdaten) |
+| `arslan` | Selin Arslan | MFA (aus den Testdaten) |
 | `brandt` | Thomas Brandt | Administration |
 
 Testzugänge müssen ihr Passwort nicht ändern (US-17). Nach fünf Fehlversuchen ist die Anmeldung für 15 Minuten gesperrt; die Administration kann die Sperre in der Benutzerverwaltung vorzeitig aufheben. Nach 15 Minuten ohne Aktivität endet die Sitzung (US-01, NFA-05). Neue Passwörter brauchen mindestens 12 Zeichen und dürfen nicht dem Benutzernamen entsprechen; Passphrasen mit Leerzeichen sind erlaubt.
@@ -30,7 +32,8 @@ Testzugänge müssen ihr Passwort nicht ändern (US-17). Nach fünf Fehlversuche
 Beim ersten Start mit einem leeren Datenverzeichnis erzeugt PraxisRecall synthetische Testdaten relativ zum aktuellen Datum (US-21):
 
 - 60 erfundene Personen jeden Alters mit Diagnosen, Medikation, Allergien, Vitalwerten, Impfungen, Vorsorgeuntersuchungen und Einwilligungen; jeder Eintrag steht auch in der Änderungshistorie.
-- Sprechzeiten von Dr. Keller und Dr. Lang und Termine von vier Wochen zurück bis zum Ende der folgenden Woche, ohne Überschneidungen und ohne Termine an gesetzlichen Feiertagen in Berlin; vergangene Termine sind abgeschlossen, einzelne abgesagt.
+- Das Praxisteam der Personas: Dr. Lang als zweite Ärztin, Jana Roth und Selin Arslan als weitere MFA; die drei MFA teilen sich Terminvergabe und Dokumentation am Empfang tageweise.
+- Sprechzeiten von Dr. Keller und Dr. Lang, Termine von vier Wochen zurück bis zum Ende der folgenden Woche, ohne Überschneidungen und ohne Termine an gesetzlichen Feiertagen in Berlin; vergangene Termine sind abgeschlossen, einzelne abgesagt.
 - Fällige, überfällige und eingeplante Maßnahmen sowie fehlende Impfungen („Daten unvollständig“).
 
 E-Mail-Adressen verwenden die Beispieldomain `example.org`, Telefonnummern den Berliner Bereich 030 23125 000 bis 999, den die Bundesnetzagentur für Medienproduktionen bereitstellt. Ein fester Startwert macht die Daten reproduzierbar; die Personen sind an jedem Starttag dieselben, nur die Datumsangaben richten sich nach dem Tag. Ein weiterer Start ändert die Daten nicht; neue Testdaten entstehen mit einem neuen, leeren Datenverzeichnis (siehe Umgebungsvariablen). Die Antwortzeiten nach NFA-15 misst `.\.venv\Scripts\python.exe -m pytest tests\performance -s` mit 1.000 Personen.

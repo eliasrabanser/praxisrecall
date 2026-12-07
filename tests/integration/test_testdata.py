@@ -131,13 +131,47 @@ def test_due_overdue_and_planned_measures(generated, services, clock):
 
 
 def test_test_accounts_for_every_role(generated, services, web):
-    """Every role has a test account; a second doctor joins (AK 4)."""
+    """Every role has a test account; the staff fits the persona (AK 4)."""
     accounts = scalars(services, select(UserAccount))
     roles = {account.role for account in accounts if account.is_test_account}
     assert roles == set(Role)
-    assert "Dr. Miriam Lang" in {account.display_name for account in accounts}
-    web.login("lang")
-    assert "Dr. Miriam Lang" in web.client.get("/").get_data(as_text=True)
+    staff = {
+        role: sorted(a.display_name for a in accounts if a.role is role)
+        for role in Role
+    }
+    assert staff[Role.DOCTOR] == ["Dr. Miriam Lang", "Dr. Sabine Keller"]
+    assert staff[Role.MEDICAL_ASSISTANT] == [
+        "Jana Roth",
+        "Laura Weber",
+        "Selin Arslan",
+    ]
+    assert staff[Role.ADMINISTRATION] == ["Thomas Brandt"]
+    for username, name in (
+        ("lang", "Dr. Miriam Lang"),
+        ("roth", "Jana Roth"),
+        ("arslan", "Selin Arslan"),
+    ):
+        web.post("/abmelden")
+        web.login(username)
+        assert name in web.client.get("/").get_data(as_text=True)
+
+
+def test_medical_assistants_share_the_front_desk(generated, services):
+    """Bookings are documented by all three medical assistants."""
+    assistants = scalars(
+        services,
+        select(UserAccount.id).where(
+            UserAccount.role == Role.MEDICAL_ASSISTANT
+        ),
+    )
+    booked_by = scalars(
+        services,
+        select(ChangeRecord.user_id).where(
+            ChangeRecord.entity_type == "appointment",
+            ChangeRecord.old_content.is_(None),
+        ),
+    )
+    assert set(booked_by) == set(assistants)
 
 
 @pytest.mark.parametrize(

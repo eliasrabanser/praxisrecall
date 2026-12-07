@@ -396,6 +396,15 @@ DOCTORS = (
     ),
 )
 
+#: Further medical assistants of the test data: user name and name. With
+#: Laura Weber, the test account of the role "MFA", the practice has the
+#: three medical assistants of the persona (section 3.2 of the
+#: requirements document); their surnames are not used for patients.
+ASSISTANTS = (
+    ("roth", "Jana Roth"),
+    ("arslan", "Selin Arslan"),
+)
+
 #: Public holidays in Berlin, where the addresses of the test data lie.
 #: The application itself knows no holidays; the test data only leave
 #: them free of appointments. Fixed days as (month, day): New Year,

@@ -169,12 +169,16 @@ def test_acceptances_match_the_cards(scripts, backlog):
         record_acceptance.ACCEPTANCE_FILE
     )
     checks = {item["id"]: item["check"] for item in backlog["quality"]}
+    stories = {story["id"] for story in backlog["stories"]}
+    markers = [record_acceptance.marker(entry) for entry in acceptances]
+    assert len(set(markers)) == len(markers)
     for acceptance in acceptances:
-        assert acceptance["card"] in checks
+        assert acceptance["card"] in checks or acceptance["card"] in stories
         assert acceptance["status"] in COLUMNS
         assert "{commit}" in acceptance["comment"]
-        if acceptance["status"] == "Fertig":
-            assert f"„{checks[acceptance['card']]}“" in acceptance["comment"]
+        card = acceptance["card"]
+        if acceptance["status"] == "Fertig" and card in checks:
+            assert f"„{checks[card]}“" in acceptance["comment"]
 
 
 def test_finished_card_is_commented_ticked_and_moved(scripts):
@@ -276,3 +280,15 @@ def test_close_done_closes_every_finished_card(scripts):
     assert gh.changes == [
         ("issue", "close", "12", "--repo", REPO, "--reason", "completed")
     ]
+
+
+def test_supplement_gets_a_marker_of_its_own(scripts):
+    """A key distinguishes a supplement from the first acceptance."""
+    _, record_acceptance = scripts
+    supplement = {**ACCEPTANCE, "key": "NFA-07 Nachtrag"}
+    assert record_acceptance.marker(ACCEPTANCE) == (
+        "<!-- abnahme NFA-07 Fertig -->"
+    )
+    assert record_acceptance.marker(supplement) == (
+        "<!-- abnahme NFA-07 Nachtrag -->"
+    )

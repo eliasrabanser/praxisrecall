@@ -65,14 +65,20 @@ def marker(acceptance: dict[str, str]) -> str:
     """
     Build the invisible marker that identifies an acceptance.
 
+    A card can receive several comments, e.g. a later supplement; an
+    optional key distinguishes them.
+
     input arguments:
-    - acceptance: card, status and comment of an acceptance
+    - acceptance: card, status, comment and optional key of an acceptance
     dependencies:
     - none
     output arguments:
     HTML comment, e.g. "<!-- abnahme NFA-07 Fertig -->"
     """
-    return f"<!-- abnahme {acceptance['card']} {acceptance['status']} -->"
+    key = (
+        acceptance.get("key") or f"{acceptance['card']} {acceptance['status']}"
+    )
+    return f"<!-- abnahme {key} -->"
 
 
 def fill(text: str, values: dict[str, str]) -> str:

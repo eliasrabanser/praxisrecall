@@ -72,6 +72,7 @@ from praxisrecall.services.testdata_catalog import (
     ACUTE_DIAGNOSES,
     ALLERGIES,
     APPOINTMENT_MIX,
+    ASSISTANTS,
     CHRONIC_DIAGNOSES,
     DIVERSE_NAMES,
     DOCTORS,
@@ -227,7 +228,7 @@ class _Builder:
         self.today = today
         self.now = now
         self.doctors = staff["doctors"]
-        self.assistant = staff["assistant"]
+        self.assistants = staff["assistants"]
         self.pending: list[tuple] = []
         self.entries = 0
         self.numbers: set[str] = set()
@@ -276,6 +277,22 @@ class _Builder:
     def doctor(self) -> int:
         """Return one of the doctors at random."""
         return self.rng.choice(self.doctors)
+
+    def assistant_on(self, day: date) -> int:
+        """
+        Return the medical assistant at the front desk on a day.
+
+        The assistants take turns day by day. The rotation draws no
+        random number, so the other test data do not depend on it.
+
+        input arguments:
+        - day: day of the documentation
+        dependencies:
+        - none
+        output arguments:
+        Primary key of the medical assistant (int)
+        """
+        return self.assistants[day.toordinal() % len(self.assistants)]
 
     # Change history.
 
@@ -416,7 +433,7 @@ class _Builder:
             search_name=search_key(f"{last} {first}"),
             created_at=self.moment(joined),
         )
-        self.add("patient", patient, self.assistant, joined)
+        self.add("patient", patient, self.assistant_on(joined), joined)
         return _Person(patient, age, joined)
 
     # Medical entries.
@@ -558,7 +575,7 @@ class _Builder:
                     systolic=systolic,
                     diastolic=diastolic,
                 ),
-                self.assistant,
+                self.assistant_on(day),
                 day,
             )
 
@@ -567,6 +584,7 @@ class _Builder:
         rng = self.rng
         external = day < person.joined or rng.random() < 0.15
         doctor = self.doctor()
+        documented = max(day, person.joined)
         self.entry(
             "vaccination",
             Vaccination(
@@ -585,8 +603,8 @@ class _Builder:
                     rng.choice(EXTERNAL_VACCINATIONS) if external else None
                 ),
             ),
-            self.assistant,
-            max(day, person.joined),
+            self.assistant_on(documented),
+            documented,
         )
 
     def examine(self, person, code, day) -> None:
@@ -728,7 +746,7 @@ class _Builder:
                         channel=channel,
                         granted_on=person.joined,
                     ),
-                    self.assistant,
+                    self.assistant_on(person.joined),
                     person.joined,
                 )
 
@@ -754,7 +772,7 @@ class _Builder:
                             starts=slot.start,
                             ends=slot.end,
                         ),
-                        self.assistant,
+                        self.assistant_on(setup),
                         setup,
                     )
 
@@ -805,7 +823,7 @@ class _Builder:
             day = self.open_day(self.day_between(booking_day, last_day))
             moment = self.moment(day)
             cancelled = min(max(moment, booked + timedelta(minutes=5)), now)
-            change = (self.assistant, cancelled)
+            change = (self.assistant_on(day), cancelled)
         elif ends_at <= now:
             status = AppointmentStatus.COMPLETED
             change = (doctor_id, ends_at)
@@ -818,7 +836,8 @@ class _Builder:
             status=status,
             created_at=booked,
         )
-        self.add("appointment", entry, self.assistant, None, change)
+        booked_by = self.assistant_on(booking_day)
+        self.add("appointment", entry, booked_by, None, change)
         if status is not AppointmentStatus.CANCELLED:
             self.busy[(doctor_id, start.date())].append(
                 (start, start + timedelta(minutes=minutes))
@@ -970,7 +989,7 @@ class TestDataService:
     @staticmethod
     def _staff(session, now) -> dict:
         """
-        Determine the staff of the test data, adding the second doctor.
+        Determine the staff, adding the second doctor and two MFA.
 
         input arguments:
         - session: session of the running writing unit of work
@@ -978,18 +997,26 @@ class TestDataService:
         dependencies:
         - shared_hash
         output arguments:
-        Primary keys of the doctors by user name and of the MFA (dict)
+        Primary keys of the doctors by user name and of the active MFA
+        (dict)
         """
         accounts = {
             account.username: account
             for account in session.scalars(select(UserAccount))
         }
-        for username, display_name, _ in DOCTORS:
+        staff = [
+            (username, name, Role.DOCTOR) for username, name, _ in DOCTORS
+        ]
+        staff += [
+            (username, name, Role.MEDICAL_ASSISTANT)
+            for username, name in ASSISTANTS
+        ]
+        for username, display_name, role in staff:
             if username not in accounts:
                 account = UserAccount(
                     username=username,
                     display_name=display_name,
-                    role=Role.DOCTOR,
+                    role=role,
                     active=True,
                     password_hash=shared_hash(TEST_PASSWORD),
                     must_change_password=False,
@@ -1002,15 +1029,15 @@ class TestDataService:
                 accounts[username] = account
         session.flush()
         keys = {username: accounts[username].id for username, *_ in DOCTORS}
-        assistants = [
+        assistants = sorted(
             account.id
             for account in accounts.values()
             if account.role is Role.MEDICAL_ASSISTANT and account.active
-        ]
+        )
         return {
             "keys": keys,
             "doctors": list(keys.values()),
-            "assistant": assistants[0] if assistants else keys["keller"],
+            "assistants": assistants or [keys["keller"]],
         }
 
     def generate(

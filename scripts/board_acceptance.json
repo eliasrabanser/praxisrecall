@@ -99,6 +99,12 @@
       "card": "NFA-24",
       "status": "Fertig",
       "comment": "Abgenommen am {date}: Prüfkriterium „Testfall: Daten nach Neustart, nach erzwungenem Beenden und nach Austausch der Programmdatei unverändert vorhanden“ erfüllt. Die Datenbank liegt in %LOCALAPPDATA%\\PraxisRecall außerhalb des Programmordners (AE-03). Auslieferungstest A2, A4 und A5 bestanden; automatisch geprüft in tests/unit/test_config.py und tests/integration/test_web.py. Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "US-21",
+      "status": "Fertig",
+      "key": "US-21 Praxisteam",
+      "comment": "Ergänzung am {date}: Die Testdaten legen neben Dr. Miriam Lang zwei weitere MFA an, Jana Roth und Selin Arslan, die sich Terminvergabe und Dokumentation am Empfang tageweise teilen. Damit entspricht das Team der Praxis der Persona Dr. Keller mit zwei Ärztinnen und drei MFA (Ä-26). Automatisch geprüft in tests/integration/test_testdata.py. Umsetzung: Commit {commit}."
     }
   ]
 }

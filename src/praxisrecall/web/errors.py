@@ -7,7 +7,7 @@ unexpected errors appear only in the log file.
 
 import logging
 
-from flask import Flask, render_template
+from flask import Flask, g, render_template
 from werkzeug.exceptions import HTTPException
 
 logger = logging.getLogger(__name__)
@@ -56,7 +56,8 @@ def handle_http_error(error: HTTPException) -> tuple[str, int]:
     input arguments:
     - error: HTTP error raised during the request
     dependencies:
-    - template error.html
+    - template error.html; marks server errors in g.server_error, so
+      that the navigation reads nothing from the database (Ä-33)
     output arguments:
     Tuple of the rendered page and the HTTP status code
     """
@@ -64,6 +65,8 @@ def handle_http_error(error: HTTPException) -> tuple[str, int]:
     if code >= 500:
         original = getattr(error, "original_exception", None)
         logger.error("Interner Fehler", exc_info=original or error)
+        # The cause may be the database: the page must not need it.
+        g.server_error = True
     title, message = _ERRORS.get(code, _DEFAULT_ERROR)
     message = getattr(error, "german_message", None) or message
     page = render_template(

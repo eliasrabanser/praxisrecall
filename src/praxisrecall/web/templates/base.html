@@ -28,6 +28,16 @@
           {% endfor %}
         </ul>
       </nav>
+      {% if recent_links %}
+      <nav class="sidebar-recent" aria-labelledby="zuletzt-titel">
+        <p class="sidebar-recent-title" id="zuletzt-titel">{{ recent_title }}</p>
+        <ul class="sidebar-recent-list">
+          {% for link in recent_links %}
+          <li><a class="sidebar-recent-link" href="{{ link.url }}" title="{{ link.hint }}">{{ link.label }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+      {% endif %}
       <div class="user-box">
         <p class="user-name">{{ g.user.display_name }}</p>
         <p class="user-role">{{ g.user.role.label }}</p>

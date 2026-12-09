@@ -31,7 +31,8 @@ from praxisrecall.persistence.versioning import VersionedMixin
 
 #: Version of the database schema; increased with every schema change.
 #: Version 9 splits the names of user accounts (Ä-28, migrations.py).
-SCHEMA_VERSION = 9
+#: Version 10 indexes protocol and history by person (Ä-33, AE-35).
+SCHEMA_VERSION = 10
 
 
 def _enum_column(enum_class: type[StrEnum]) -> Enum:
@@ -139,9 +140,13 @@ class AccessLogEntry(Base):
     - action: recorded action
     - patient_id: affected patient record, or None; the foreign key
       follows with the patient table in iteration 1
+
+    The index by person serves the list of recently opened records
+    (Ä-33, AE-35).
     """
 
     __tablename__ = "access_log"
+    __table_args__ = (Index("ix_access_log_user", "user_id", "id"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     occurred_at: Mapped[datetime]
@@ -640,6 +645,8 @@ class ChangeRecord(Base):
     __tablename__ = "change_record"
     __table_args__ = (
         Index("ix_change_record_entity", "entity_type", "entity_id"),
+        # Recently changed rules and accounts (Ä-33, AE-35).
+        Index("ix_change_record_user", "user_id", "id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

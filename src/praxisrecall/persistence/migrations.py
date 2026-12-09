@@ -15,7 +15,7 @@ from praxisrecall.domain.accounts import (
     unique_username,
     username_for,
 )
-from praxisrecall.persistence.models import SCHEMA_VERSION
+from praxisrecall.persistence.models import SCHEMA_VERSION, Base
 
 
 def _columns(connection: Connection, table: str) -> set[str]:
@@ -114,6 +114,25 @@ def record_schema_version(connection: Connection) -> None:
     )
 
 
+def create_missing_indexes(connection: Connection) -> None:
+    """
+    Create the indexes of the models that an existing database lacks.
+
+    Creating the tables adds their indexes only to new databases; this
+    step adds those introduced later, e.g. with version 10 (AE-35).
+
+    input arguments:
+    - connection: open connection inside a writing transaction
+    dependencies:
+    - Base.metadata
+    output arguments:
+    none
+    """
+    for table in Base.metadata.sorted_tables:
+        for index in table.indexes:
+            index.create(connection, checkfirst=True)
+
+
 def upgrade(connection: Connection) -> list[tuple[str, str]]:
     """
     Bring a database of an earlier version to the current schema.
@@ -123,10 +142,12 @@ def upgrade(connection: Connection) -> list[tuple[str, str]]:
     input arguments:
     - connection: open connection inside a writing transaction
     dependencies:
-    - split_account_names, record_schema_version
+    - split_account_names, create_missing_indexes,
+      record_schema_version
     output arguments:
     Pairs of former and new user names changed by the update (list)
     """
     renamed = split_account_names(connection)
+    create_missing_indexes(connection)
     record_schema_version(connection)
     return renamed

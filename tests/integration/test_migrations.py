@@ -111,3 +111,34 @@ def test_new_database_needs_no_update(tmp_path):
     assert database.upgrade_schema() == []
     assert "sabine.keller" in accounts_of(app)
     database.dispose()
+
+
+def indexes(path) -> set[str]:
+    """Return the names of the indexes of a database file."""
+    connection = sqlite3.connect(path)
+    names = {
+        row[0]
+        for row in connection.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'index'"
+        )
+    }
+    connection.close()
+    return names
+
+
+def test_update_adds_the_indexes_by_person(tmp_path):
+    """Version 10 indexes protocol and history by person (AE-35)."""
+    path = tmp_path / "version9.db"
+    database = Database(path)
+    database.create_schema()
+    database.dispose()
+    connection = sqlite3.connect(path)
+    connection.execute("DROP INDEX ix_access_log_user")
+    connection.execute("DROP INDEX ix_change_record_user")
+    connection.close()
+    assert not {"ix_access_log_user", "ix_change_record_user"} & indexes(path)
+    database = Database(path)
+    database.create_schema()
+    database.upgrade_schema()
+    database.dispose()
+    assert {"ix_access_log_user", "ix_change_record_user"} <= indexes(path)

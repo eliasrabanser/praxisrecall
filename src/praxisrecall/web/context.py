@@ -21,6 +21,7 @@ from praxisrecall.services.export_service import ExportService
 from praxisrecall.services.measure_service import MeasureService
 from praxisrecall.services.patient_service import PatientService
 from praxisrecall.services.recall_service import RecallService
+from praxisrecall.services.recent_service import RecentService
 from praxisrecall.services.record_history import HistoryService
 from praxisrecall.services.record_service import RecordService
 from praxisrecall.services.rule_service import RuleService
@@ -57,6 +58,7 @@ class AppServices:
     - recall: service for the overview of due measures
     - rules: service for the administration of recall rules
     - backups: service for data backup and restore (D14)
+    - recent: service for recently used objects of the navigation
     """
 
     settings: Settings
@@ -76,6 +78,7 @@ class AppServices:
     recall: RecallService
     rules: RuleService
     backups: BackupService
+    recent: RecentService
 
 
 def services() -> AppServices:

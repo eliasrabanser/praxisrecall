@@ -73,8 +73,8 @@
     {% else %}
     {{ select_field("kind", "Terminart", kind_options, values.kind, errors) }}
     {% endif %}
-    {{ input_field("appointment_date", "Datum", values.appointment_date, errors, maxlength=10, placeholder="TT.MM.JJJJ", inputmode="numeric", autocomplete="off") }}
-    {{ input_field("start_time", "Beginn", values.start_time, errors, maxlength=5, placeholder="HH:MM", inputmode="numeric", autocomplete="off", hint="im 5-Minuten-Raster") }}
+    {{ input_field("appointment_date", "Datum", values.appointment_date, errors, maxlength=10, placeholder="TT.MM.JJJJ", inputmode="numeric", autocomplete="off", format="date") }}
+    {{ input_field("start_time", "Beginn", values.start_time, errors, maxlength=5, placeholder="HH:MM", inputmode="numeric", autocomplete="off", format="time", hint="im 5-Minuten-Raster") }}
     {{ select_field("minutes", "Dauer", minute_options, values.minutes, errors) }}
   </div>
 

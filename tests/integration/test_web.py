@@ -1,8 +1,13 @@
 """Tests of the web layer: status page, health check, security."""
 
+import re
+
+from flask import url_for
+
 from praxisrecall.config import program_dir
 from praxisrecall.web import create_app
 from praxisrecall.web.context import EXTENSION_KEY
+from praxisrecall.web.security import STATIC_CACHE_CONTROL
 
 
 def test_system_status_shows_data_location_in_german(web):
@@ -33,11 +38,32 @@ def test_security_headers_are_set(client):
 
 
 def test_static_files_may_be_cached(client):
-    """Style sheets and fonts are not excluded from caching."""
-    response = client.get("/static/css/app.css")
-    assert response.status_code == 200
-    assert response.headers.get("Cache-Control") != "no-store"
-    response.close()
+    """Style sheets and fonts stay in the browser cache (Ä-30, AE-34)."""
+    for path in (
+        "/static/css/app.css",
+        "/static/fonts/IBMPlexSans-Regular.woff2",
+    ):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert response.headers["Cache-Control"] == STATIC_CACHE_CONTROL
+        response.close()
+
+
+def test_missing_static_file_is_not_kept(client):
+    """Only existing files are cached; a 404 is asked for again."""
+    response = client.get("/static/css/fehlt.css")
+    assert response.status_code == 404
+    assert "max-age" not in response.headers.get("Cache-Control", "")
+
+
+def test_static_urls_carry_a_fingerprint(client, app):
+    """A changed file gets a new URL, so updates reach every browser."""
+    page = client.get("/anmelden").get_data(as_text=True)
+    found = re.search(r'href="/static/css/app\.css\?v=([0-9a-f]{10})"', page)
+    assert found is not None
+    with app.test_request_context():
+        assert url_for("static", filename="css/app.css").endswith(found[1])
+        assert url_for("static", filename="fehlt.css") == "/static/fehlt.css"
 
 
 def test_unknown_address_shows_german_error_page(client):

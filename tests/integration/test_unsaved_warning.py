@@ -27,7 +27,7 @@ def test_pages_load_script_and_dialog(web, services):
     """Every page loads the script and holds the dialog."""
     url = record_url(web, services)
     page = web.client.get(url).get_data(as_text=True)
-    assert 'src="/static/js/app.js"' in page
+    assert 'src="/static/js/app.js?v=' in page
     assert 'id="ungespeichert"' in page
     assert "Änderungen verwerfen" in page
 

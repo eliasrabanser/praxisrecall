@@ -50,8 +50,8 @@
   <h2 class="panel-title">Sprechzeit hinzufügen</h2>
   <div class="form-grid form-grid-panel">
     {{ select_field("weekday", "Wochentag", weekdays, values.weekday, errors) }}
-    {{ input_field("start", "Beginn", values.start, errors, maxlength=5, placeholder="HH:MM", inputmode="numeric", autocomplete="off") }}
-    {{ input_field("end", "Ende", values.end, errors, maxlength=5, placeholder="HH:MM", inputmode="numeric", autocomplete="off") }}
+    {{ input_field("start", "Beginn", values.start, errors, maxlength=5, placeholder="HH:MM", inputmode="numeric", autocomplete="off", format="time") }}
+    {{ input_field("end", "Ende", values.end, errors, maxlength=5, placeholder="HH:MM", inputmode="numeric", autocomplete="off", format="time") }}
   </div>
   <div class="form-actions"><button class="button" type="submit">Sprechzeit hinzufügen</button></div>
 </form>

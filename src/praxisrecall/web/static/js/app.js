@@ -300,3 +300,99 @@
     /* Without storage the focus stays at the beginning of the page. */
   }
 })();
+
+/*
+ * PraxisRecall: separators in date and time fields (Ä-31).
+ *
+ * In fields with data-format="date" or data-format="time", the dots of
+ * a date (TT.MM.JJJJ) and the colon of a time (HH:MM) appear while the
+ * digits are typed: 09122026 becomes 09.12.2026 and 0830 becomes 08:30.
+ * A first digit that can only begin a one-digit day, month or hour
+ * gets a leading zero (4 becomes 04.), and so does a part that is
+ * closed early with a separator (1. becomes 01.). Typed separators are
+ * accepted, also as comma, hyphen, slash or space; a pasted date such
+ * as 2026-12-09 is turned around. Deleting is never undone, and typing
+ * inside the text is left as it is. Without JavaScript the fields work
+ * as before, and the server checks every value (AE-20).
+ */
+(() => {
+  "use strict";
+
+  /* Parts of a value: its digits and the largest first digit of a
+     two-digit part that may be closed early (day 0-3, month 0-1, hour
+     0-2). Year and minutes are the last parts and never padded. */
+  const FORMATS = {
+    date: {
+      separator: ".",
+      accepted: /[.,\-/\s]/,
+      parts: [
+        { length: 2, highestFirst: "3" },
+        { length: 2, highestFirst: "1" },
+        { length: 4 },
+      ],
+    },
+    time: {
+      separator: ":",
+      accepted: /[:.,\s]/,
+      parts: [{ length: 2, highestFirst: "2" }, { length: 2 }],
+    },
+  };
+  const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+  const FORMATTABLE = /^[\d\s.,:/-]*$/;
+
+  /* Return the value with separators; other text stays as typed. */
+  const format = (kind, value) => {
+    const spec = FORMATS[kind];
+    const iso = kind === "date" ? ISO_DATE.exec(value) : null;
+    if (iso !== null) {
+      return `${iso[3]}.${iso[2]}.${iso[1]}`;
+    }
+    if (!FORMATTABLE.test(value)) {
+      return value;
+    }
+    const last = spec.parts.length - 1;
+    let result = "";
+    let digits = "";
+    let index = 0;
+    for (const char of value) {
+      if (index > last) {
+        break;
+      }
+      const part = spec.parts[index];
+      const early = Boolean(part.highestFirst);
+      if (char >= "0" && char <= "9") {
+        digits += char;
+        if (early && digits.length === 1 && char > part.highestFirst) {
+          digits = `0${char}`;
+        }
+        if (digits.length === part.length) {
+          result += index < last ? digits + spec.separator : digits;
+          digits = "";
+          index += 1;
+        }
+      } else if (early && digits !== "" && spec.accepted.test(char)) {
+        result += digits.padStart(part.length, "0") + spec.separator;
+        digits = "";
+        index += 1;
+      }
+    }
+    return result + digits;
+  };
+
+  document.addEventListener("input", (event) => {
+    const input = event.target;
+    if (
+      !(input instanceof HTMLInputElement) ||
+      !(input.dataset.format in FORMATS) ||
+      !(event.inputType || "").startsWith("insert") ||
+      input.selectionStart !== input.value.length
+    ) {
+      return;
+    }
+    const formatted = format(input.dataset.format, input.value);
+    if (formatted !== input.value) {
+      input.value = formatted;
+      input.setSelectionRange(formatted.length, formatted.length);
+    }
+  });
+})();

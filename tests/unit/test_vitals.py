@@ -8,6 +8,7 @@ import pytest
 from praxisrecall.domain.patients import MSG_FUTURE_DATE
 from praxisrecall.domain.vitals import (
     MSG_BLOOD_PRESSURE,
+    MSG_FUTURE_TIME,
     MSG_NO_VALUE,
     MSG_TIME,
     blood_pressure_flag,
@@ -76,13 +77,21 @@ def test_blood_pressure_needs_both_plausible_values(systolic, diastolic):
 def test_measurement_is_not_in_the_future():
     """A measurement lies in the past (table 6)."""
     _, errors = check_vitals(
-        entered(measured_time="10:00", weight_kg="80"), NOW
+        entered(measured_on="02.12.2026", weight_kg="80"), NOW
     )
     assert errors == {"measured_on": MSG_FUTURE_DATE}
     _, errors = check_vitals(
         entered(measured_time="25:00", weight_kg="80"), NOW
     )
     assert errors == {"measured_time": MSG_TIME}
+
+
+def test_later_time_of_today_is_reported_at_the_time():
+    """Today is a valid day; only the time lies in the future."""
+    _, errors = check_vitals(
+        entered(measured_time="10:00", weight_kg="80"), NOW
+    )
+    assert errors == {"measured_time": MSG_FUTURE_TIME}
 
 
 def test_body_mass_index_is_rounded_half_up():

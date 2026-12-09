@@ -85,6 +85,7 @@ MSG_DURATION = (
     "Bitte eine Dauer von 5 bis 120 Minuten in 5-Minuten-Schritten wählen."
 )
 MSG_PAST = "Der Termin muss in der Zukunft beginnen."
+MSG_PAST_DATE = "Das Datum darf nicht in der Vergangenheit liegen."
 MSG_RASTER = "Bitte eine Uhrzeit im 5-Minuten-Raster wählen, z. B. 09:05."
 MSG_PATIENT = "Bitte eine Patient:in auswählen."
 MSG_DOCTOR = "Bitte eine Ärzt:in auswählen."
@@ -259,6 +260,9 @@ def check_appointment_time(
     """
     Check day, beginning and duration of a new appointment (GR-14).
 
+    A beginning in the past is reported at the field that causes it: a
+    past day at the date, a past time of today at the beginning.
+
     input arguments:
     - entered: form values appointment_date (TT.MM.JJJJ), start_time
       (HH:MM) and minutes
@@ -286,6 +290,8 @@ def check_appointment_time(
         errors["minutes"] = MSG_DURATION
     if errors:
         return None, errors
+    if day < now.date():
+        return None, {"appointment_date": MSG_PAST_DATE}
     beginning = datetime.combine(day, start)
     if beginning <= now:
         return None, {"start_time": MSG_PAST}

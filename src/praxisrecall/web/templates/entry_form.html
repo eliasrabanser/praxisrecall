@@ -17,9 +17,9 @@
       {% elif field.get("multiline") %}
         {{ textarea_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=field.get("maxlength", 2000), hint=field.get("hint")) }}
       {% elif field.get("date") %}
-        {{ input_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=10, placeholder="TT.MM.JJJJ", inputmode="numeric", autocomplete="off") }}
+        {{ input_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=10, placeholder="TT.MM.JJJJ", inputmode="numeric", autocomplete="off", format="date") }}
       {% elif field.get("time") %}
-        {{ input_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=5, placeholder="HH:MM", inputmode="numeric", autocomplete="off") }}
+        {{ input_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=5, placeholder="HH:MM", inputmode="numeric", autocomplete="off", format="time") }}
       {% elif field.get("suggestions") %}
         {{ input_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=field.get("maxlength", 200), hint=field.get("hint"), autocomplete="off", datalist=field.name ~ "-vorschlaege") }}
         <datalist id="{{ field.name }}-vorschlaege">

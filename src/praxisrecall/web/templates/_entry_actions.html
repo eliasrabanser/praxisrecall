@@ -5,7 +5,7 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <input type="hidden" name="version" value="{{ entry.version }}">
   <label class="visually-hidden" for="datum-{{ entry.id }}">Datum</label>
-  <input id="datum-{{ entry.id }}" name="datum" type="text" value="{{ today }}" maxlength="10" inputmode="numeric" aria-label="Datum"{% if action_errors.get(key) %} aria-invalid="true" aria-describedby="fehler-{{ entry.id }}"{% endif %}>
+  <input id="datum-{{ entry.id }}" name="datum" type="text" value="{{ today }}" maxlength="10" inputmode="numeric" autocomplete="off" data-format="date" aria-label="Datum"{% if action_errors.get(key) %} aria-invalid="true" aria-describedby="fehler-{{ entry.id }}"{% endif %}>
   <button class="link-button" type="submit">{{ label }}</button>
   {% if action_errors.get(key) %}<p class="field-error" id="fehler-{{ entry.id }}">{{ action_errors[key] }}</p>{% endif %}
 </form>

@@ -67,7 +67,8 @@
 {% if can(Permission.HISTORY_READ) %}{% set tabs = tabs + [("Änderungshistorie", "history.record")] %}{% endif %}
 <nav class="record-tabs" aria-label="Register der Akte">
   {% for label, endpoint in tabs %}
-  <a href="{{ url_for(endpoint, patient_id=patient.id) }}"{% if request.endpoint == endpoint or (endpoint == "history.record" and request.endpoint == "history.entry") %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% set current = request.endpoint == endpoint or (endpoint == "history.record" and request.endpoint == "history.entry") %}
+  <a href="{{ url_for(endpoint, patient_id=patient.id) }}" data-label="{{ label }}"{% if current %} aria-current="page"{% endif %}>{{ label }}{% if current %}<span class="record-tab-marker" aria-hidden="true"></span>{% endif %}</a>
   {% endfor %}
 </nav>
 

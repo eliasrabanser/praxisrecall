@@ -8,6 +8,7 @@ from praxisrecall.domain.appointments import (
     MSG_DURATION,
     MSG_OFFICE_HOURS,
     MSG_PAST,
+    MSG_PAST_DATE,
     MSG_RASTER,
     MSG_WEEKDAY,
     AppointmentKind,
@@ -114,6 +115,15 @@ def test_valid_appointment_time():
             },
             "start_time",
             MSG_PAST,
+        ),
+        (
+            {
+                "appointment_date": "30.11.2026",
+                "start_time": "10:25",
+                "minutes": "15",
+            },
+            "appointment_date",
+            MSG_PAST_DATE,
         ),
         (
             {

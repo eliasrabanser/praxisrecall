@@ -86,6 +86,12 @@
   box-sizing: border-box;
 }
 
+/* The space of the scroll bar is always reserved, so the layout does
+   not move sideways between short and long pages (Ä-30). */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -286,6 +292,7 @@ a {
 }
 
 .nav-link {
+  position: relative;
   display: block;
   padding: 0.5rem 0.75rem;
   border-left: 3px solid transparent;
@@ -299,9 +306,21 @@ a {
 }
 
 .nav-link.is-active {
-  border-left-color: var(--color-gold);
   background: var(--color-navy-active);
   font-weight: 500;
+}
+
+/* Gold bar of the active entry; on a page change it glides to the new
+   entry (see "Page changes"). Drawn as a border, it stays visible in
+   the contrast modes of Windows, which replace background colours. */
+.nav-marker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -3px;
+  border-left: 3px solid var(--color-gold);
+  border-radius: var(--radius) 0 0 var(--radius);
+  view-transition-name: navigationsmarke;
 }
 
 .user-box {
@@ -801,16 +820,39 @@ a {
 }
 
 .record-tabs a {
-  padding: 0.5rem 0.875rem;
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
   border-bottom: 3px solid transparent;
   color: var(--color-muted);
   text-decoration: none;
 }
 
+/* Every register is as wide as its label in bold, so the registers do
+   not move when another one is opened (Ä-30). */
+.record-tabs a::after {
+  content: attr(data-label);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+}
+
 .record-tabs a[aria-current="page"] {
-  border-bottom-color: var(--color-gold);
   color: var(--color-ink);
   font-weight: 600;
+}
+
+/* Underline of the open register; it glides to the next register. */
+.record-tab-marker {
+  position: absolute;
+  right: 0;
+  bottom: -3px;
+  left: 0;
+  border-bottom: 3px solid var(--color-gold);
+  view-transition-name: reitermarke;
 }
 
 .menu {
@@ -1920,4 +1962,35 @@ a {
   .rule-layout {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* In the contrast modes of Windows, transparent borders become visible.
+   The layout borders of navigation and registers take the background
+   colour there, so only the markers show the open entry (Ä-30). */
+@media (forced-colors: active) {
+  .nav-link,
+  .record-tabs a {
+    border-color: Canvas;
+  }
+}
+
+/* Page changes (Ä-30, AE-34). Browsers with view transitions between
+   documents (Edge, Chrome) blend the old page into the new one: parts
+   that stay the same, such as the navigation and the head of a record,
+   remain still, changed content fades over and the gold markers glide
+   to the new entry. Other browsers change pages as before. With
+   reduced motion in the system settings there is no transition. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+::view-transition-group(*) {
+  animation-duration: 0.2s;
+}
+
+::view-transition-group(navigationsmarke),
+::view-transition-group(reitermarke) {
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }

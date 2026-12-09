@@ -30,6 +30,7 @@ ADULT_AGE = 18
 MSG_NO_VALUE = "Bitte mindestens einen Messwert eingeben."
 MSG_BLOOD_PRESSURE = "Bitte die Blutdruckwerte prüfen."
 MSG_TIME = "Bitte eine gültige Uhrzeit im Format HH:MM eingeben."
+MSG_FUTURE_TIME = "Die Uhrzeit darf nicht in der Zukunft liegen."
 
 _NUMBER = re.compile(r"\d{1,3}(?:[.,]\d{1,2})?")
 _INTEGER = re.compile(r"\d{1,3}")
@@ -107,6 +108,9 @@ def _measured_at(entered: dict, now: datetime, errors: dict):
     """
     Check day and time of a measurement (not in the future).
 
+    A future day is reported at the date, a future time of today at the
+    time of day.
+
     input arguments:
     - entered: form values measured_on and measured_time
     - now: current local point in time
@@ -128,9 +132,12 @@ def _measured_at(entered: dict, now: datetime, errors: dict):
         errors["measured_time"] = MSG_TIME
     if day is None or moment is None:
         return None
+    if day > now.date():
+        errors["measured_on"] = MSG_FUTURE_DATE
+        return None
     measured_at = datetime.combine(day, moment)
     if measured_at > now:
-        errors["measured_on"] = MSG_FUTURE_DATE
+        errors["measured_time"] = MSG_FUTURE_TIME
         return None
     return measured_at
 

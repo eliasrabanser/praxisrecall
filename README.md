@@ -102,10 +102,12 @@ packaging/       Programmsymbol
 
 ## Dokumentation
 
-- `docs/entscheidungen.md` – Architektur- und Technologieentscheidungen (AE-01 bis AE-33)
+- `docs/entscheidungen.md` – Architektur- und Technologieentscheidungen (AE-01 bis AE-34)
 - `docs/aenderungen.md` – Änderungen an Anforderungen und Spezifikation gegenüber Phase 1
 - `docs/auslieferungstest.md` – Prüfprotokoll des Windows-Auslieferungstests
 - `docs/nachweise/kontrastpruefung.md` – Kontrastprüfung aller Seiten (NFA-13)
+- `docs/nachweise/seitenwechsel.md` – Messung des ruhigen Seitenwechsels (Ä-30)
+- `docs/nachweise/eingabehilfe.md` – Prüfung der Eingabehilfe für Datum und Uhrzeit (Ä-31)
 - `THIRD_PARTY_NOTICES.md` – verwendete Bibliotheken, Werkzeuge, Schriften und ihre Lizenzen
 
 Konventionen nach NFA-23: Bezeichner, Kommentare und Docstrings englisch, Texte der Oberfläche deutsch.

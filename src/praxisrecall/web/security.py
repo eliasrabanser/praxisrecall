@@ -3,7 +3,11 @@ Security headers of all responses (NFA-06).
 
 The headers restrict the browser to resources of PraxisRecall itself,
 forbid embedding the pages in frames and prevent caching of pages that
-will later contain health data.
+will later contain health data. Static files contain no personal data;
+the browser keeps them for a year, so a page change needs no request
+for style sheet, script and fonts and shows text in the right font at
+once (Ä-30, AE-34). Their URLs carry a fingerprint (assets.py), so an
+update still reaches every browser.
 """
 
 from flask import Flask, Response, request
@@ -22,6 +26,10 @@ CONTENT_SECURITY_POLICY = "; ".join(
         "frame-ancestors 'none'",
     )
 )
+
+#: Caching of static files: one year, also in a shared cache.
+STATIC_CACHE_CONTROL = "public, max-age=31536000"
+_CACHEABLE_STATUS = frozenset({200, 304})
 
 _STATIC_HEADERS = {
     "Content-Security-Policy": CONTENT_SECURITY_POLICY,
@@ -47,6 +55,8 @@ def add_security_headers(response: Response) -> Response:
         response.headers.setdefault(name, value)
     if request.endpoint != "static":
         response.headers["Cache-Control"] = "no-store"
+    elif response.status_code in _CACHEABLE_STATUS:
+        response.headers["Cache-Control"] = STATIC_CACHE_CONTROL
     return response
 
 

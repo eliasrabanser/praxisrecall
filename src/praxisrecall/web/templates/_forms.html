@@ -1,9 +1,10 @@
 {# Form fields with label, hint and error below the field (specification 6.3). #}
-{% macro input_field(name, label, value="", errors={}, type="text", required=true, autocomplete=none, maxlength=200, hint=none, placeholder=none, inputmode=none, datalist=none) %}
+{# format="date" or "time" sets dots and colon while typing (Ä-31). #}
+{% macro input_field(name, label, value="", errors={}, type="text", required=true, autocomplete=none, maxlength=200, hint=none, placeholder=none, inputmode=none, datalist=none, format=none) %}
 {% set error = errors.get(name) %}
 <div class="field{% if error %} has-error{% endif %}">
   <label for="{{ name }}">{{ label }}{% if required %} <span class="required" aria-hidden="true">*</span>{% endif %}</label>
-  <input id="{{ name }}" name="{{ name }}" type="{{ type }}"{% if type != "password" %} value="{{ value }}"{% endif %}{% if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %} maxlength="{{ maxlength }}"{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if inputmode %} inputmode="{{ inputmode }}"{% endif %}{% if datalist %} list="{{ datalist }}"{% endif %}{% if required %} required{% endif %}{% if error %} aria-invalid="true" aria-describedby="{{ name }}-fehler"{% elif hint %} aria-describedby="{{ name }}-hinweis"{% endif %}>
+  <input id="{{ name }}" name="{{ name }}" type="{{ type }}"{% if type != "password" %} value="{{ value }}"{% endif %}{% if autocomplete %} autocomplete="{{ autocomplete }}"{% endif %} maxlength="{{ maxlength }}"{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if inputmode %} inputmode="{{ inputmode }}"{% endif %}{% if datalist %} list="{{ datalist }}"{% endif %}{% if format %} data-format="{{ format }}"{% endif %}{% if required %} required{% endif %}{% if error %} aria-invalid="true" aria-describedby="{{ name }}-fehler"{% elif hint %} aria-describedby="{{ name }}-hinweis"{% endif %}>
   {% if error %}
   <p class="field-error" id="{{ name }}-fehler">{{ error }}</p>
   {% elif hint %}

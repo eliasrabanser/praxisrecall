@@ -243,9 +243,17 @@ def test_new_appointments_begin_in_the_future(web, services):
     """New appointments begin in the future (GR-14)."""
     doctor, patient = prepare(web, services)
     past = book(web, doctor, patient, appointment_date="30.11.2026")
-    assert "Der Termin muss in der Zukunft beginnen." in past.get_data(
-        as_text=True
+    assert (
+        '<p class="field-error" id="appointment_date-fehler">'
+        "Das Datum darf nicht in der Vergangenheit liegen.</p>"
+    ) in past.get_data(as_text=True)
+    earlier = book(
+        web, doctor, patient, start="07:00", appointment_date="01.12.2026"
     )
+    assert (
+        '<p class="field-error" id="start_time-fehler">'
+        "Der Termin muss in der Zukunft beginnen.</p>"
+    ) in earlier.get_data(as_text=True)
     odd = book(web, doctor, patient, minutes="7")
     assert "5-Minuten-Schritten" in odd.get_data(as_text=True)
 

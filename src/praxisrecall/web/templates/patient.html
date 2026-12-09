@@ -44,7 +44,7 @@
       <div class="field{% if consent_errors.get(field) %} has-error{% endif %}">
         <label for="{{ field }}">{{ "Widerrufen am" if item.active else "Erteilt am" }}</label>
         <div class="search-row">
-          <input id="{{ field }}" name="datum" type="text" value="{{ today | date_de }}" maxlength="10" placeholder="TT.MM.JJJJ" inputmode="numeric" required{% if consent_errors.get(field) %} aria-invalid="true" aria-describedby="{{ field }}-fehler"{% endif %}>
+          <input id="{{ field }}" name="datum" type="text" value="{{ today | date_de }}" maxlength="10" placeholder="TT.MM.JJJJ" inputmode="numeric" autocomplete="off" data-format="date" required{% if consent_errors.get(field) %} aria-invalid="true" aria-describedby="{{ field }}-fehler"{% endif %}>
           <button class="button button-secondary" type="submit">{{ "Widerruf erfassen" if item.active else "Einwilligung erfassen" }}</button>
         </div>
         {% if consent_errors.get(field) %}<p class="field-error" id="{{ field }}-fehler">{{ consent_errors[field] }}</p>{% endif %}

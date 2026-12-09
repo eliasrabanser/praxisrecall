@@ -36,7 +36,7 @@
   <div class="form-grid">
     {{ input_field("first_name", "Vorname", form.first_name, errors, maxlength=60, autocomplete="off") }}
     {{ input_field("last_name", "Nachname", form.last_name, errors, maxlength=60, autocomplete="off") }}
-    {{ input_field("birth_date", "Geburtsdatum", form.birth_date, errors, maxlength=10, placeholder="TT.MM.JJJJ", inputmode="numeric", autocomplete="off") }}
+    {{ input_field("birth_date", "Geburtsdatum", form.birth_date, errors, maxlength=10, placeholder="TT.MM.JJJJ", inputmode="numeric", autocomplete="off", format="date") }}
     {{ select_field("sex", "Geschlecht", sexes, form.sex, errors) }}
     {{ select_field("insurance_type", "Versicherungsart", insurance_types, form.insurance_type, errors) }}
     {{ input_field("insurance_number", "Versichertennummer", form.insurance_number, errors, maxlength=20, autocomplete="off", hint="Gesetzlich: ein Buchstabe und neun Ziffern, z. B. A123456789; privat: 1–20 Zeichen") }}

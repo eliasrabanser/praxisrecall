@@ -48,6 +48,7 @@ from praxisrecall.web import (
     vitals,
 )
 from praxisrecall.web.access import can, register_access
+from praxisrecall.web.assets import register_assets
 from praxisrecall.web.context import EXTENSION_KEY, AppServices
 from praxisrecall.web.csrf import register_csrf
 from praxisrecall.web.errors import register_error_handlers
@@ -126,6 +127,7 @@ def create_app(
         backups=BackupService(database, settings, clock),
     )
     register_security(app)
+    register_assets(app)
     register_csrf(app)
     register_access(app)
     register_navigation(app)

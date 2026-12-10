@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_hints.html" import hint_chip, hint_action %}
+{% from "_hints.html" import hint_chip, hint_action, hint_refusal %}
 
 {% block title %}Fälligkeiten{% endblock %}
 
@@ -33,7 +33,7 @@
         <td class="due-status">{{ hint_chip(hint) }}</td>
         <td class="mono">{{ hint.due_on | date_de if hint.due_on else "–" }}</td>
         <td><a class="due-person" href="{{ url_for('patients.record', patient_id=hint.patient_id) }}">{{ hint.patient_name }}</a><span class="cell-note">{{ hint.age }} Jahre</span></td>
-        <td><span class="due-measure">{{ hint.rule_name }}</span><span class="cell-note">{{ hint.reason }}</span></td>
+        <td><span class="due-measure">{{ hint.rule_name }}</span><span class="cell-note">{{ hint.reason }}</span>{{ hint_refusal(hint) }}</td>
         <td class="cell-action due-action">{{ hint_action(hint, "faelligkeiten", listing.category.value) }}</td>
       </tr>
       {% else %}

@@ -9,6 +9,7 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if version is defined %}<input type="hidden" name="version" value="{{ version }}">{% endif %}
   <h2 class="panel-title">{{ title }}</h2>
+  {% block form_intro %}{% endblock %}
   <div class="form-grid">
     {% for field in fields %}
       {% set required = field.get("required", true) %}
@@ -17,7 +18,7 @@
       {% elif field.get("multiline") %}
         {{ textarea_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=field.get("maxlength", 2000), hint=field.get("hint")) }}
       {% elif field.get("date") %}
-        {{ input_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=10, placeholder="TT.MM.JJJJ", inputmode="numeric", autocomplete="off", format="date") }}
+        {{ input_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=10, hint=field.get("hint"), placeholder="TT.MM.JJJJ", inputmode="numeric", autocomplete="off", format="date") }}
       {% elif field.get("time") %}
         {{ input_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=5, placeholder="HH:MM", inputmode="numeric", autocomplete="off", format="time") }}
       {% elif field.get("suggestions") %}

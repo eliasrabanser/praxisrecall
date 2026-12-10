@@ -142,7 +142,7 @@ def test_export_is_json_in_utf8_with_filename(web, services):
     assert f"praxisrecall_export_{patient_id}_20261201.json" in disposition
     assert response.headers["Cache-Control"] == "no-store"
     content = json.loads(response.get_data().decode("utf-8"))
-    assert content["formatversion"] == "1.0"
+    assert content["formatversion"] == "1.1"
     assert content["erstelltVon"] == "sabine.keller"
     assert content["erstelltAm"].startswith("2026-12-01T")
 
@@ -185,6 +185,7 @@ def test_export_holds_master_data_and_all_entries(web, services):
         "medikation",
         "impfungen",
         "vorsorgeuntersuchungen",
+        "ablehnungen",
         "termine",
     ):
         assert content[key] == []

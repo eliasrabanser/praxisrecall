@@ -142,3 +142,69 @@ def test_update_adds_the_indexes_by_person(tmp_path):
     database.upgrade_schema()
     database.dispose()
     assert {"ix_access_log_user", "ix_change_record_user"} <= indexes(path)
+
+
+#: Table of hints as schema version 10 created it, without the link to
+#: a refusal.
+VERSION10_HINTS = """
+CREATE TABLE recall_hint (
+    id INTEGER NOT NULL,
+    patient_id INTEGER NOT NULL,
+    rule_id INTEGER NOT NULL,
+    kind VARCHAR(40) NOT NULL,
+    status VARCHAR(40) NOT NULL,
+    due_on DATE,
+    reason VARCHAR(300) NOT NULL,
+    appointment_id INTEGER,
+    created_at DATETIME NOT NULL,
+    closed_at DATETIME,
+    PRIMARY KEY (id),
+    FOREIGN KEY(patient_id) REFERENCES patient (id),
+    FOREIGN KEY(rule_id) REFERENCES recall_rule (id),
+    FOREIGN KEY(appointment_id) REFERENCES appointment (id)
+)
+"""
+
+
+def test_update_adds_refusals_and_keeps_the_hints(tmp_path):
+    """Version 11 adds refusals and the link of hints (Ä-34, AE-36)."""
+    path = tmp_path / "version10.db"
+    database = Database(path)
+    database.create_schema()
+    database.dispose()
+    connection = sqlite3.connect(path)
+    with connection:
+        connection.execute("DROP TABLE recall_hint")
+        connection.execute("DROP TABLE measure_refusal")
+        connection.execute(VERSION10_HINTS)
+        connection.execute(
+            "INSERT INTO recall_hint (id, patient_id, rule_id, kind, status,"
+            " due_on, reason, created_at) VALUES (7, 1, 2, 'overdue',"
+            " 'open', '2003-04-12', 'Kein Check-up dokumentiert',"
+            " '2026-12-01 08:00:00.000000')"
+        )
+    connection.close()
+    database = Database(path)
+    database.create_schema()
+    database.upgrade_schema()
+    database.dispose()
+    connection = sqlite3.connect(path)
+    columns = {
+        row[1] for row in connection.execute("PRAGMA table_info(recall_hint)")
+    }
+    tables = {
+        row[0]
+        for row in connection.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        )
+    }
+    stored = connection.execute(
+        "SELECT id, status, refusal_id FROM recall_hint"
+    ).fetchall()
+    connection.close()
+    assert "refusal_id" in columns
+    assert "measure_refusal" in tables
+    assert stored == [(7, "open", None)]
+    assert {"uq_recall_hint_open", "ix_recall_hint_status_kind"} <= indexes(
+        path
+    )

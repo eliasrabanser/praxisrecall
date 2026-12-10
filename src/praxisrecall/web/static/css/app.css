@@ -1739,6 +1739,13 @@ a {
   color: #3f4756;
 }
 
+/* Declined after being informed (US-31): own colour and a crossed
+   circle, so that the status does not rest on colour alone. */
+.chip-declined {
+  background: #ece4f5;
+  color: #55307a;
+}
+
 .hint-distance {
   display: block;
   margin-top: 0.25rem;
@@ -1783,6 +1790,17 @@ a {
 .hint-appointment {
   display: grid;
   justify-items: end;
+}
+
+.hint-actions {
+  display: grid;
+  justify-items: end;
+  gap: 0.5rem;
+}
+
+.hint-secondary {
+  color: var(--color-navy);
+  font-size: 0.875rem;
 }
 
 .hint-source {

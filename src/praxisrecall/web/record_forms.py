@@ -70,7 +70,15 @@ def now_text() -> str:
 
 
 def entry_form(
-    patient_id, view, title, fields, values, errors, cancel, **extra
+    patient_id,
+    view,
+    title,
+    fields,
+    values,
+    errors,
+    cancel,
+    template="entry_form.html",
+    **extra,
 ):
     """
     Render the generic form of dialog D05 for one kind of entry.
@@ -83,7 +91,9 @@ def entry_form(
     - values: values per field
     - errors: German message per invalid field
     - cancel: address of the register to return to
-    - extra: version and error message, if any
+    - template: template that extends entry_form.html, e.g. with an
+      introduction above the fields
+    - extra: version, error message and further values of the template
     dependencies:
     - RecordService.header (records the access, NFA-03)
     output arguments:
@@ -94,7 +104,7 @@ def entry_form(
     except NotFoundError:
         abort(404)
     return render_template(
-        "entry_form.html",
+        template,
         record=header,
         title=title,
         fields=fields,

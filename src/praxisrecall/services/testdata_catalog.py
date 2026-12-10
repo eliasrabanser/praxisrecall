@@ -358,6 +358,23 @@ RESULTS = {
         "Ein Nävus am Rücken zur Verlaufskontrolle dokumentiert.",
     ),
 }
+#: Documented information and reasons of refused measures (US-31), for
+#: vaccinations and for examinations.
+REFUSALS = {
+    True: (
+        "Über Nutzen und Risiken der Impfung aufgeklärt. Die Person möchte "
+        "sich derzeit nicht impfen lassen.",
+        "Über die Impfempfehlung und mögliche Nebenwirkungen aufgeklärt. "
+        "Die Person lehnt ab und möchte beim nächsten Besuch erneut "
+        "darüber sprechen.",
+    ),
+    False: (
+        "Über Inhalt und Nutzen der Untersuchung aufgeklärt. Die Person "
+        "lehnt sie zum jetzigen Zeitpunkt ab.",
+        "Über die Bedeutung der Untersuchung aufgeklärt. Die Person möchte "
+        "sie wegen beruflicher Belastung später nachholen.",
+    ),
+}
 #: Kinds of appointments with their share of all appointments.
 APPOINTMENT_MIX = (
     (AppointmentKind.ACUTE, 0.3),

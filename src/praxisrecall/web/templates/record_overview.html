@@ -1,6 +1,6 @@
 {% extends "record_base.html" %}
 {% from "_marks.html" import mark %}
-{% from "_hints.html" import hint_chip, hint_action %}
+{% from "_hints.html" import hint_chip, hint_action, hint_refusal %}
 
 {% block record_content %}
 <section class="panel section-gap-bottom" aria-labelledby="titel-faellig">
@@ -20,7 +20,7 @@
         {% for hint in overview.hints %}
         <tr>
           <td class="due-status"><span class="mono due-date">{{ hint.due_on | date_de if hint.due_on else "–" }}</span>{{ hint_chip(hint) }}</td>
-          <td><span class="due-measure">{{ hint.rule_name }}</span><span class="cell-note">{{ hint.reason }}</span><span class="cell-note mono">{{ hint.rule_key }}</span></td>
+          <td><span class="due-measure">{{ hint.rule_name }}</span><span class="cell-note">{{ hint.reason }}</span>{{ hint_refusal(hint) }}<span class="cell-note mono">{{ hint.rule_key }}</span></td>
           <td class="cell-action due-action">{{ hint_action(hint, "akte") }}</td>
         </tr>
         {% endfor %}

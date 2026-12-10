@@ -8,6 +8,10 @@ is updated instead of duplicated (GR-33). Hints whose basis has gone
 are closed. The function runs inside a writing unit of work, so checks
 started by several workstations at the same time are serialized.
 
+A documented refusal lets the due or overdue hint of its measure rest
+with the status "abgelehnt" until the follow-up (US-31, GR-35); the hint
+keeps a link to the refusal, as a planned hint does to its appointment.
+
 The module also builds the views of stored hints, counts the overdue
 hints for the navigation (GR-28) and links a hint with an appointment
 booked from it (GR-23).
@@ -29,10 +33,13 @@ from praxisrecall.domain.recall import (
     RuleData,
     assess,
     distance_text,
+    hint_status,
 )
+from praxisrecall.domain.refusals import RefusalState, refusal_state
 from praxisrecall.persistence.models import (
     Appointment,
     Diagnosis,
+    MeasureRefusal,
     Patient,
     PerformedMeasure,
     RecallHint,
@@ -113,6 +120,59 @@ def load_facts(
     }
 
 
+def load_refusals(
+    session,
+    facts: dict[int, PersonFacts],
+    today: date,
+    patient_ids: list[int] | None = None,
+) -> dict[tuple[int, str], MeasureRefusal]:
+    """
+    Load the refusals that apply on the reference day (GR-35).
+
+    Refusals that are withdrawn or whose follow-up has come are left out
+    by the query; a refusal followed by the measure itself ends as well.
+    Of several refusals of one measure the one with the latest follow-up
+    counts.
+
+    input arguments:
+    - session: session of the running unit of work
+    - facts: facts of the persons with their latest measures
+    - today: reference day (local)
+    - patient_ids: persons to load, or None for all
+    dependencies:
+    - refusal_state
+    output arguments:
+    Applying refusal per primary key of the patient and measure code
+    (dict)
+    """
+    query = select(MeasureRefusal).where(
+        MeasureRefusal.withdrawn_on.is_(None),
+        MeasureRefusal.follow_up_on > today,
+    )
+    if patient_ids is not None:
+        query = query.where(MeasureRefusal.patient_id.in_(patient_ids))
+    applying: dict[tuple[int, str], MeasureRefusal] = {}
+    for refusal in session.scalars(query.order_by(MeasureRefusal.id)):
+        person = facts.get(refusal.patient_id)
+        performed = (
+            person.last_measures.get(refusal.measure_code) if person else None
+        )
+        state = refusal_state(
+            refusal.refused_on,
+            refusal.follow_up_on,
+            refusal.withdrawn_on,
+            performed,
+            today,
+        )
+        if state is not RefusalState.ACTIVE:
+            continue
+        key = (refusal.patient_id, refusal.measure_code)
+        known = applying.get(key)
+        if known is None or refusal.follow_up_on >= known.follow_up_on:
+            applying[key] = refusal
+    return applying
+
+
 @dataclass(frozen=True)
 class CheckResult:
     """
@@ -154,9 +214,10 @@ def run_check(
 
     For every person and active rule the domain assesses the rule. A
     hint that is due or overdue is planned while the appointment booked
-    from it is planned and lies in the future (GR-23); otherwise it is
-    open. Hints of rules that no longer apply, are done, are deactivated
-    or lie beyond the lead time are closed.
+    from it is planned and lies in the future (GR-23), declined while a
+    refusal of its measure applies (GR-35), and open otherwise. Hints of
+    rules that no longer apply, are done, are deactivated or lie beyond
+    the lead time are closed.
 
     input arguments:
     - session: session of the running writing unit of work
@@ -164,7 +225,7 @@ def run_check(
     - now: current point in time (UTC)
     - patient_ids: persons to check, or None for all (D09)
     dependencies:
-    - load_facts, rule_data, assess, _close
+    - load_facts, load_refusals, rule_data, assess, hint_status, _close
     output arguments:
     Summary of the check (CheckResult)
     """
@@ -175,6 +236,7 @@ def run_check(
         )
     ]
     facts = load_facts(session, patient_ids)
+    refusals = load_refusals(session, facts, today, patient_ids)
     stored = select(RecallHint).where(RecallHint.status != HintStatus.CLOSED)
     if patient_ids is not None:
         stored = stored.where(RecallHint.patient_id.in_(patient_ids))
@@ -206,6 +268,8 @@ def run_check(
                 and booked.status is AppointmentStatus.PLANNED
                 and booked.starts_at > now
             )
+            refusal = refusals.get((patient_id, rule.measure_code))
+            status = hint_status(result.kind, planned, refusal is not None)
             if hint is None:
                 hint = RecallHint(
                     patient_id=patient_id,
@@ -215,10 +279,13 @@ def run_check(
                 session.add(hint)
             values = {
                 "kind": result.kind,
-                "status": HintStatus.PLANNED if planned else HintStatus.OPEN,
+                "status": status,
                 "due_on": result.due_on,
                 "reason": result.reason,
                 "appointment_id": booked.id if planned else None,
+                "refusal_id": refusal.id
+                if status is HintStatus.DECLINED
+                else None,
             }
             for name, value in values.items():
                 if getattr(hint, name) != value:
@@ -245,6 +312,8 @@ class HintView:
     - reason: explanation from rule, prior event and interval
     - distance: distance to the reference day (GR-27), or None
     - appointment_start: local beginning of the booked appointment
+    - refused_on, follow_up_on: day of the refusal and of the follow-up
+      of a declined hint (GR-35), otherwise None
     """
 
     id: int
@@ -262,6 +331,8 @@ class HintView:
     reason: str
     distance: str | None
     appointment_start: datetime | None
+    refused_on: date | None = None
+    follow_up_on: date | None = None
 
     @property
     def bookable(self) -> bool:
@@ -272,10 +343,17 @@ class HintView:
         )
 
     @property
+    def declinable(self) -> bool:
+        """Return True if a refusal can be documented for the hint."""
+        return self.bookable
+
+    @property
     def marker(self) -> str:
-        """Return the symbol of the hint: over, due, plan or gap."""
+        """Return the symbol: over, due, plan, declined or gap."""
         if self.status is HintStatus.PLANNED:
             return "plan"
+        if self.status is HintStatus.DECLINED:
+            return "declined"
         return {
             HintKind.OVERDUE: "over",
             HintKind.DUE: "due",
@@ -285,7 +363,7 @@ class HintView:
     @property
     def label(self) -> str:
         """Return the German name of kind or status."""
-        if self.status is HintStatus.PLANNED:
+        if self.status in (HintStatus.PLANNED, HintStatus.DECLINED):
             return self.status.label
         return self.kind.label
 
@@ -294,9 +372,12 @@ class HintView:
         """
         Return the position in lists sorted by due date (figure 2).
 
-        Open hints with a due date come first, then incomplete data and
-        finally planned hints, each by due date and name.
+        Open hints with a due date come first, then incomplete data,
+        planned hints and finally declined hints, each by due date and
+        name; declined hints by their follow-up (GR-35).
         """
+        if self.status is HintStatus.DECLINED:
+            return 3, self.follow_up_on or date.max, self.patient_name
         if self.status is HintStatus.PLANNED:
             group = 2
         else:
@@ -320,16 +401,26 @@ def hint_views(
     Views of the hints (list)
     """
     query = (
-        select(RecallHint, Patient, RecallRule, Appointment.starts_at)
+        select(
+            RecallHint,
+            Patient,
+            RecallRule,
+            Appointment.starts_at,
+            MeasureRefusal.refused_on,
+            MeasureRefusal.follow_up_on,
+        )
         .join(Patient, RecallHint.patient_id == Patient.id)
         .join(RecallRule, RecallHint.rule_id == RecallRule.id)
         .outerjoin(Appointment, RecallHint.appointment_id == Appointment.id)
+        .outerjoin(MeasureRefusal, RecallHint.refusal_id == MeasureRefusal.id)
         .where(RecallHint.status != HintStatus.CLOSED)
     )
     if patient_id is not None:
         query = query.where(RecallHint.patient_id == patient_id)
     views = []
-    for hint, patient, rule, starts_at in session.execute(query):
+    for row in session.execute(query):
+        hint, patient, rule, starts_at, refused_on, follow_up_on = row
+        declined = hint.status is HintStatus.DECLINED
         views.append(
             HintView(
                 id=hint.id,
@@ -357,6 +448,8 @@ def hint_views(
                     and hint.status is HintStatus.PLANNED
                     else None
                 ),
+                refused_on=refused_on if declined else None,
+                follow_up_on=follow_up_on if declined else None,
             )
         )
     return sorted(views, key=lambda view: view.order)
@@ -367,7 +460,8 @@ def overdue_count(session) -> int:
     Count the open overdue hints for the navigation (GR-28).
 
     The count rests on the stored hints and starts no check, so that
-    every page stays fast (NFA-15); planned hints do not count.
+    every page stays fast (NFA-15); planned and declined hints do not
+    count (GR-35).
 
     input arguments:
     - session: session of the running unit of work

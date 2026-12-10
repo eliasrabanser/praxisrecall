@@ -54,10 +54,16 @@ class HintKind(StrEnum):
 
 
 class HintStatus(StrEnum):
-    """Status of a recall hint (enumeration Hinweisstatus, table 2)."""
+    """
+    Status of a recall hint (enumeration Hinweisstatus, table 2).
+
+    "abgelehnt" follows with US-31: the person refused the measure after
+    being informed, and the hint rests until the follow-up (GR-35).
+    """
 
     OPEN = "open"
     PLANNED = "planned"
+    DECLINED = "declined"
     CLOSED = "closed"
 
     @property
@@ -66,6 +72,7 @@ class HintStatus(StrEnum):
         return {
             HintStatus.OPEN: "offen",
             HintStatus.PLANNED: "eingeplant",
+            HintStatus.DECLINED: "abgelehnt",
             HintStatus.CLOSED: "geschlossen",
         }[self]
 
@@ -79,6 +86,7 @@ class DueFilter(StrEnum):
     MONTH = "monat"
     INCOMPLETE = "unvollstaendig"
     PLANNED = "eingeplant"
+    DECLINED = "abgelehnt"
 
     @property
     def label(self) -> str:
@@ -90,6 +98,7 @@ class DueFilter(StrEnum):
             DueFilter.MONTH: "Diesen Monat",
             DueFilter.INCOMPLETE: "Daten unvollständig",
             DueFilter.PLANNED: "Eingeplant",
+            DueFilter.DECLINED: "Abgelehnt",
         }[self]
 
     def matches(
@@ -104,7 +113,8 @@ class DueFilter(StrEnum):
 
         "Diese Woche" and "Diesen Monat" show open hints that become due
         until Sunday of the current week or until the end of the month;
-        overdue hints appear only under "Überfällig".
+        overdue hints appear only under "Überfällig". Declined hints
+        appear under "Alle" and "Abgelehnt" (US-31).
 
         input arguments:
         - kind, status, due_on: kind, status and due date of the hint
@@ -119,6 +129,8 @@ class DueFilter(StrEnum):
             return status is not HintStatus.CLOSED
         if self is DueFilter.PLANNED:
             return status is HintStatus.PLANNED
+        if self is DueFilter.DECLINED:
+            return status is HintStatus.DECLINED
         if self is DueFilter.OVERDUE:
             return is_open and kind is HintKind.OVERDUE
         if self is DueFilter.INCOMPLETE:
@@ -471,6 +483,31 @@ def assess(
         return Assessment(None, due, reason)
     kind = HintKind.OVERDUE if due < today else HintKind.DUE
     return Assessment(kind, due, reason)
+
+
+def hint_status(kind: HintKind, planned: bool, declined: bool) -> HintStatus:
+    """
+    Decide the status of a hint that is not closed (GR-23, GR-35).
+
+    A planned appointment comes first; a refusal lets only due and
+    overdue hints rest, because incomplete data have to be completed
+    in any case.
+
+    input arguments:
+    - kind: kind of the hint
+    - planned: True if an appointment booked from the hint is planned
+      and lies in the future
+    - declined: True if a refusal of the measure applies
+    dependencies:
+    - none
+    output arguments:
+    Status of the hint (HintStatus)
+    """
+    if planned:
+        return HintStatus.PLANNED
+    if declined and kind is not HintKind.INCOMPLETE:
+        return HintStatus.DECLINED
+    return HintStatus.OPEN
 
 
 def distance_text(due_on: date, today: date) -> str:

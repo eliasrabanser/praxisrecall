@@ -1,0 +1,26 @@
+{# Refused measures of a register (US-31): state on the current day (GR-35). #}
+{% macro refusal_state(refusal) %}{% if refusal.state.value == "withdrawn" %}zurückgenommen am {{ refusal.withdrawn_on | date_de }}{% elif refusal.state.value == "performed" %}Maßnahme durchgeführt am {{ refusal.performed_on | date_de }}{% else %}{{ refusal.state.label }}{% endif %}{% endmacro %}
+
+{% macro refusal_section(refusals, patient_id, title) %}
+{% if refusals %}
+{% set writer = can(Permission.MEDICAL_WRITE) %}
+<h3 class="section-title section-gap" id="abgelehnt">{{ title }}</h3>
+<div class="table-wrap">
+  <table class="data-table">
+    <thead><tr><th scope="col">Abgelehnt am</th><th scope="col">Maßnahme</th><th scope="col">Aufklärung und Begründung</th><th scope="col">Wiedervorlage</th><th scope="col">Aufgeklärt von</th>{% if writer %}<th scope="col"><span class="visually-hidden">Aktionen</span></th>{% endif %}</tr></thead>
+    <tbody>
+      {% for refusal in refusals %}
+      <tr>
+        <td class="mono">{{ refusal.refused_on | date_de }}</td>
+        <td>{{ refusal.measure_name }}<span class="cell-note mono">{{ refusal.measure_code }}</span></td>
+        <td class="cell-text">{{ refusal.explanation }}</td>
+        <td><span class="mono">{{ refusal.follow_up_on | date_de }}</span><span class="cell-note">{{ refusal_state(refusal) }}</span></td>
+        <td>{{ refusal.informed_by }}</td>
+        {% if writer %}<td class="cell-action"><a href="{{ url_for('measures.refusal_edit', patient_id=patient_id, entry_id=refusal.id) }}">Bearbeiten</a>{% if can(Permission.HISTORY_READ) %} <a href="{{ url_for('history.entry', patient_id=patient_id, slug='ablehnung', entry_id=refusal.id) }}">Versionen</a>{% endif %}</td>{% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endmacro %}

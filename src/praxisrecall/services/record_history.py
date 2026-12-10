@@ -28,6 +28,7 @@ from praxisrecall.persistence.models import (
     ChangeRecord,
     Consent,
     Diagnosis,
+    MeasureRefusal,
     Medication,
     PreventiveExam,
     UserAccount,
@@ -49,6 +50,7 @@ SLUGS = {
     "vitalwerte": "vital_sign",
     "impfung": "vaccination",
     "vorsorge": "exam",
+    "ablehnung": "refusal",
     "termin": "appointment",
 }
 ENTITY_SLUGS = {entity: slug for slug, entity in SLUGS.items()}
@@ -61,6 +63,7 @@ ENTITY_LABELS = {
     "vital_sign": "Vitalwerte",
     "vaccination": "Impfung",
     "exam": "Vorsorgeuntersuchung",
+    "refusal": "Ablehnung",
     "appointment": "Termin",
 }
 _MODELS = {
@@ -71,6 +74,7 @@ _MODELS = {
     "vital_sign": VitalSign,
     "vaccination": Vaccination,
     "exam": PreventiveExam,
+    "refusal": MeasureRefusal,
     "appointment": Appointment,
 }
 #: German labels of the fields, in the order of display.
@@ -133,6 +137,14 @@ FIELD_LABELS = {
         "measure_code": "Maßnahme",
         "performed_on": "Datum",
         "result": "Ergebnis",
+    },
+    "refusal": {
+        "measure_code": "Maßnahme",
+        "refused_on": "Abgelehnt am",
+        "follow_up_on": "Wiedervorlage am",
+        "explanation": "Aufklärung und Begründung",
+        "informed_by_id": "Aufgeklärt von",
+        "withdrawn_on": "Zurückgenommen am",
     },
     "appointment": {
         "starts_at": "Beginn",

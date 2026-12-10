@@ -3,7 +3,9 @@ Registers of vaccinations and examinations (US-10, US-11, D04, D05).
 
 Doctors and medical assistants document vaccinations; examinations are
 documented by doctors only and are read-only for medical assistants
-(table 7).
+(table 7). Doctors also document that a person refuses a due measure
+after being informed (US-31); the refusal appears in the register of its
+measure.
 """
 
 from flask import Blueprint, abort, g, render_template, request, url_for
@@ -12,9 +14,11 @@ from werkzeug.wrappers import Response
 from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.errors import (
     ConcurrentModificationError,
+    ConflictError,
     NotFoundError,
     ValidationError,
 )
+from praxisrecall.domain.measures import VACCINATION_PREFIX
 from praxisrecall.domain.permissions import Permission
 from praxisrecall.domain.roles import Role
 from praxisrecall.web.access import requires
@@ -23,6 +27,7 @@ from praxisrecall.web.record_forms import (
     confirm,
     entry_form,
     form_version,
+    rejected,
     submitted,
     today_text,
 )
@@ -38,6 +43,7 @@ VACCINATION_FIELDS = (
     "external_source",
 )
 EXAM_FIELDS = ("measure_code", "performed_on", "result")
+REFUSAL_FIELDS = ("refused_on", "follow_up_on", "explanation")
 
 
 def _code_field(vaccination: bool) -> dict:
@@ -380,4 +386,185 @@ def exam_edit(patient_id: int, entry_id: int) -> str | Response:
         values,
         "Vorsorgeuntersuchung bearbeiten",
         stored.version,
+    )
+
+
+# ----- refusals (US-31) ---------------------------------------------------
+
+
+def _refusal_fields(withdrawal: bool) -> list[dict]:
+    """
+    Describe the fields of a refusal (table 6, GR-36).
+
+    input arguments:
+    - withdrawal: True to offer the day of a withdrawal (edit form)
+    dependencies:
+    - none
+    output arguments:
+    Field descriptions (list of dict)
+    """
+    fields = [
+        {"name": "refused_on", "label": "Abgelehnt am", "date": True},
+        {
+            "name": "follow_up_on",
+            "label": "Wiedervorlage am",
+            "date": True,
+            "hint": "höchstens 24 Monate nach der Ablehnung",
+        },
+        {
+            "name": "explanation",
+            "label": "Aufklärung und Begründung",
+            "multiline": True,
+            "maxlength": 2000,
+            "hint": "worüber aufgeklärt wurde und warum die Person "
+            "ablehnt; bis zu 2.000 Zeichen",
+        },
+    ]
+    if withdrawal:
+        fields.append(
+            {
+                "name": "withdrawn_on",
+                "label": "Zurückgenommen am",
+                "date": True,
+                "required": False,
+                "hint": "nur wenn die Person die Ablehnung zurücknimmt",
+            }
+        )
+    return fields
+
+
+def _register_of(code: str) -> tuple[str, AccessAction]:
+    """
+    Name the register a refusal of a measure belongs to.
+
+    input arguments:
+    - code: measure code of the refusal
+    dependencies:
+    - none
+    output arguments:
+    Endpoint of the register and the action naming it (Ä-14)
+    """
+    if code.startswith(VACCINATION_PREFIX):
+        return "measures.vaccinations", AccessAction.VIEWED_VACCINATIONS
+    return "measures.exams", AccessAction.VIEWED_EXAMS
+
+
+@bp.route("/ablehnungen/neu", methods=["GET", "POST"])
+@requires(Permission.MEDICAL_WRITE)
+def refusal_new(patient_id: int) -> str | Response:
+    """
+    Document the refusal of a due measure (D04, US-31).
+
+    input arguments:
+    - patient_id: primary key of the patient (parameter hinweis with
+      the hint, form fields of the refusal)
+    dependencies:
+    - MeasureService.refusal_source, MeasureService.create_refusal
+    output arguments:
+    The form, or a redirect to the overview of the record
+    """
+    measures = services().measures
+    hint_text = request.args.get("hinweis", "")
+    if not hint_text.isdigit():
+        abort(404)
+    try:
+        source = measures.refusal_source(patient_id, int(hint_text))
+    except NotFoundError:
+        abort(404)
+    except ConflictError as failure:
+        return rejected("patients.record", patient_id, failure)
+    values = {
+        "refused_on": today_text(),
+        "follow_up_on": source.follow_up_on.strftime("%d.%m.%Y"),
+    }
+    errors = {}
+    if request.method == "POST":
+        values = submitted(REFUSAL_FIELDS)
+        try:
+            measures.create_refusal(
+                g.user.id, patient_id, source.hint_id, values
+            )
+        except NotFoundError:
+            abort(404)
+        except ConflictError as failure:
+            return rejected("patients.record", patient_id, failure)
+        except ValidationError as failure:
+            errors = failure.field_errors
+        else:
+            return confirm(
+                "patients.record",
+                patient_id,
+                "Die Ablehnung wurde dokumentiert. Der Hinweis ruht bis "
+                "zur Wiedervorlage.",
+            )
+    register, view = _register_of(source.measure_code)
+    return entry_form(
+        patient_id,
+        view,
+        "Ablehnung dokumentieren",
+        _refusal_fields(withdrawal=False),
+        values,
+        errors,
+        url_for("patients.record", patient_id=patient_id),
+        source=source,
+        template="refusal_form.html",
+    )
+
+
+@bp.route("/ablehnungen/<int:entry_id>", methods=["GET", "POST"])
+@requires(Permission.MEDICAL_WRITE)
+def refusal_edit(patient_id: int, entry_id: int) -> str | Response:
+    """
+    Correct a refusal or document its withdrawal (D05, GR-07, GR-08).
+
+    input arguments:
+    - patient_id: primary key of the patient
+    - entry_id: primary key of the refusal (form fields, version)
+    dependencies:
+    - MeasureService.refusal, MeasureService.update_refusal
+    output arguments:
+    The form, or a redirect to the register after saving
+    """
+    measures = services().measures
+    try:
+        stored = measures.refusal(patient_id, entry_id)
+    except NotFoundError:
+        abort(404)
+    register, view = _register_of(stored.measure_code)
+    values = {
+        "refused_on": stored.refused_on.strftime("%d.%m.%Y"),
+        "follow_up_on": stored.follow_up_on.strftime("%d.%m.%Y"),
+        "explanation": stored.explanation,
+        "withdrawn_on": stored.withdrawn_on.strftime("%d.%m.%Y")
+        if stored.withdrawn_on
+        else "",
+    }
+    errors, error, version = {}, None, stored.version
+    if request.method == "POST":
+        entered = submitted((*REFUSAL_FIELDS, "withdrawn_on"))
+        try:
+            measures.update_refusal(
+                g.user.id, patient_id, entry_id, form_version(), entered
+            )
+        except ValidationError as failure:
+            values, errors = entered, failure.field_errors
+            version = request.form.get("version", "")
+        except ConcurrentModificationError as failure:
+            error = failure.message
+        else:
+            return confirm(
+                register, patient_id, "Die Ablehnung wurde gespeichert."
+            )
+    return entry_form(
+        patient_id,
+        view,
+        "Ablehnung bearbeiten",
+        _refusal_fields(withdrawal=True),
+        values,
+        errors,
+        url_for(register, patient_id=patient_id),
+        version=version,
+        error=error,
+        refusal=stored,
+        template="refusal_form.html",
     )

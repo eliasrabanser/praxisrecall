@@ -1,0 +1,13 @@
+{% extends "entry_form.html" %}
+{% from "_hints.html" import hint_icon %}
+
+{# Refusal of a due measure (US-31): the hint it is documented for, or the stored refusal. #}
+{% block form_intro %}
+{% if source is defined %}
+{% set marker = "over" if source.kind.value == "overdue" else "due" %}
+<p class="hint-source"><span class="chip chip-{{ marker }}">{{ hint_icon(marker) }}{{ source.kind.label }}</span><span>Aus dem Hinweis <strong>{{ source.rule_name }}</strong> ({{ source.rule_key }}) · Maßnahme <span class="mono">{{ source.measure_code }}</span>{% if source.due_on %} · fällig {{ "seit" if source.kind.value == "overdue" else "am" }} <span class="mono">{{ source.due_on | date_de }}</span>{% endif %}</span></p>
+<p class="panel-text">Die Person wurde über die Maßnahme aufgeklärt und lehnt sie ab. Bis zur Wiedervorlage ruht der Hinweis als „abgelehnt“ und zählt nicht zu den überfälligen Hinweisen.</p>
+{% elif refusal is defined %}
+<p class="hint-source"><span class="chip chip-declined">{{ hint_icon("declined") }}abgelehnt</span><span>Maßnahme <strong>{{ refusal.measure_name }}</strong> (<span class="mono">{{ refusal.measure_code }}</span>) · aufgeklärt von {{ refusal.informed_by }}</span></p>
+{% endif %}
+{% endblock %}

@@ -1,11 +1,17 @@
 {# Recall hints in D04 and D09: symbol and text for kind and status (NFA-13), distance to the reference day (GR-27) and the action of a hint. #}
-{% macro hint_icon(marker) %}<svg class="ico" viewBox="0 0 12 12" aria-hidden="true">{% if marker == "over" %}<path d="M6 1.1 11.2 10.4H.8Z"/>{% elif marker == "due" %}<circle cx="6" cy="6" r="4.7"/>{% elif marker == "plan" %}<path d="M1.7 6.4 4.7 9.3 10.3 2.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>{% else %}<path d="M6 .3 11.7 6 6 11.7.3 6Z"/>{% endif %}</svg>{% endmacro %}
+{% macro hint_icon(marker) %}<svg class="ico" viewBox="0 0 12 12" aria-hidden="true">{% if marker == "over" %}<path d="M6 1.1 11.2 10.4H.8Z"/>{% elif marker == "due" %}<circle cx="6" cy="6" r="4.7"/>{% elif marker == "plan" %}<path d="M1.7 6.4 4.7 9.3 10.3 2.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>{% elif marker == "declined" %}<circle cx="6" cy="6" r="4.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.8 9.2 9.2 2.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>{% else %}<path d="M6 .3 11.7 6 6 11.7.3 6Z"/>{% endif %}</svg>{% endmacro %}
 
 {% macro hint_chip(hint) %}<span class="chip chip-{{ hint.marker }}">{{ hint_icon(hint.marker) }}{{ hint.label }}</span>{% if hint.distance %}<span class="hint-distance is-{{ hint.marker }}">{{ hint.distance }}</span>{% endif %}{% endmacro %}
 
+{# Refusal of a declined hint (US-31): day of the refusal for the measure column. #}
+{% macro hint_refusal(hint) %}{% if hint.refused_on %}<span class="cell-note">Abgelehnt nach Aufklärung am {{ hint.refused_on | date_de }}</span>{% endif %}{% endmacro %}
+
 {% macro hint_action(hint, origin, category="alle") %}
+<div class="hint-actions">
 {% if hint.appointment_start %}
 <span class="hint-appointment"><span class="cell-note">Termin</span><span class="mono">{{ hint.appointment_start.strftime("%d.%m.") }} · {{ hint.appointment_start | hhmm }}</span></span>
+{% elif hint.follow_up_on %}
+<span class="hint-appointment"><span class="cell-note">Wiedervorlage</span><span class="mono">{{ hint.follow_up_on | date_de }}</span></span>
 {% elif hint.bookable and can(Permission.CALENDAR_WRITE) %}
 <a class="button{% if hint.kind.value == 'due' %} button-secondary{% endif %}" href="{{ url_for('calendar.new_appointment', hinweis=hint.id, zurueck=origin, filter=category) }}">Termin anlegen<span class="visually-hidden">: {{ hint.rule_name }}, {{ hint.patient_name }}</span></a>
 {% elif hint.kind.value == "incomplete" %}
@@ -17,4 +23,8 @@
 <a class="button button-secondary" href="{{ url_for('measures.exam_new', patient_id=hint.patient_id, code=hint.measure_code) }}">Untersuchung nachtragen</a>
 {% endif %}
 {% endif %}
+{% if origin == "akte" and hint.declinable and can(Permission.MEDICAL_WRITE) %}
+<a class="hint-secondary" href="{{ url_for('measures.refusal_new', patient_id=hint.patient_id, hinweis=hint.id) }}">Ablehnung dokumentieren<span class="visually-hidden">: {{ hint.rule_name }}</span></a>
+{% endif %}
+</div>
 {% endmacro %}

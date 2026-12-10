@@ -114,6 +114,28 @@ def record_schema_version(connection: Connection) -> None:
     )
 
 
+def link_hints_to_refusals(connection: Connection) -> None:
+    """
+    Add the link of a hint to its refusal (schema version 11, Ä-34).
+
+    The table of refusals itself is new and is created with the other
+    missing tables before the update runs.
+
+    input arguments:
+    - connection: open connection inside a writing transaction
+    dependencies:
+    - _columns
+    output arguments:
+    none
+    """
+    columns = _columns(connection, "recall_hint")
+    if columns and "refusal_id" not in columns:
+        connection.exec_driver_sql(
+            "ALTER TABLE recall_hint ADD COLUMN refusal_id INTEGER "
+            "REFERENCES measure_refusal (id)"
+        )
+
+
 def create_missing_indexes(connection: Connection) -> None:
     """
     Create the indexes of the models that an existing database lacks.
@@ -142,12 +164,13 @@ def upgrade(connection: Connection) -> list[tuple[str, str]]:
     input arguments:
     - connection: open connection inside a writing transaction
     dependencies:
-    - split_account_names, create_missing_indexes,
-      record_schema_version
+    - split_account_names, link_hints_to_refusals,
+      create_missing_indexes, record_schema_version
     output arguments:
     Pairs of former and new user names changed by the update (list)
     """
     renamed = split_account_names(connection)
+    link_hints_to_refusals(connection)
     create_missing_indexes(connection)
     record_schema_version(connection)
     return renamed

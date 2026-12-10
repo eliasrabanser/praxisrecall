@@ -5,7 +5,8 @@ On the first start the application creates fictitious persons with
 diagnoses, medication, allergies, vital signs, vaccinations and
 preventive examinations, the office hours of two doctors and their
 appointments from four weeks back to the end of the following week
-(US-21 AK 1, 2). Appointments are booked only from Monday to Friday
+(US-21 AK 1, 2). A few persons refused a due measure after being
+informed (US-31). Appointments are booked only from Monday to Friday
 outside the public holidays in Berlin. All dates are derived from the
 day of the first start, so that appointments and due and overdue
 measures fit whenever the prototype is accepted (AK 3, 5). Every entry
@@ -39,14 +40,21 @@ from praxisrecall.domain.appointments import (
     week_start,
 )
 from praxisrecall.domain.clock import local_to_utc, to_local, utc_now
+from praxisrecall.domain.measures import VACCINATION_PREFIX
 from praxisrecall.domain.patients import (
     ContactChannel,
     InsuranceType,
     Sex,
     search_key,
 )
-from praxisrecall.domain.recall import HintKind, HintStatus, add_months
+from praxisrecall.domain.recall import (
+    LEAD_DAYS,
+    HintKind,
+    HintStatus,
+    add_months,
+)
 from praxisrecall.domain.record import DiagnosisKind
+from praxisrecall.domain.refusals import default_follow_up
 from praxisrecall.domain.roles import Role
 from praxisrecall.persistence.database import Database
 from praxisrecall.persistence.models import (
@@ -54,6 +62,7 @@ from praxisrecall.persistence.models import (
     Appointment,
     Consent,
     Diagnosis,
+    MeasureRefusal,
     Medication,
     OfficeHour,
     Patient,
@@ -86,6 +95,7 @@ from praxisrecall.services.testdata_catalog import (
     MALE_NAMES,
     PHONE_PREFIX,
     POSTAL_CODES,
+    REFUSALS,
     RESULTS,
     STREETS,
     VACCINES,
@@ -964,6 +974,89 @@ class _Builder:
                 break
         return planned
 
+    def decline_hints(self, limit: int, decider: random.Random) -> int:
+        """
+        Document refusals of some open due and overdue hints (US-31).
+
+        The refused measures differ as far as possible. A doctor
+        informed each person during the last weeks, at the
+        earliest when the measure was shown as due; the follow-up is
+        preset (GR-36) and lies in the future. One further refusal lies
+        thirteen months back, so that its follow-up has come and the
+        hint is open again (GR-35). A random generator of its own
+        chooses the same hints on any day.
+
+        input arguments:
+        - limit: number of refusals whose follow-up lies ahead
+        - decider: random generator with fixed seed for the refusals
+        dependencies:
+        - default_follow_up, open_day, entry
+        output arguments:
+        Number of documented refusals (int)
+        """
+        hints = list(
+            self.session.scalars(
+                select(RecallHint)
+                .where(
+                    RecallHint.status == HintStatus.OPEN,
+                    RecallHint.kind.in_((HintKind.DUE, HintKind.OVERDUE)),
+                )
+                .order_by(RecallHint.id)
+            )
+        )
+        decider.shuffle(hints)
+        chosen, codes = [], set()
+        for hint in hints:
+            if hint.rule.measure_code not in codes:
+                chosen.append(hint)
+                codes.add(hint.rule.measure_code)
+        chosen = [
+            *chosen[:limit],
+            *(hint for hint in hints if hint not in chosen),
+        ][:limit]
+        long_ago = add_months(self.today, -13)
+        earlier = [
+            hint
+            for hint in hints
+            if hint not in chosen and hint.due_on <= long_ago
+        ][:1]
+        documented = 0
+        for hint in [*chosen, *earlier]:
+            rule = hint.rule
+            if hint in earlier:
+                refused_on = self.open_day(long_ago)
+            else:
+                first = max(
+                    self.today - timedelta(days=60),
+                    hint.due_on - timedelta(days=LEAD_DAYS),
+                )
+                refused_on = self.open_day(
+                    first
+                    + timedelta(
+                        days=decider.randint(0, (self.today - first).days)
+                    )
+                )
+            doctor = decider.choice(self.doctors)
+            vaccination = rule.measure_code.startswith(VACCINATION_PREFIX)
+            self.entry(
+                "refusal",
+                MeasureRefusal(
+                    patient_id=hint.patient_id,
+                    measure_code=rule.measure_code,
+                    refused_on=refused_on,
+                    follow_up_on=default_follow_up(
+                        refused_on, rule.interval_months
+                    ),
+                    explanation=decider.choice(REFUSALS[vaccination]),
+                    informed_by_id=doctor,
+                ),
+                doctor,
+                refused_on,
+            )
+            documented += 1
+        self.flush()
+        return documented
+
 
 class TestDataService:
     """Create the synthetic test data (US-21, NFA-15)."""
@@ -1065,6 +1158,7 @@ class TestDataService:
         # Reproducible synthetic data, not a security purpose.
         rng = random.Random(seed)  # noqa: S311
         planner = random.Random(seed + 1)  # noqa: S311
+        decider = random.Random(seed + 2)  # noqa: S311
         with self._database.unit_of_work(write=True) as uow:
             session = uow.session
             staff = self._staff(session, now)
@@ -1090,10 +1184,11 @@ class TestDataService:
             builder.flush()
             run_check(session, today, now)
             appointments += builder.plan_hints(max(3, patients // 15), planner)
+            builder.decline_hints(max(2, patients // 30), decider)
             run_check(session, today, now)
             counts = Counter(
                 hint.status.label
-                if hint.status is HintStatus.PLANNED
+                if hint.status in (HintStatus.PLANNED, HintStatus.DECLINED)
                 else hint.kind.label
                 for hint in session.scalars(
                     select(RecallHint).where(

@@ -23,6 +23,7 @@ from praxisrecall.persistence.models import (
     Appointment,
     ChangeRecord,
     Diagnosis,
+    MeasureRefusal,
     OfficeHour,
     Patient,
     PreventiveExam,
@@ -112,11 +113,12 @@ def test_appointments_of_current_and_next_week(generated, services, clock):
 
 
 def test_due_overdue_and_planned_measures(generated, services, clock):
-    """Several due and overdue hints, some planned (AK 3, GR-23)."""
+    """Due and overdue hints, some planned or declined (AK 3, US-31)."""
     assert generated.hints["überfällig"] >= 3
     assert generated.hints["fällig"] >= 3
     assert generated.hints["Daten unvollständig"] >= 1
     assert generated.hints["eingeplant"] >= 3
+    assert generated.hints["abgelehnt"] >= 2
     with services.database.unit_of_work() as uow:
         planned = uow.session.scalars(
             select(RecallHint).where(RecallHint.status == HintStatus.PLANNED)
@@ -289,6 +291,7 @@ def test_pages_work_with_the_test_data(generated, services, web):
         "/patienten/",
         "/faelligkeiten",
         "/faelligkeiten?filter=eingeplant",
+        "/faelligkeiten?filter=abgelehnt",
         "/kalender?ansicht=woche",
         "/kalender?ansicht=tag&arzt=alle",
     ):
@@ -300,3 +303,25 @@ def test_pages_work_with_the_test_data(generated, services, web):
     for register in ("", "/diagnosen", "/impfungen", "/vorsorge", "/termine"):
         response = web.client.get(f"/patienten/{patient}{register}")
         assert response.status_code == 200, register
+
+
+def test_some_persons_refused_a_measure(generated, services, clock):
+    """Refusals of different measures; one follow-up has come (GR-35)."""
+    refusals = scalars(services, select(MeasureRefusal))
+    today = clock().date()
+    active = [entry for entry in refusals if entry.follow_up_on > today]
+    assert len(active) >= 2
+    assert len({entry.measure_code for entry in active}) >= 2
+    assert any(entry.follow_up_on <= today for entry in refusals)
+    declined = scalars(
+        services,
+        select(RecallHint).where(RecallHint.status == HintStatus.DECLINED),
+    )
+    assert {hint.refusal_id for hint in declined} == {
+        entry.id for entry in active
+    }
+    with services.database.unit_of_work() as uow:
+        changes = uow.session.scalars(
+            select(ChangeRecord).where(ChangeRecord.entity_type == "refusal")
+        ).all()
+    assert len(changes) == len(refusals)

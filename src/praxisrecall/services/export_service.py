@@ -20,8 +20,9 @@ from praxisrecall.services.audit_service import add_access_entry
 from praxisrecall.services.record_base import RecordServiceBase
 from praxisrecall.services.vitals_service import vital_views
 
-#: Version of the export format (specification chapter 5).
-FORMAT_VERSION = "1.0"
+#: Version of the export format (specification chapter 5); version 1.1
+#: adds the refused measures (US-31, Ä-34).
+FORMAT_VERSION = "1.1"
 
 
 @dataclass(frozen=True)
@@ -202,6 +203,17 @@ def record_content(patient: Patient, exported_by: str, now) -> dict:
                 "ergebnis": entry.result,
             }
             for entry in patient.exams
+        ],
+        "ablehnungen": [
+            {
+                "massnahmeCode": entry.measure_code,
+                "abgelehntAm": _day(entry.refused_on),
+                "wiedervorlageAm": _day(entry.follow_up_on),
+                "aufklaerung": entry.explanation,
+                "aufgeklaertVon": _name(entry.informed_by),
+                "zurueckgenommenAm": _day(entry.withdrawn_on),
+            }
+            for entry in patient.refusals
         ],
         "termine": [
             {

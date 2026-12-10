@@ -1,4 +1,5 @@
 {% extends "record_base.html" %}
+{% from "_refusals.html" import refusal_section %}
 
 {% block record_content %}
 {% set writer = can(Permission.VACCINATION_VITALS_WRITE) %}
@@ -25,4 +26,5 @@
     </tbody>
   </table>
 </div>
+{{ refusal_section(register.refusals, record.patient.id, "Abgelehnte Impfungen") }}
 {% endblock %}

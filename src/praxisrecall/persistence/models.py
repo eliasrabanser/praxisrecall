@@ -32,7 +32,9 @@ from praxisrecall.persistence.versioning import VersionedMixin
 #: Version of the database schema; increased with every schema change.
 #: Version 9 splits the names of user accounts (Ä-28, migrations.py).
 #: Version 10 indexes protocol and history by person (Ä-33, AE-35).
-SCHEMA_VERSION = 10
+#: Version 11 adds refusals of measures and links hints to them (US-31,
+#: Ä-34, AE-36).
+SCHEMA_VERSION = 11
 
 
 def _enum_column(enum_class: type[StrEnum]) -> Enum:
@@ -175,6 +177,7 @@ class Patient(VersionedMixin, Base):
     - consents: consents to be contacted (US-03)
     - diagnoses, allergies, medications: entries of the record
     - vital_signs, vaccinations, exams: further entries of the record
+    - refusals: refused measures (US-31)
     - appointments: appointments of the patient (US-12)
     - version: version for the optimistic lock (GR-08)
     """
@@ -214,6 +217,9 @@ class Patient(VersionedMixin, Base):
     )
     exams: Mapped[list["PreventiveExam"]] = relationship(
         order_by="PreventiveExam.performed_on", viewonly=True
+    )
+    refusals: Mapped[list["MeasureRefusal"]] = relationship(
+        order_by="MeasureRefusal.id", viewonly=True
     )
     appointments: Mapped[list["Appointment"]] = relationship(
         order_by="Appointment.starts_at", viewonly=True
@@ -452,6 +458,43 @@ class PreventiveExam(PerformedMeasure):
     result: Mapped[str | None] = mapped_column(Text)
 
 
+class MeasureRefusal(VersionedMixin, Base):
+    """
+    Refusal of a due measure after being informed (Ablehnung, US-31).
+
+    The refusal is an entry of the record (§ 630f Abs. 2 S. 1 BGB). Until
+    the follow-up day the hints of its measure code rest with the status
+    "abgelehnt" (GR-35). Refusals are never deleted; a withdrawal is
+    documented with its day.
+
+    attributes:
+    - id: primary key
+    - patient_id: patient of the record
+    - measure_code: code of the refused measure, as in the recall rules
+    - refused_on: day of the refusal
+    - follow_up_on: day the measure is due again (Wiedervorlage)
+    - explanation: content of the information and reasons of the person
+    - informed_by_id: doctor who informed the person and documented it
+    - withdrawn_on: day the person withdrew the refusal, or None
+    - informed_by: that doctor
+    - version: version for the optimistic lock (GR-08)
+    """
+
+    __tablename__ = "measure_refusal"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(
+        ForeignKey("patient.id"), index=True
+    )
+    measure_code: Mapped[str] = mapped_column(String(40))
+    refused_on: Mapped[date]
+    follow_up_on: Mapped[date]
+    explanation: Mapped[str] = mapped_column(Text)
+    informed_by_id: Mapped[int] = mapped_column(ForeignKey("user_account.id"))
+    withdrawn_on: Mapped[date | None]
+    informed_by: Mapped[UserAccount] = relationship()
+
+
 class OfficeHour(Base):
     """
     Window of the office hours of a doctor (Sprechzeit, US-12).
@@ -583,13 +626,14 @@ class RecallHint(Base):
     - patient_id: person the hint is about
     - rule_id: recall rule that created the hint
     - kind: due, overdue or incomplete data (Hinweistyp)
-    - status: open, planned or closed (Hinweisstatus)
+    - status: open, planned, declined or closed (Hinweisstatus)
     - due_on: due date, or None for incomplete data
     - reason: German explanation from rule, prior event and interval
     - appointment_id: appointment booked from the hint (GR-23), or None
+    - refusal_id: refusal that lets the hint rest (GR-35), or None
     - created_at: point in time of the creation (UTC)
     - closed_at: point in time the hint was closed (UTC), or None
-    - patient, rule, appointment: related objects
+    - patient, rule, appointment, refusal: related objects
     """
 
     __tablename__ = "recall_hint"
@@ -616,11 +660,15 @@ class RecallHint(Base):
     appointment_id: Mapped[int | None] = mapped_column(
         ForeignKey("appointment.id")
     )
+    refusal_id: Mapped[int | None] = mapped_column(
+        ForeignKey("measure_refusal.id")
+    )
     created_at: Mapped[datetime]
     closed_at: Mapped[datetime | None]
     patient: Mapped[Patient] = relationship()
     rule: Mapped[RecallRule] = relationship()
     appointment: Mapped[Appointment | None] = relationship()
+    refusal: Mapped[MeasureRefusal | None] = relationship()
 
 
 class ChangeRecord(Base):

@@ -396,3 +396,21 @@
     }
   });
 })();
+
+/*
+ * PraxisRecall: printing the medication plan (US-26).
+ *
+ * Buttons with data-print are hidden without JavaScript, because only a
+ * script can open the print dialog; the page names the keyboard
+ * shortcut instead (AE-20). In the dialog the browser offers paper or
+ * saving as PDF (AE-37).
+ */
+(() => {
+  "use strict";
+
+  document.querySelectorAll("button[data-print]").forEach((button) => {
+    button.hidden = false;
+    button.addEventListener("click", () => window.print());
+  });
+})();
+

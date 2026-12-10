@@ -4,7 +4,12 @@
 {% set writer = can(Permission.MEDICAL_WRITE) %}
 <div class="register-head">
   <h2 class="section-title">Aktuelle Medikation</h2>
-  {% if writer %}<a class="button" href="{{ url_for('record.medication_new', patient_id=record.patient.id) }}">Medikation hinzufügen</a>{% endif %}
+  {% if can(Permission.MEDICATION_PLAN) or writer %}
+  <div class="register-actions">
+    {% if can(Permission.MEDICATION_PLAN) %}<a class="button button-secondary" href="{{ url_for('record.medication_plan', patient_id=record.patient.id) }}">Medikationsplan drucken</a>{% endif %}
+    {% if writer %}<a class="button" href="{{ url_for('record.medication_new', patient_id=record.patient.id) }}">Medikation hinzufügen</a>{% endif %}
+  </div>
+  {% endif %}
 </div>
 <div class="table-wrap">
   <table class="data-table">

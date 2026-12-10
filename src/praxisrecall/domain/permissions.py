@@ -33,6 +33,9 @@ class Permission(StrEnum):
     HISTORY_READ = "history_read"
     #: Export a patient record.
     RECORD_EXPORT = "record_export"
+    #: Print the medication plan of a person; it shows only the current
+    #: medication, which medical assistants read anyway (US-26, Ä-35).
+    MEDICATION_PLAN = "medication_plan"
     #: Read and change user accounts.
     USER_ADMINISTRATION = "user_administration"
     #: Read and change recall rules.
@@ -55,6 +58,7 @@ _CLINICAL_STAFF = frozenset(
         Permission.CALENDAR_READ,
         Permission.CALENDAR_WRITE,
         Permission.DUE_LIST,
+        Permission.MEDICATION_PLAN,
     }
 )
 

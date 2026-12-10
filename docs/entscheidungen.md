@@ -40,6 +40,7 @@ Architektur- und Technologieentscheidungen von PraxisRecall in Kurzform, angeleh
 | AE-34 | Ruhiger Seitenwechsel: statische Dateien zwischenspeichern, Übergänge mit View Transitions | 09.12.2026 | angenommen | Ä-30, NFA-03, NFA-06, AE-20 |
 | AE-35 | „Zuletzt geöffnet“ aus dem Zugriffsprotokoll, „Zuletzt bearbeitet“ aus der Änderungshistorie | 09.12.2026 | angenommen | Ä-33, NFA-03, NFA-15, AE-15, AE-31 |
 | AE-36 | Ablehnung als Eintrag der Akte, Status des Hinweises aus der Recall-Prüfung | 09.12.2026 | angenommen | US-31, GR-07, GR-23, GR-35, AE-28, Ä-34 |
+| AE-37 | Medikationsplan als Druckansicht, PDF über den Druckdialog des Browsers | 10.12.2026 | angenommen | US-26, NFA-09, NFA-18, AE-09, AE-20, Ä-35 |
 
 ## AE-01 Schichtenarchitektur mit vier Paketen
 
@@ -393,4 +394,14 @@ Anfragen, die währenddessen eintreffen, warten am Tor und arbeiten danach mit d
 **Verworfen.** Status direkt am Hinweis setzen: Die nächste Recall-Prüfung überschriebe ihn, und die Ablehnung stünde weder in der Akte noch in der Historie oder im Export. Ablehnung als Untersuchung mit besonderem Ergebnis: Sie zählte als Vorereignis und verschöbe die Fälligkeit, als sei die Maßnahme durchgeführt worden (GR-20). Hinweis bis zur Wiedervorlage schließen: Die Praxis sähe nicht mehr, dass die Maßnahme aussteht und warum.
 
 **Folgen.** Abgelehnte Hinweise stehen in D09 nur unter „Alle“ und „Abgelehnt“ und zählen in der Navigation nicht (GR-28). Wird die Maßnahme nach der Ablehnung doch durchgeführt, endet die Ablehnung von selbst; eine Rücknahme ohne Durchführung trägt die Ärzt:in ein. Die Wiedervorlage ist eine Frist für die Recall-Prüfung, keine Nachricht an die Person. Ab diesem Tag ist der Hinweis wieder offen und, weil sein Fälligkeitsdatum bleibt, meist überfällig. Die Testdaten enthalten Ablehnungen verschiedener Maßnahmen, eine davon mit erreichter Wiedervorlage. Der Export trägt die Formatversion 1.1.
+
+## AE-37 Medikationsplan als Druckansicht, PDF über den Druckdialog des Browsers
+
+**Kontext.** US-26 verlangt, den Medikationsplan als PDF auszugeben, damit Patient:innen ihn mitnehmen können (Ä-35). Die Standardbibliothek von Python erzeugt keine PDF-Dateien. Die beiden geprüften Bibliotheken setzen Pillow voraus: reportlab 5.1.3 (BSD-Lizenz) zusätzlich charset-normalizer, fpdf2 2.9.0 (LGPL-3.0) zusätzlich fontTools. Jede brächte damit mindestens drei weitere Abhängigkeiten, Pillow mit nativen Bestandteilen, in `requirements.txt`, die Schwachstellenprüfung (AE-32) und das Programmpaket.
+
+**Entscheidung.** PraxisRecall zeigt den Plan als eigene Seite ohne Navigation. Ihr Druckstil gibt nur den Plan aus, über eine benannte Druckseite im Querformat A4 wie beim bundeseinheitlichen Medikationsplan; die übrigen Seiten bleiben davon unberührt. Die Schaltfläche „Drucken“ öffnet den Druckdialog des Browsers, in dem die ausdruckende Person einen Drucker oder „Als PDF speichern“ wählt. Edge, Chrome und Firefox (NFA-18) bringen diese Funktion mit. Ohne JavaScript ist die Schaltfläche ausgeblendet, und die Seite nennt den Weg über Strg+P (AE-20).
+
+**Verworfen.** reportlab oder fpdf2: zusätzliche Abhängigkeiten, ein Layout in Python-Code statt in Vorlage und Stylesheet, und die Schriften der Oberfläche müssten eigens eingebettet werden. Ein eigener PDF-Schreiber ohne Bibliothek: Für Zeilenumbrüche in Tabellenzellen bräuchte er die Laufweiten der Schrift, der Aufwand stünde in keinem Verhältnis zum Nutzen.
+
+**Folgen.** Es kommt keine Abhängigkeit hinzu; Plan und Oberfläche verwenden dieselben Schriften und Farben. Der Plan wird nicht gespeichert. Eine PDF-Datei entsteht nur, wenn die ausdruckende Person sie im Druckdialog ausdrücklich speichert, sodass keine Gesundheitsdaten ungefragt im Download-Ordner liegen. Das Erstellen steht im Zugriffsprotokoll; ob gedruckt wurde, kann die Anwendung nicht feststellen. Kopf- und Fußzeilen des Browsers mit Adresse und Datum lassen sich im Druckdialog ausschalten, die Seite weist darauf hin. Die automatischen Tests prüfen den Inhalt der Seite; die Druckausgabe wurde mit Chrome als PDF geprüft (A4 quer).
 

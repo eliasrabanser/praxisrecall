@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% set patient = plan.header.patient %}
+{% set allergies = plan.header.allergies %}
+
+{# Medication plan to take home (D15, US-26): a page of its own without navigation; the browser prints it or saves it as PDF (AE-37). #}
+{% macro plan_rows(entries) %}
+{% for entry in entries %}
+<tr>
+  <td><strong>{{ entry.substance }}</strong></td>
+  <td>{{ entry.dosage }}</td>
+  <td class="plan-amount">{{ entry.schedule.morning }}</td>
+  <td class="plan-amount">{{ entry.schedule.noon }}</td>
+  <td class="plan-amount">{{ entry.schedule.evening }}</td>
+  <td class="plan-amount">{{ entry.schedule.night }}</td>
+  <td>{{ entry.schedule.note }}</td>
+  <td class="mono">{{ entry.start_date | date_de }}</td>
+  <td>{{ entry.prescriber }}</td>
+</tr>
+{% endfor %}
+{% endmacro %}
+
+{% block title %}Medikationsplan {{ patient.last_name }}, {{ patient.first_name }}{% endblock %}
+
+{% block layout %}
+<div class="plan-page">
+  <div class="plan-toolbar">
+    <a class="button button-secondary" href="{{ url_for('record.medications', patient_id=patient.id) }}">Zurück zur Medikation</a>
+    <button class="button" type="button" data-print hidden>Drucken</button>
+    <p class="plan-hint">Im Druckdialog des Browsers (Strg+P) lässt sich der Plan auf Papier drucken oder als PDF speichern; dort lassen sich auch die Kopf- und Fußzeilen des Browsers ausschalten.</p>
+  </div>
+  <main class="plan-sheet" id="inhalt">
+    <div class="plan-head">
+      <h1 class="plan-title">Medikationsplan</h1>
+      <dl class="plan-facts">
+        <div><dt>für</dt><dd>{{ patient.first_name }} {{ patient.last_name }}</dd></div>
+        <div><dt>geboren am</dt><dd class="mono">{{ patient.birth_date | date_de }}</dd></div>
+        <div><dt>ausgedruckt von</dt><dd>{{ plan.printed_by }}</dd></div>
+        <div><dt>ausgedruckt am</dt><dd class="mono">{{ plan.printed_on | date_de }}</dd></div>
+      </dl>
+    </div>
+    <p class="plan-allergies"><span class="plan-label">Allergien und Unverträglichkeiten:</span> {% if allergies.active %}{% for allergy in allergies.active %}{{ allergy.trigger }}{% if allergy.reaction %} ({{ allergy.reaction }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% elif allergies.none_known %}keine bekannt{% else %}nicht erfasst{% endif %}</p>
+    <div class="plan-table-wrap">
+    <table class="plan-table">
+      <caption class="visually-hidden">Aktuelle Medikamente mit Einnahmezeiten</caption>
+      <thead>
+        <tr>
+          <th scope="col">Wirkstoff</th>
+          <th scope="col">Dosierung</th>
+          <th scope="col" class="plan-amount">morgens</th>
+          <th scope="col" class="plan-amount">mittags</th>
+          <th scope="col" class="plan-amount">abends</th>
+          <th scope="col" class="plan-amount">zur Nacht</th>
+          <th scope="col">Hinweise</th>
+          <th scope="col">seit</th>
+          <th scope="col">verordnet von</th>
+        </tr>
+      </thead>
+      {% if plan.regular or not plan.as_needed %}
+      <tbody>
+        {{ plan_rows(plan.regular) }}
+        {% if not plan.regular %}<tr><td class="empty-state" colspan="9">Keine aktuelle Medikation dokumentiert.</td></tr>{% endif %}
+      </tbody>
+      {% endif %}
+      {% if plan.as_needed %}
+      <tbody>
+        <tr class="plan-section"><th scope="rowgroup" colspan="9">Bei Bedarf</th></tr>
+        {{ plan_rows(plan.as_needed) }}
+      </tbody>
+      {% endif %}
+    </table>
+    </div>
+    <p class="plan-note">Bitte bringen Sie diesen Plan zu jedem Arztbesuch und in die Apotheke mit. Er enthält die aktuelle Medikation zum Tag des Ausdrucks; abgesetzte Medikamente stehen nicht darauf.</p>
+  </main>
+</div>
+{% endblock %}

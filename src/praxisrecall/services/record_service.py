@@ -5,6 +5,9 @@ Implements US-05 to US-08 with the dialogs D04 and D05. Every opening of
 a register is written to the access protocol (NFA-03), every creation
 and change to the change history (GR-07). Entries are never deleted
 (GR-06); changes need the version the form was opened with (GR-08).
+Doctors and medical assistants print the current medication as medication
+plan for the person (US-26); the plan is not stored, its creation is
+protocolled.
 """
 
 from dataclasses import dataclass
@@ -17,6 +20,7 @@ from praxisrecall.domain.errors import (
     ConflictError,
     ValidationError,
 )
+from praxisrecall.domain.medication_plan import PlanSchedule, plan_schedule
 from praxisrecall.domain.record import (
     MSG_CLOSED_BEFORE,
     MSG_LIFTED_BEFORE,
@@ -108,6 +112,44 @@ class MedicationView:
     prescriber: str
     current: bool
     version: int
+
+
+@dataclass(frozen=True)
+class PlanEntry:
+    """
+    Medication as listed in the medication plan (US-26).
+
+    attributes:
+    - substance, dosage, start_date: stored values
+    - schedule: schedule spread over the times of day (GR-37)
+    - prescriber: prescribing doctor or place outside the practice
+    """
+
+    substance: str
+    dosage: str
+    schedule: PlanSchedule
+    start_date: date
+    prescriber: str
+
+
+@dataclass(frozen=True)
+class MedicationPlan:
+    """
+    Medication plan of a person to take home (US-26).
+
+    attributes:
+    - header: person and allergies (GR-13)
+    - regular: current medication taken at fixed times
+    - as_needed: current medication taken as needed
+    - printed_on: day of printing
+    - printed_by: doctor or medical assistant who prints the plan
+    """
+
+    header: RecordHeader
+    regular: list[PlanEntry]
+    as_needed: list[PlanEntry]
+    printed_on: date
+    printed_by: str
 
 
 @dataclass(frozen=True)
@@ -307,6 +349,55 @@ class RecordService(RecordServiceBase):
                 header=self._header(patient),
                 current=[m for m in views if m.current],
                 earlier=[m for m in views if not m.current],
+            )
+
+    def medication_plan(self, user_id: int, patient_id: int) -> MedicationPlan:
+        """
+        Compile the medication plan of a person (US-26, GR-37).
+
+        The plan lists the current medication by substance, medication
+        taken as needed in a section of its own. It is not stored; its
+        creation is written to the access protocol (NFA-03).
+
+        input arguments:
+        - user_id: doctor or medical assistant printing the plan
+        - patient_id: primary key of the patient
+        dependencies:
+        - _open, _header, is_current_medication, plan_schedule
+        output arguments:
+        Medication plan; raises NotFoundError
+        """
+        today = self.today()
+        with self._database.unit_of_work(write=True) as uow:
+            patient = self._open(
+                uow.session,
+                user_id,
+                patient_id,
+                AccessAction.MEDICATION_PLAN_CREATED,
+            )
+            author = uow.session.get(UserAccount, user_id)
+            entries = [
+                PlanEntry(
+                    substance=entry.substance,
+                    dosage=entry.dosage,
+                    schedule=plan_schedule(entry.schedule),
+                    start_date=entry.start_date,
+                    prescriber=entry.prescribed_by.display_name
+                    if entry.prescribed_by is not None
+                    else entry.external_source or "",
+                )
+                for entry in sorted(
+                    patient.medications,
+                    key=lambda item: (item.substance.casefold(), item.id),
+                )
+                if is_current_medication(entry.end_date, today)
+            ]
+            return MedicationPlan(
+                header=self._header(patient),
+                regular=[e for e in entries if not e.schedule.as_needed],
+                as_needed=[e for e in entries if e.schedule.as_needed],
+                printed_on=today,
+                printed_by=author.display_name,
             )
 
     def doctors(self) -> list[tuple[int, str]]:

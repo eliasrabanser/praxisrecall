@@ -25,6 +25,7 @@ MATRIX = {
     Permission.DUE_LIST: {DOCTOR, MFA},
     Permission.HISTORY_READ: {DOCTOR},
     Permission.RECORD_EXPORT: {DOCTOR},
+    Permission.MEDICATION_PLAN: {DOCTOR, MFA},
     Permission.USER_ADMINISTRATION: {ADMIN},
     Permission.RULE_ADMINISTRATION: {ADMIN},
     Permission.BACKUP: {ADMIN},
@@ -47,6 +48,7 @@ def test_administration_has_no_access_to_patient_data():
         Permission.MEDICAL_READ,
         Permission.HISTORY_READ,
         Permission.RECORD_EXPORT,
+        Permission.MEDICATION_PLAN,
         Permission.DUE_LIST,
         Permission.CALENDAR_READ,
     }

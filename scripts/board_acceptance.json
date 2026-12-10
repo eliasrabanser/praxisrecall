@@ -137,6 +137,11 @@
       "card": "US-31",
       "status": "Fertig",
       "comment": "Abgenommen am {date}: Akzeptanzkriterien nach Ä-34 erfüllt. (1) In der Übersicht der Akte dokumentieren Ärzt:innen zu einem offenen fälligen oder überfälligen Hinweis die Ablehnung nach Aufklärung mit Tag der Ablehnung, Wiedervorlage sowie Aufklärung und Begründung; die Wiedervorlage ist mit dem Intervall der Regel vorbelegt, höchstens zwölf Monate (GR-36). (2) Bis zur Wiedervorlage hat der Hinweis den Status „abgelehnt“ mit eigenem Symbol, zählt nicht zu den überfälligen Hinweisen (GR-28), steht in der Fälligkeitsübersicht unter „Alle“ und „Abgelehnt“ und bietet keine Terminanlage. (3) Ab der Wiedervorlage ist der Hinweis wieder offen; wird die Maßnahme danach durchgeführt, endet die Ablehnung früher (GR-35). (4) Die Ablehnung steht im Register „Impfungen“ bzw. „Vorsorge“, in der Änderungshistorie und im Export (Format 1.1); eine Rücknahme öffnet den Hinweis wieder. (5) MFA sehen Status und Ablehnung, können aber nichts anlegen oder ändern. Entscheidung AE-36. Automatisch geprüft in tests/unit/test_refusals.py, tests/integration/test_refusals.py, test_migrations.py und test_testdata.py, manuell im Browser. Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "US-26",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Akzeptanzkriterien nach Ä-35 erfüllt. (1) Im Register „Medikation“ öffnen Ärzt:innen und MFA über „Medikationsplan drucken“ den Plan mit Person, Geburtsdatum, Allergien, ausdruckender Person und Tag sowie allen aktuellen Medikamenten nach Wirkstoff; Bedarfsmedikation steht in einem eigenen Abschnitt, abgesetzte Medikamente fehlen. (2) „Drucken“ öffnet den Druckdialog des Browsers; der Plan wird im Querformat A4 ohne Schaltflächen gedruckt oder als PDF gespeichert (AE-37). (3) Das Einnahmeschema wird auf morgens, mittags, abends und zur Nacht verteilt (GR-37). (4) Das Erstellen steht im Zugriffsprotokoll als „Medikationsplan erstellt“. (5) Auch MFA drucken den Plan, ändern die Medikation aber nicht; die Administration kann ihn nicht aufrufen (Tabelle 7). Automatisch geprüft in tests/unit/test_medication_plan.py, tests/unit/test_permissions.py und tests/integration/test_medication_plan.py, manuell im Browser mit Ausdruck als PDF. Nachweis im Stand von Commit {commit}."
     }
   ]
 }

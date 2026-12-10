@@ -37,6 +37,7 @@ class AccessAction(StrEnum):
     ENTRY_CREATED = "entry_created"
     ENTRY_UPDATED = "entry_updated"
     RECORD_EXPORTED = "record_exported"
+    MEDICATION_PLAN_CREATED = "medication_plan_created"
     APPOINTMENT_CREATED = "appointment_created"
     APPOINTMENT_CANCELLED = "appointment_cancelled"
     APPOINTMENT_COMPLETED = "appointment_completed"
@@ -74,6 +75,7 @@ _LABELS = {
     AccessAction.ENTRY_CREATED: "Akteneintrag angelegt",
     AccessAction.ENTRY_UPDATED: "Akteneintrag geändert",
     AccessAction.RECORD_EXPORTED: "Akte exportiert",
+    AccessAction.MEDICATION_PLAN_CREATED: "Medikationsplan erstellt",
     AccessAction.APPOINTMENT_CREATED: "Termin angelegt",
     AccessAction.APPOINTMENT_CANCELLED: "Termin abgesagt",
     AccessAction.APPOINTMENT_COMPLETED: "Termin abgeschlossen",

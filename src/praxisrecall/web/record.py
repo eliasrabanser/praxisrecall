@@ -426,6 +426,29 @@ def _medication_fields() -> list[dict]:
     ]
 
 
+@bp.get("/medikationsplan")
+@requires(Permission.MEDICATION_PLAN)
+def medication_plan(patient_id: int) -> str:
+    """
+    Show the medication plan ready for printing (D15, US-26, GR-37).
+
+    The browser prints the plan on paper or saves it as PDF in its print
+    dialog (AE-37).
+
+    input arguments:
+    - patient_id: primary key of the patient
+    dependencies:
+    - RecordService.medication_plan
+    output arguments:
+    The plan as page of its own, without navigation
+    """
+    try:
+        plan = services().records.medication_plan(g.user.id, patient_id)
+    except NotFoundError:
+        abort(404)
+    return render_template("medication_plan.html", plan=plan)
+
+
 @bp.get("/medikation")
 @requires(Permission.MEDICAL_READ)
 def medications(patient_id: int) -> str:

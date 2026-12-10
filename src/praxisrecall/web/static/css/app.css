@@ -933,6 +933,12 @@ a {
   margin-bottom: 0.75rem;
 }
 
+.register-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 .panel-head .panel-title {
   margin-bottom: 0;
 }
@@ -2055,3 +2061,174 @@ a {
 ::view-transition-group(reitermarke) {
   animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
+
+/* Medication plan (US-26): a sheet on the screen, only the plan on paper
+   or in the PDF of the print dialog (AE-37). The named page turns only
+   the plan to landscape, as the nationwide medication plan is. */
+
+.plan-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 1rem;
+  padding: 2rem 1.5rem 3rem;
+  page: medikationsplan;
+}
+
+.plan-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 72rem;
+}
+
+.plan-hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.plan-sheet {
+  width: 100%;
+  max-width: 72rem;
+  padding: 2rem 2.25rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(27 38 64 / 12%);
+}
+
+.plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--color-navy);
+}
+
+.plan-title {
+  margin: 0;
+  color: var(--color-navy);
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.plan-facts {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 0.25rem 2rem;
+  margin: 0;
+}
+
+.plan-facts div {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.plan-facts dt {
+  color: var(--color-muted);
+}
+
+.plan-facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.plan-allergies {
+  margin: 1rem 0;
+}
+
+.plan-label {
+  font-weight: 600;
+}
+
+.plan-table-wrap {
+  overflow-x: auto;
+}
+
+.plan-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.plan-table th,
+.plan-table td {
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--color-field-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.plan-table thead th {
+  background: var(--color-cream);
+  font-size: 0.8125rem;
+}
+
+.plan-table .plan-amount {
+  width: 4.75rem;
+  font-family: var(--font-mono);
+  text-align: center;
+}
+
+.plan-table thead .plan-amount {
+  font-family: var(--font-sans);
+}
+
+.plan-section th {
+  background: var(--color-surface);
+}
+
+.plan-note {
+  margin: 1rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+@page medikationsplan {
+  size: A4 landscape;
+  margin: 12mm;
+}
+
+@media print {
+  body {
+    min-height: 0;
+    background: #fff;
+  }
+
+  .skip-link,
+  .plan-toolbar {
+    display: none;
+  }
+
+  .plan-page {
+    display: block;
+    padding: 0;
+  }
+
+  .plan-sheet {
+    max-width: none;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .plan-table-wrap {
+    overflow: visible;
+  }
+
+  .plan-table thead th,
+  .plan-section th {
+    print-color-adjust: exact;
+  }
+
+  .plan-table tr {
+    break-inside: avoid;
+  }
+}
+

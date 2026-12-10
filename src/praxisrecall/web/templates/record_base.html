@@ -45,10 +45,11 @@
   {% if allergies.active %}
   <svg class="allergy-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14.5H1Z" fill="currentColor"/><path d="M8 6v4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="12.2" r="0.9" fill="#fff"/></svg>
   {% endif %}
-  <span class="allergy-label">Allergien</span>
+  <span class="allergy-label">Allergien{% if allergies.active | length > 1 %} ({{ allergies.active | length }}){% endif %}</span>
   <span class="allergy-items">
+    {# Each allergy is a unit of its own: trigger in bold, reaction after it (Ä-36). #}
     {% if allergies.active %}
-      {% for allergy in allergies.active %}<span class="allergy-item">{{ allergy.trigger }}{% if allergy.reaction %} – {{ allergy.reaction }}{% endif %}</span>{% endfor %}
+      {% for allergy in allergies.active %}<span class="allergy-item"><strong class="allergy-trigger">{{ allergy.trigger }}</strong>{% if allergy.reaction %} <span class="allergy-reaction">– {{ allergy.reaction }}</span>{% endif %}{% if not loop.last %}<span class="visually-hidden">; </span>{% endif %}</span>{% endfor %}
     {% elif allergies.none_known %}keine bekannt{% else %}nicht erfasst{% endif %}
   </span>
 </a>

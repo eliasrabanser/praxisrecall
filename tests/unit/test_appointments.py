@@ -210,3 +210,14 @@ def test_kinds_have_german_labels_and_default_durations():
         "Vorsorge",
     ]
     assert all(is_valid_duration(k.default_minutes) for k in AppointmentKind)
+
+
+def test_brief_kind_names_for_the_calendar_grid():
+    """Only the acute hours are shortened in the grid (Ä-36)."""
+    assert [kind.brief_label for kind in AppointmentKind] == [
+        "Akut",
+        "Check-up",
+        "Impfung",
+        "Kontrolle",
+        "Vorsorge",
+    ]

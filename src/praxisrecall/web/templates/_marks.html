@@ -1,2 +1,5 @@
 {# Mark of a value outside its reference range: symbol and short text (GR-29). #}
 {% macro mark(text) %}{% if text %}<span class="mark"><svg class="mark-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 15 14.5H1Z" fill="currentColor"/><path d="M8 6v4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="12.2" r="0.9" fill="#fff"/></svg>{{ text }}</span>{% endif %}{% endmacro %}
+
+{# Tick of a completed appointment in the calendar and its legend (Ä-36). #}
+{% macro tick() %}<svg class="appt-done" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.7 6.4 4.7 9.3 10.3 2.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{% endmacro %}

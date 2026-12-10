@@ -38,7 +38,7 @@
         <div><dt>ausgedruckt am</dt><dd class="mono">{{ plan.printed_on | date_de }}</dd></div>
       </dl>
     </div>
-    <p class="plan-allergies"><span class="plan-label">Allergien und Unverträglichkeiten:</span> {% if allergies.active %}{% for allergy in allergies.active %}{{ allergy.trigger }}{% if allergy.reaction %} ({{ allergy.reaction }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}{% elif allergies.none_known %}keine bekannt{% else %}nicht erfasst{% endif %}</p>
+    <p class="plan-allergies"><span class="plan-label">Allergien und Unverträglichkeiten:</span> {% if allergies.active %}{% for allergy in allergies.active %}<strong>{{ allergy.trigger }}</strong>{% if allergy.reaction %} ({{ allergy.reaction }}){% endif %}{% if not loop.last %}; {% endif %}{% endfor %}{% elif allergies.none_known %}keine bekannt{% else %}nicht erfasst{% endif %}</p>
     <div class="plan-table-wrap">
     <table class="plan-table">
       <caption class="visually-hidden">Aktuelle Medikamente mit Einnahmezeiten</caption>

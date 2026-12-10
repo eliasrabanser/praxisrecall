@@ -29,8 +29,6 @@ NAVIGATION = (".sidebar", ".brand", ".nav-link", ".user-", ".due-filter a[")
 #: Decorative characters hidden from screen readers, such as the dot
 #: between facts; WCAG exempts pure decoration from 1.4.3.
 DECORATIVE = (".dot",)
-#: Opacity of completed appointments in the calendar.
-COMPLETED_OPACITY = 0.75
 
 
 def rules() -> list[tuple[str, dict[str, str]]]:
@@ -88,15 +86,6 @@ def contrast(first: str, second: str) -> float:
     return (lighter + 0.05) / (darker + 0.05)
 
 
-def blend(front: str, back: str, opacity: float) -> str:
-    """Return the colour of front with an opacity over back."""
-    mixed = [
-        round((f * opacity + b * (1 - opacity)) * 255)
-        for f, b in zip(channels(front), channels(back), strict=True)
-    ]
-    return "#" + "".join(f"{part:02x}" for part in mixed)
-
-
 def test_contrast_formula_matches_wcag():
     """Black on white is 21 : 1, equal colours are 1 : 1."""
     assert contrast("#000000", "#ffffff") == pytest.approx(21)
@@ -145,9 +134,13 @@ def test_text_on_the_page_backgrounds():
 
 
 def test_appointments_in_the_calendar():
-    """Text on every kind of appointment, also completed ones (US-13)."""
+    """Text on every kind of appointment, also completed ones (US-13, Ä-36).
+
+    Names are dark, time and kind muted; completed appointments lie on
+    a neutral ground in muted text.
+    """
     palette = variables()
-    ink, surface = palette["--color-ink"], palette["--color-surface"]
+    ink, muted = palette["--color-ink"], palette["--color-muted"]
     kinds = {
         selector: declarations["--kind-bg"]
         for selector, declarations in rules()
@@ -156,8 +149,6 @@ def test_appointments_in_the_calendar():
     assert len(kinds) == 5
     for selector, background in kinds.items():
         assert contrast(ink, background) >= MINIMUM, selector
-        faded = contrast(
-            blend(ink, surface, COMPLETED_OPACITY),
-            blend(background, surface, COMPLETED_OPACITY),
-        )
-        assert faded >= MINIMUM, (selector, faded)
+        assert contrast(muted, background) >= MINIMUM, selector
+    completed = colour(dict(rules())[".cal-appt.is-completed"]["background"])
+    assert contrast(muted, completed) >= MINIMUM

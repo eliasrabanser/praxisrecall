@@ -133,6 +133,14 @@ class AppointmentView:
         return self.status is AppointmentStatus.PLANNED
 
     @property
+    def compact_name(self) -> str:
+        """Return the last name with the initial, e.g. "Berger, A." (Ä-36)."""
+        first_name = self.patient_name.removeprefix(
+            f"{self.patient_last_name}, "
+        )
+        return f"{self.patient_last_name}, {first_name[:1]}."
+
+    @property
     def short_label(self) -> str:
         """Return a short description, e.g. "Kontrolle · Hoffmann"."""
         return f"{self.kind.label} · {self.patient_last_name}"

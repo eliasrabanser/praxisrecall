@@ -422,6 +422,35 @@ def test_kinds_are_shown_with_colour_and_text(web, services):
     assert "cal-appt kind-follow_up" in calendar
 
 
+def test_grid_shows_start_person_and_kind_compactly(web, services, clock):
+    """Short appointments take one line, completed ones a tick (Ä-36)."""
+    doctor, patient = prepare(web, services)
+    book(web, doctor, patient)
+    book(web, doctor, patient, start="10:00", minutes="10", kind="acute")
+    calendar = week(web, doctor)
+    assert "cal-appt kind-follow_up appt-long" in calendar
+    assert "cal-appt kind-acute appt-short" in calendar
+    assert 'title="09:00–09:20 Uhr · Kontrolle · Berger, Anna"' in calendar
+    assert (
+        '<span class="appt-time">10:00<span class="visually-hidden">'
+        " bis 10:10 Uhr</span></span>"
+    ) in calendar
+    assert '<span class="name-full">Berger, Anna</span>' in calendar
+    assert '<span class="name-compact">Berger, A.</span>' in calendar
+    assert '<span class="appt-kind">Akut</span>' in calendar
+    assert "</svg></span>Abgeschlossen</li>" in calendar
+    first = stored(services)[0]
+    clock.advance(hours=24)
+    web.login("sabine.keller")
+    web.post(
+        f"/kalender/termin/{first.id}/abschliessen", {"version": first.version}
+    )
+    calendar = week(web, doctor)
+    assert "kind-follow_up appt-long is-completed" in calendar
+    assert "Kontrolle · Berger, Anna · abgeschlossen" in calendar
+    assert '<span class="visually-hidden">, abgeschlossen</span>' in calendar
+
+
 def test_record_lists_the_appointments(web, services):
     """The register Termine lists appointments; access is logged."""
     doctor, patient = prepare(web, services)

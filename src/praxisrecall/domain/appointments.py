@@ -35,6 +35,13 @@ class AppointmentKind(StrEnum):
         }[self]
 
     @property
+    def brief_label(self) -> str:
+        """Return the name in the calendar grid, "Akut" for the acute hours."""
+        if self is AppointmentKind.ACUTE:
+            return "Akut"
+        return self.label
+
+    @property
     def default_minutes(self) -> int:
         """Return the duration proposed for a new appointment (AE-26)."""
         return {

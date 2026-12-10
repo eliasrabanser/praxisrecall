@@ -1,4 +1,5 @@
 {# Calendar as a table of five-minute rows (D07, AE-27); also delivered alone for the automatic update. #}
+{% from "_marks.html" import tick %}
 <div class="calendar" id="kalender-raster" data-refresh-url="{{ url_for('calendar.grid', **query) }}">
 {% if grid %}
   <div class="table-wrap calendar-wrap">
@@ -18,12 +19,11 @@
           {% if row.hour %}<th scope="row" rowspan="{{ row.hour_rows }}" class="cal-hour"><span>{{ row.hour }}</span></th>{% endif %}
           {% for cell in row.cells %}
           {% if cell.kind == "appointment" %}{% set entry = cell.appointment %}
-          <td rowspan="{{ cell.rows }}" class="cal-cell cal-appt kind-{{ entry.kind.value }}{% if not entry.planned %} is-{{ entry.status.value }}{% endif %}">
-            <a href="{{ url_for('calendar.appointment', appointment_id=entry.id, **query) }}" title="{{ entry.period }} Uhr · {{ entry.kind.label }} · {{ entry.patient_name }}">
-              <span class="appt-time">{{ entry.period }}</span>
-              <span class="appt-kind">{{ entry.kind.label }}</span>
-              <span class="appt-name">{{ entry.patient_name }}</span>{% if not entry.planned %}
-              <span class="appt-status">{{ entry.status.label }}</span>{% endif %}
+          {# Start and person first; appointments up to 15 minutes take one line, so no line is cut (Ä-36). #}
+          <td rowspan="{{ cell.rows }}" class="cal-cell cal-appt kind-{{ entry.kind.value }} {{ 'appt-short' if cell.rows <= 3 else 'appt-long' }}{% if not entry.planned %} is-{{ entry.status.value }}{% endif %}">
+            <a href="{{ url_for('calendar.appointment', appointment_id=entry.id, **query) }}" title="{{ entry.period }} Uhr · {{ entry.kind.label }} · {{ entry.patient_name }}{% if not entry.planned %} · {{ entry.status.label }}{% endif %}">
+              <span class="appt-line"><span class="appt-time">{{ entry.start | hhmm }}<span class="visually-hidden"> bis {{ entry.end | hhmm }} Uhr</span></span> <span class="appt-name"><span class="name-full">{{ entry.patient_name }}</span><span class="name-compact">{{ entry.compact_name }}</span></span></span>
+              <span class="appt-kind">{{ entry.kind.brief_label }}{% if not entry.planned %} {{ tick() }}<span class="visually-hidden">, {{ entry.status.label }}</span>{% endif %}</span>
             </a>
           </td>
           {% elif cell.kind == "free" and can(Permission.CALENDAR_WRITE) %}

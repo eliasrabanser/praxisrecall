@@ -82,7 +82,7 @@ def test_doctor_opens_the_plan_from_the_register(web, services):
     assert "<title>Medikationsplan Berger, Anna – PraxisRecall</title>" in text
     assert "Anna Berger" in text and "12.04.1968" in text
     assert "Dr. Sabine Keller" in text and "01.12.2026" in text
-    assert "Penicillin (Exanthem)" in text
+    assert "<strong>Penicillin</strong> (Exanthem)" in text
     assert 'class="sidebar"' not in text
     assert "data-print hidden" in text
     assert actions(services, patient_id)[-1] == (

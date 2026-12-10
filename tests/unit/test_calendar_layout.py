@@ -74,6 +74,11 @@ def cells(grid):
     ]
 
 
+def test_compact_name_with_initial():
+    """Narrow calendar columns show "Nachname, V." (Ä-36)."""
+    assert appointment(at(8), 20).compact_name == "Berger, A."
+
+
 def test_rows_of_five_minutes_and_appointments_spanning_rows():
     """An appointment spans one row per five minutes (AE-27)."""
     grid = build_grid(view([appointment(at(8, 30), 20)]))

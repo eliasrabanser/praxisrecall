@@ -844,8 +844,28 @@ a {
   text-transform: uppercase;
 }
 
-.allergy-item + .allergy-item::before {
-  content: ", ";
+/* Several allergies stay apart as separate items, the trigger in bold;
+   commas inside a reaction can no longer be mistaken for the end of an
+   allergy (Ä-36). */
+.allergy-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.allergy-item {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.25rem;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid #e3aaa4;
+  border-radius: 999px;
+  background: #fff;
+}
+
+.allergy-trigger {
+  font-weight: 700;
 }
 
 .record-tabs {
@@ -1231,6 +1251,15 @@ a {
   border-radius: 2px;
 }
 
+/* Completed appointments: neutral ground with a tick (Ä-36) */
+.status-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #f3f0ea;
+  color: var(--color-muted);
+}
+
 /* Kinds of appointment: colour and text (US-13 AK 2, NFA-13) */
 
 .kind {
@@ -1431,34 +1460,125 @@ a {
   vertical-align: top;
 }
 
+/* Every appointment shows start and person in its first line, the kind
+   below it; appointments of up to 15 minutes show everything in one
+   line, so that no line is cut in half. In narrow columns, as in the
+   week, the first name shrinks to its initial; names that still do not
+   fit end with an ellipsis. The title names period, kind, person and
+   status (Ä-36). */
 .cal-appt a {
   position: absolute;
   inset: 1px 1px 1px 3px;
-  display: block;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
-  padding: 0.0625rem 0.25rem;
+  padding: 0.0625rem 0.375rem;
   color: var(--color-ink);
   font-size: 0.75rem;
-  line-height: 1.2;
+  line-height: 1.25;
   text-decoration: none;
 }
 
-.cal-appt a:hover,
-.cal-appt a:focus-visible {
+.cal-appt a:hover .appt-name,
+.cal-appt a:focus-visible .appt-name {
   text-decoration: underline;
 }
 
+.cal-appt a:focus-visible {
+  z-index: 2;
+}
+
+.name-compact {
+  display: none;
+}
+
+@container (max-width: 16rem) {
+  .name-full {
+    display: none;
+  }
+
+  .name-compact {
+    display: inline;
+  }
+}
+
+.appt-line {
+  display: flex;
+  gap: 0.375rem;
+  min-width: 0;
+  white-space: nowrap;
+}
+
 .appt-time {
+  flex: none;
+  color: var(--color-muted);
   font-family: var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.appt-name {
+  min-width: 0;
+  overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
 }
 
-.appt-status {
-  font-style: italic;
+.appt-kind {
+  overflow: hidden;
+  color: var(--color-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+.appt-short a {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 0.375rem;
+  padding-block: 0;
+  white-space: nowrap;
+}
+
+.appt-short .appt-line {
+  flex: 0 1 auto;
+}
+
+.appt-short .appt-kind {
+  flex: none;
+}
+
+.appt-short .appt-kind::before {
+  content: "";
+  display: inline-block;
+  width: 0.1875rem;
+  height: 0.1875rem;
+  margin-right: 0.375rem;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.1875rem;
+}
+
+.appt-done {
+  width: 0.6875rem;
+  height: 0.6875rem;
+  vertical-align: -0.0625rem;
+}
+
+/* Completed appointments step back behind the open ones: neutral
+   ground, the kind only in the line on the left. Past appointments that
+   are still planned keep their colour and stand out. */
 .cal-appt.is-completed {
-  opacity: 0.75;
+  background: #f3f0ea;
+}
+
+.cal-appt.is-completed a,
+.cal-appt.is-completed .appt-time,
+.cal-appt.is-completed .appt-kind {
+  color: var(--color-muted);
+}
+
+.cal-appt.is-completed .appt-name {
+  font-weight: 400;
 }
 
 .cal-aside {

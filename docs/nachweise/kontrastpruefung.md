@@ -26,9 +26,15 @@
 
 Am 07.12.2026 mit demselben Werkzeug und denselben Regeln geprüft: Datensicherung ohne Ordner, mit Fehlermeldung am Feld, mit Liste, Hinweis zum Laufwerk und Plakette „Vor Wiederherstellung“, Bestätigung der Wiederherstellung und Ablehnung einer ungültigen Datei. 5 Zustände mit 134 geprüften Textelementen, **kein Verstoß**, kein Element ohne Bewertung. Der Dialog verwendet nur Farbpaare, die der Test des Stylesheets bereits abdeckt.
 
+## Nachtrag: Kalender und Allergieleiste (Ä-36)
+
+Am 10.12.2026 mit demselben Werkzeug und denselben Regeln geprüft: Kalender in Wochen- und Tagesansicht (laufende und folgende Woche), Akte mit drei Allergien (Übersicht und Register „Allergien“), Akte ohne erfasste Allergie und Medikationsplan als Ärztin sowie Kalender und Akte als MFA. 9 Zustände mit 1.271 geprüften Textelementen, **kein Verstoß**. Die Namen der Termine bewertet axe-core jetzt selbst, auch in der Wochenansicht; ohne Bewertung bleiben nur 9 Trennzeichen „·“ (Dekoration, siehe oben).
+
+Abgeschlossene Termine erscheinen seit Ä-36 nicht mehr mit 75 % Deckkraft, sondern auf neutralem Grund in gedämpfter Schrift. `tests/unit/test_contrast.py` prüft dafür die Namen in Textfarbe sowie Uhrzeit und Terminart in gedämpfter Farbe auf allen fünf Terminfarben und die gedämpfte Schrift auf dem neutralen Grund; der niedrigste Wert liegt bei 5,43 : 1 (Uhrzeit auf der Farbe der Vorsorge). Dass ein Termin abgeschlossen ist, zeigt zusätzlich ein Häkchen, das die Legende erklärt; Screenreader hören „abgeschlossen“ als Text (1.4.1).
+
 ## Fortlaufende Prüfung
 
-`tests/unit/test_contrast.py` berechnet bei jedem Push die Kontrastverhältnisse aller 134 Paare aus Text- und Hintergrundfarbe des Stylesheets nach der Formel der WCAG. Der niedrigste Wert liegt bei 4,73 : 1 (Rollenbezeichnung in der Navigation).
+`tests/unit/test_contrast.py` berechnet bei jedem Push die Kontrastverhältnisse aller 134 Paare aus Text- und Hintergrundfarbe des Stylesheets nach der Formel der WCAG. Der niedrigste Wert liegt bei 4,73 : 1 (Rollenbezeichnung in der Navigation). Stand 10.12.2026: 151 Paare, niedrigster Wert 4,60 : 1 (Überschrift „Zuletzt geöffnet“ in der Navigation, Ä-33).
 
 ## Nicht nur Farbe
 

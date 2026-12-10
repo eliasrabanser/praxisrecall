@@ -109,7 +109,10 @@ def test_overview_shows_allergies_diagnoses_and_medication(web, services):
     )
     web.post(f"{url}/medikation/neu", medication(services))
     overview = page(web, url)
-    assert "Penicillin – Exanthem" in overview
+    assert (
+        '<strong class="allergy-trigger">Penicillin</strong> '
+        '<span class="allergy-reaction">– Exanthem</span>'
+    ) in overview
     assert "E11.9" in overview
     assert "chronisch · seit 03/2019" in overview
     assert "Metformin" in overview

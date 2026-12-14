@@ -6,7 +6,11 @@ from sqlalchemy import select
 
 from praxisrecall.config import Settings
 from praxisrecall.persistence.database import Database
-from praxisrecall.persistence.models import ChangeRecord, UserAccount
+from praxisrecall.persistence.models import (
+    SCHEMA_VERSION,
+    ChangeRecord,
+    UserAccount,
+)
 from praxisrecall.services.passwords import shared_hash
 from praxisrecall.web import create_app
 from praxisrecall.web.context import EXTENSION_KEY
@@ -241,3 +245,37 @@ def test_update_adds_the_switch_of_the_shortcuts(tmp_path):
     ).fetchall()
     connection.close()
     assert stored == [("sabine.keller", 1, 3)]
+
+
+def test_update_adds_the_risk_factors(tmp_path):
+    """Version 13 adds the table of the risk factors (US-24, AE-39)."""
+    path = tmp_path / "version12.db"
+    database = Database(path)
+    database.create_schema()
+    database.dispose()
+    connection = sqlite3.connect(path)
+    with connection:
+        connection.execute("DROP TABLE risk_factor")
+        connection.execute(
+            "INSERT INTO system_info (id, schema_version, first_start_at,"
+            " last_start_at, start_count) VALUES (1, 12,"
+            " '2026-12-01 08:00:00.000000', '2026-12-01 08:00:00.000000', 3)"
+        )
+    connection.close()
+    database = Database(path)
+    database.create_schema()
+    database.upgrade_schema()
+    database.dispose()
+    connection = sqlite3.connect(path)
+    tables = {
+        row[0]
+        for row in connection.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        )
+    }
+    version = connection.execute(
+        "SELECT schema_version FROM system_info"
+    ).fetchone()[0]
+    connection.close()
+    assert "risk_factor" in tables
+    assert version == SCHEMA_VERSION == 13

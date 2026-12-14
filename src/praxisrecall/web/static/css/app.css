@@ -746,6 +746,11 @@ a {
   align-items: start;
 }
 
+.record-stack {
+  display: grid;
+  gap: 1.25rem;
+}
+
 .facts {
   display: grid;
   grid-template-columns: max-content 1fr;
@@ -868,10 +873,11 @@ a {
   font-weight: 700;
 }
 
+/* The eleven registers fit in one line from a window width of 1366
+   pixels; narrower windows wrap them (US-24). */
 .record-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
   margin-bottom: 1.25rem;
   border-bottom: 1px solid var(--color-line);
 }
@@ -881,9 +887,10 @@ a {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem;
   border-bottom: 3px solid transparent;
   color: var(--color-muted);
+  font-size: 0.9375rem;
   text-decoration: none;
 }
 
@@ -979,6 +986,15 @@ a {
   display: block;
   color: var(--color-muted);
   font-size: 0.875rem;
+}
+
+/* Register of the risk factors (US-24): state above the course */
+.risk-section + .risk-section {
+  margin-top: 2rem;
+}
+
+.risk-facts {
+  margin-bottom: 1rem;
 }
 
 .row-muted td {

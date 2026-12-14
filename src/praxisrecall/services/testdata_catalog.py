@@ -321,6 +321,12 @@ ALLERGIES = (
     ("Nickel", "Kontaktekzem"),
     ("Wespengift", "Starke Schwellung, Kreislaufreaktion"),
 )
+#: Cigarettes per day of smokers, before and after cutting down, and of
+#: former smokers (US-24).
+CIGARETTES_SMOKED = (5, 8, 10, 12, 15, 20, 25, 30)
+CIGARETTES_BEFORE = (20, 25, 30, 40)
+CIGARETTES_AFTER = (5, 8, 10, 12, 15)
+CIGARETTES_FORMER = (10, 15, 20, 25, 30, 40)
 #: Vaccines per measure code.
 VACCINES = {
     "IMPF_TETANUS": ("Td-Impfstoff", "Tdap-Impfstoff"),

@@ -24,6 +24,7 @@ from praxisrecall.services.recall_service import RecallService
 from praxisrecall.services.recent_service import RecentService
 from praxisrecall.services.record_history import HistoryService
 from praxisrecall.services.record_service import RecordService
+from praxisrecall.services.risk_factor_service import RiskFactorService
 from praxisrecall.services.rule_service import RuleService
 from praxisrecall.services.system_service import SystemService
 from praxisrecall.services.user_admin_service import (
@@ -51,6 +52,7 @@ class AppServices:
     - patients: service for patient master data and search
     - records: service for the registers of the medical record
     - vitals: service for vital signs
+    - risks: service for the risk factors (US-24)
     - measures: service for vaccinations and examinations
     - history: service for the change history of a record
     - export: service for the export of a record
@@ -71,6 +73,7 @@ class AppServices:
     patients: PatientService
     records: RecordService
     vitals: VitalsService
+    risks: RiskFactorService
     measures: MeasureService
     history: HistoryService
     export: ExportService

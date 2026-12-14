@@ -100,6 +100,7 @@ def test_pages_are_built_within_the_limits(loaded):
         ("Akte: Diagnosen", doctor, f"{record}/diagnosen", PAGE_LIMIT),
         ("Akte: Medikation", doctor, f"{record}/medikation", PAGE_LIMIT),
         ("Akte: Vitalwerte", doctor, f"{record}/vitalwerte", PAGE_LIMIT),
+        ("Akte: Anamnese", doctor, f"{record}/anamnese", PAGE_LIMIT),
         ("Akte: Impfungen", doctor, f"{record}/impfungen", PAGE_LIMIT),
         ("Akte: Vorsorge", doctor, f"{record}/vorsorge", PAGE_LIMIT),
         ("Akte: Termine", doctor, f"{record}/termine", PAGE_LIMIT),

@@ -23,6 +23,9 @@ class Permission(StrEnum):
     MEDICAL_WRITE = "medical_write"
     #: Change vaccinations and vital signs.
     VACCINATION_VITALS_WRITE = "vaccination_vitals_write"
+    #: Record and correct smoking and alcohol; medical assistants ask
+    #: for them as well, e.g. when preparing a check-up (US-24, Ä-37).
+    RISK_FACTOR_WRITE = "risk_factor_write"
     #: Read calendar, appointments and office hours.
     CALENDAR_READ = "calendar_read"
     #: Change calendar, appointments and office hours.
@@ -55,6 +58,7 @@ _CLINICAL_STAFF = frozenset(
         Permission.PATIENT_WRITE,
         Permission.MEDICAL_READ,
         Permission.VACCINATION_VITALS_WRITE,
+        Permission.RISK_FACTOR_WRITE,
         Permission.CALENDAR_READ,
         Permission.CALENDAR_WRITE,
         Permission.DUE_LIST,

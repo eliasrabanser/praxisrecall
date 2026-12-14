@@ -142,6 +142,11 @@
       "card": "US-26",
       "status": "Fertig",
       "comment": "Abgenommen am {date}: Akzeptanzkriterien nach Ä-35 erfüllt. (1) Im Register „Medikation“ öffnen Ärzt:innen und MFA über „Medikationsplan drucken“ den Plan mit Person, Geburtsdatum, Allergien, ausdruckender Person und Tag sowie allen aktuellen Medikamenten nach Wirkstoff; Bedarfsmedikation steht in einem eigenen Abschnitt, abgesetzte Medikamente fehlen. (2) „Drucken“ öffnet den Druckdialog des Browsers; der Plan wird im Querformat A4 ohne Schaltflächen gedruckt oder als PDF gespeichert (AE-37). (3) Das Einnahmeschema wird auf morgens, mittags, abends und zur Nacht verteilt (GR-37). (4) Das Erstellen steht im Zugriffsprotokoll als „Medikationsplan erstellt“. (5) Auch MFA drucken den Plan, ändern die Medikation aber nicht; die Administration kann ihn nicht aufrufen (Tabelle 7). Automatisch geprüft in tests/unit/test_medication_plan.py, tests/unit/test_permissions.py und tests/integration/test_medication_plan.py, manuell im Browser mit Ausdruck als PDF. Nachweis im Stand von Commit {commit}."
+    },
+    {
+      "card": "US-24",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Akzeptanzkriterien nach Ä-37 erfüllt. (1) Im Register „Anamnese“ erfassen Ärzt:innen und MFA Rauchen in Zigaretten pro Tag (0 bis 100) und Alkohol in Standardgläsern pro Woche (0 bis 200) mit dem Beginn als Jahr, Monat oder Tag; der Beginn liegt nicht in der Zukunft und nicht vor der Geburt und ist bei einer Menge über 0 Pflicht. (2) Eine neue Angabe löst die vorherige derselben Art ab ihrem Beginn ab, frühere Angaben bleiben als Verlauf sichtbar; die Menge 0 dokumentiert den Verzicht, ohne Beginn „nie geraucht“ bzw. „trinkt keinen Alkohol“ (GR-38). (3) Die Akte zeigt den aktuellen Stand und beim Rauchen die Packungsjahre aus dem Verlauf (GR-39), im Register und in der Übersicht. (4) Korrekturen stehen in der Änderungshistorie, das Öffnen im Zugriffsprotokoll. (5) Auch MFA erfassen und korrigieren die Angaben; die Administration hat keinen Zugriff. (6) Der Export enthält die Risikofaktoren (Format 1.2). Entscheidung AE-39. Automatisch geprüft in tests/unit/test_risk_factors.py, tests/unit/test_permissions.py, tests/integration/test_anamnesis.py, test_migrations.py und test_testdata.py, manuell im Browser. Nachweis im Stand von Commit {commit}."
     }
   ]
 }

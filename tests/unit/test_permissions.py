@@ -20,6 +20,7 @@ MATRIX = {
     Permission.MEDICAL_READ: {DOCTOR, MFA},
     Permission.MEDICAL_WRITE: {DOCTOR},
     Permission.VACCINATION_VITALS_WRITE: {DOCTOR, MFA},
+    Permission.RISK_FACTOR_WRITE: {DOCTOR, MFA},
     Permission.CALENDAR_READ: {DOCTOR, MFA},
     Permission.CALENDAR_WRITE: {DOCTOR, MFA},
     Permission.DUE_LIST: {DOCTOR, MFA},
@@ -46,6 +47,7 @@ def test_administration_has_no_access_to_patient_data():
     patient_data = {
         Permission.PATIENT_READ,
         Permission.MEDICAL_READ,
+        Permission.RISK_FACTOR_WRITE,
         Permission.HISTORY_READ,
         Permission.RECORD_EXPORT,
         Permission.MEDICATION_PLAN,

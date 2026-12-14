@@ -57,6 +57,8 @@
     {% endif %}
   </section>
 
+  {# Vital signs and risk factors share a column (US-24). #}
+  <div class="record-stack">
   <section class="panel" aria-labelledby="titel-vitalwerte">
     {% set vitals = overview.vitals %}
     <h2 class="panel-title" id="titel-vitalwerte">Vitalwerte</h2>
@@ -72,5 +74,17 @@
     <p class="panel-text"><a href="{{ url_for('vitals.register', patient_id=record.patient.id) }}">Alle Messungen</a></p>
     {% endif %}
   </section>
+
+  <section class="panel" aria-labelledby="titel-risiken">
+    <h2 class="panel-title" id="titel-risiken">Risikofaktoren</h2>
+    <dl class="facts">
+      {% for risk in overview.risks %}
+      <dt>{{ risk.kind.label }}</dt>
+      <dd>{{ risk.status }}{% if risk.pack_years is not none %}<span class="value-date">{{ risk.pack_years | decimal_de }} Packungsjahre</span>{% endif %}</dd>
+      {% endfor %}
+    </dl>
+    <p class="panel-text"><a href="{{ url_for('anamnesis.register', patient_id=record.patient.id) }}">Verlauf in der Anamnese</a></p>
+  </section>
+  </div>
 </div>
 {% endblock %}

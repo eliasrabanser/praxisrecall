@@ -49,6 +49,10 @@ from praxisrecall.services.record_base import (
     allergy_view,
     snapshot,
 )
+from praxisrecall.services.risk_factor_service import (
+    RiskSummary,
+    risk_summaries,
+)
 from praxisrecall.services.vitals_service import (
     LatestVitals,
     latest_vitals,
@@ -165,6 +169,7 @@ class RecordOverview:
     - closed_count: number of closed diagnoses
     - discontinued_count: number of discontinued medications
     - vitals: latest value of every vital sign (Ä-15)
+    - risks: current state of smoking and alcohol (US-24)
     """
 
     header: RecordHeader
@@ -174,6 +179,7 @@ class RecordOverview:
     current_medications: list[MedicationView]
     discontinued_count: int
     vitals: LatestVitals
+    risks: list[RiskSummary]
 
 
 def _diagnosis_view(entry: Diagnosis) -> DiagnosisView:
@@ -246,7 +252,7 @@ class RecordService(RecordServiceBase):
         - user_id: person opening the record
         - patient_id: primary key of the patient
         dependencies:
-        - _open, _header, run_check, hint_views
+        - _open, _header, run_check, hint_views, risk_summaries
         output arguments:
         Overview register; raises NotFoundError
         """
@@ -273,6 +279,7 @@ class RecordService(RecordServiceBase):
                 current_medications=[m for m in medications if m.current],
                 discontinued_count=sum(not m.current for m in medications),
                 vitals=latest_vitals(vital_views(patient)),
+                risks=risk_summaries(patient, today),
             )
 
     def diagnoses(self, user_id: int, patient_id: int) -> Register:

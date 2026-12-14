@@ -1,0 +1,9 @@
+{% extends "entry_form.html" %}
+
+{% block form_intro %}
+{% if version is defined %}
+<p class="panel-text">Die Korrektur bleibt in der Änderungshistorie sichtbar. Ändert sich die Menge ab einem späteren Zeitpunkt, bitte stattdessen eine neue Angabe erfassen.</p>
+{% else %}
+<p class="panel-text">Die Angabe gilt ab ihrem Beginn und löst die vorherige ab; frühere Angaben bleiben im Verlauf. Wer aufgehört hat, erhält die Menge 0 ab dem Beginn des Verzichts.</p>
+{% endif %}
+{% endblock %}

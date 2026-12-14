@@ -27,7 +27,7 @@
           {% for code, label in field.suggestions %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
         </datalist>
       {% else %}
-        {{ input_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=field.get("maxlength", 200), hint=field.get("hint"), autocomplete="off", inputmode=field.get("inputmode")) }}
+        {{ input_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=field.get("maxlength", 200), hint=field.get("hint"), placeholder=field.get("placeholder"), autocomplete="off", inputmode=field.get("inputmode")) }}
       {% endif %}
     {% endfor %}
   </div>

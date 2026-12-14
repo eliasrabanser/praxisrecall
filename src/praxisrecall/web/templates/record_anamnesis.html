@@ -1,0 +1,41 @@
+{% extends "record_base.html" %}
+
+{% block record_content %}
+{% set writer = can(Permission.RISK_FACTOR_WRITE) %}
+{# State and course per kind; the newest entry first (US-24, GR-38). #}
+{% for summary in register.summaries %}
+{% set kind = summary.kind %}
+<section class="risk-section" aria-labelledby="titel-{{ kind.slug }}">
+  <div class="register-head">
+    <h2 class="section-title" id="titel-{{ kind.slug }}">{{ kind.label }}</h2>
+    {% if writer %}<a class="button" href="{{ url_for('anamnesis.create', patient_id=record.patient.id, slug=kind.slug) }}">Angabe zum {{ kind.label }} erfassen</a>{% endif %}
+  </div>
+  <dl class="facts risk-facts">
+    <dt>Aktuell</dt>
+    <dd>{{ summary.status }}</dd>
+    {% if summary.pack_years is not none %}
+    <dt>Packungsjahre</dt>
+    <dd><span class="mono">{{ summary.pack_years | decimal_de }}</span><span class="value-date">aus dem Verlauf bis heute</span></dd>
+    {% endif %}
+  </dl>
+  {% if summary.periods %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">Verlauf {{ kind.label }}</caption>
+      <thead><tr><th scope="col">Zeitraum</th><th scope="col">Angabe</th>{% if writer %}<th scope="col"><span class="visually-hidden">Aktionen</span></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for period in summary.periods | reverse %}
+        <tr>
+          <td class="mono">{{ period.text }}</td>
+          <td>{{ kind.quantity(period.amount) if period.amount else kind.none_text }}</td>
+          {% if writer %}<td class="cell-action"><a href="{{ url_for('anamnesis.edit', patient_id=record.patient.id, entry_id=period.id) }}">Bearbeiten</a>{% if can(Permission.HISTORY_READ) %} <a href="{{ url_for('history.entry', patient_id=record.patient.id, slug='risikofaktor', entry_id=period.id) }}">Versionen</a>{% endif %}</td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</section>
+{% endfor %}
+<p class="panel-text section-gap">Eine Angabe gilt ab ihrem Beginn bis zur nächsten Angabe derselben Art; ein Jahr oder Monat zählt ab seinem ersten Tag. Packungsjahre sind Zigaretten pro Tag geteilt durch 20, mal Jahre, über alle Zeiträume summiert.</p>
+{% endblock %}

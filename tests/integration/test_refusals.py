@@ -24,6 +24,7 @@ from praxisrecall.persistence.models import (
     MeasureRefusal,
     Patient,
 )
+from praxisrecall.services.export_service import FORMAT_VERSION
 from praxisrecall.services.measure_service import MSG_HINT_NOT_OPEN
 from tests.integration.test_recall import (
     ANNA,
@@ -259,7 +260,7 @@ def test_refusal_is_part_of_register_protocol_and_export(web, services):
     content = json.loads(
         web.post(f"/patienten/{anna}/export").get_data().decode("utf-8")
     )
-    assert content["formatversion"] == "1.1"
+    assert content["formatversion"] == FORMAT_VERSION
     assert content["ablehnungen"] == [
         {
             "massnahmeCode": "VORS_CHECKUP",

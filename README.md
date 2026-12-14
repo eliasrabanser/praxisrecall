@@ -2,7 +2,7 @@
 
 Webbasierte Praxisverwaltung mit regelbasiertem Recall-System für kleine Hausarztpraxen. Prototyp im Rahmen des Portfolios DLMCSPSE01_D „Projekt: Software Engineering“ (IU Internationale Hochschule). Die Anwendung arbeitet ausschließlich mit synthetischen Testdaten und ist nicht für den klinischen Einsatz bestimmt.
 
-**Stand:** Phase 2, Iterationen 1 und 2 – Iteration 1: Anmeldung mit Rollen, Sitzungsablauf, Kontosperre, Rechteprüfung nach der Rechtematrix, CSRF-Schutz, Benutzerverwaltung, Zugriffsprotokoll, Änderungshistorie Stammdaten mit Patientensuche und Einwilligungen sowie die Krankenakte mit Übersicht, Diagnosen, Allergien, Medikation, Vitalwerten, Impfungen und Vorsorge. Dazu kommen die Änderungshistorie jeder Akte mit allen Versionen eines Eintrags und der Export der Akte als JSON-Datei. Iteration 2: Sprechzeiten, Terminvergabe mit Konfliktprüfung und der Kalender mit Tages- und Wochenansicht, die Recall-Prüfung mit Fälligkeitsübersicht, fälligen Maßnahmen in der Akte, Termin aus einem Hinweis und Verwaltung der Recall-Regeln, synthetische Testdaten beim ersten Start, Datensicherung und Wiederherstellung (NFA-17), die Liste der zuletzt geöffneten Akten in der Navigation (Ä-33), die Dokumentation abgelehnter Maßnahmen mit Wiedervorlage (US-31), der Medikationsplan zum Ausdrucken oder Speichern als PDF (US-26) sowie Tastenkürzel für die Bereiche der Navigation, je Konto abschaltbar (Ä-05).
+**Stand:** Phase 2, Iterationen 1 und 2 – Iteration 1: Anmeldung mit Rollen, Sitzungsablauf, Kontosperre, Rechteprüfung nach der Rechtematrix, CSRF-Schutz, Benutzerverwaltung, Zugriffsprotokoll, Änderungshistorie Stammdaten mit Patientensuche und Einwilligungen sowie die Krankenakte mit Übersicht, Diagnosen, Allergien, Medikation, Vitalwerten, Impfungen und Vorsorge. Dazu kommen die Änderungshistorie jeder Akte mit allen Versionen eines Eintrags und der Export der Akte als JSON-Datei. Iteration 2: Sprechzeiten, Terminvergabe mit Konfliktprüfung und der Kalender mit Tages- und Wochenansicht, die Recall-Prüfung mit Fälligkeitsübersicht, fälligen Maßnahmen in der Akte, Termin aus einem Hinweis und Verwaltung der Recall-Regeln, synthetische Testdaten beim ersten Start, Datensicherung und Wiederherstellung (NFA-17), die Liste der zuletzt geöffneten Akten in der Navigation (Ä-33), die Dokumentation abgelehnter Maßnahmen mit Wiedervorlage (US-31), der Medikationsplan zum Ausdrucken oder Speichern als PDF (US-26), Tastenkürzel für die Bereiche der Navigation, je Konto abschaltbar (Ä-05), sowie Rauchen und Alkohol mit Verlauf und Packungsjahren im Register „Anamnese“ (US-24).
 
 ## Programmpaket starten
 
@@ -31,7 +31,7 @@ Testzugänge müssen ihr Passwort nicht ändern (US-17). Nach fünf Fehlversuche
 
 Beim ersten Start mit einem leeren Datenverzeichnis erzeugt PraxisRecall synthetische Testdaten relativ zum aktuellen Datum (US-21):
 
-- 60 erfundene Personen jeden Alters mit Diagnosen, Medikation, Allergien, Vitalwerten, Impfungen, Vorsorgeuntersuchungen und Einwilligungen; jeder Eintrag steht auch in der Änderungshistorie.
+- 60 erfundene Personen jeden Alters mit Diagnosen, Medikation, Allergien, Vitalwerten, Impfungen, Vorsorgeuntersuchungen und Einwilligungen, bei den meisten Erwachsenen auch mit Angaben zu Rauchen und Alkohol (US-24); jeder Eintrag steht auch in der Änderungshistorie.
 - Das Praxisteam der Personas: Dr. Lang als zweite Ärztin, Jana Roth und Selin Arslan als weitere MFA; die drei MFA teilen sich Terminvergabe und Dokumentation am Empfang tageweise.
 - Sprechzeiten von Dr. Keller und Dr. Lang, Termine von vier Wochen zurück bis zum Ende der folgenden Woche, ohne Überschneidungen und ohne Termine an gesetzlichen Feiertagen in Berlin; vergangene Termine sind abgeschlossen, einzelne abgesagt.
 - Fällige, überfällige und eingeplante Maßnahmen sowie fehlende Impfungen („Daten unvollständig“).
@@ -107,7 +107,7 @@ packaging/       Programmsymbol
 
 ## Dokumentation
 
-- `docs/entscheidungen.md` – Architektur- und Technologieentscheidungen (AE-01 bis AE-38)
+- `docs/entscheidungen.md` – Architektur- und Technologieentscheidungen (AE-01 bis AE-39)
 - `docs/aenderungen.md` – Änderungen an Anforderungen und Spezifikation gegenüber Phase 1
 - `docs/auslieferungstest.md` – Prüfprotokoll des Windows-Auslieferungstests
 - `docs/nachweise/kontrastpruefung.md` – Kontrastprüfung aller Seiten (NFA-13)

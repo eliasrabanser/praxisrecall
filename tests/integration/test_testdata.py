@@ -18,6 +18,13 @@ from praxisrecall.domain.appointments import (
 from praxisrecall.domain.clock import to_local
 from praxisrecall.domain.patients import age_on, is_valid_insurance_number
 from praxisrecall.domain.recall import HintKind, HintStatus
+from praxisrecall.domain.risk_factors import (
+    RiskKind,
+    course,
+    since_last_day,
+    since_start,
+    status_text,
+)
 from praxisrecall.domain.roles import Role
 from praxisrecall.persistence.models import (
     Appointment,
@@ -28,6 +35,7 @@ from praxisrecall.persistence.models import (
     Patient,
     PreventiveExam,
     RecallHint,
+    RiskFactor,
     UserAccount,
     Vaccination,
 )
@@ -300,7 +308,14 @@ def test_pages_work_with_the_test_data(generated, services, web):
     day = web.client.get("/kalender?ansicht=tag&arzt=alle")
     assert "Dr. Miriam Lang" in day.get_data(as_text=True)
     patient = scalars(services, select(Patient.id))[0]
-    for register in ("", "/diagnosen", "/impfungen", "/vorsorge", "/termine"):
+    for register in (
+        "",
+        "/diagnosen",
+        "/anamnese",
+        "/impfungen",
+        "/vorsorge",
+        "/termine",
+    ):
         response = web.client.get(f"/patienten/{patient}{register}")
         assert response.status_code == 200, register
 
@@ -325,3 +340,49 @@ def test_some_persons_refused_a_measure(generated, services, clock):
             select(ChangeRecord).where(ChangeRecord.entity_type == "refusal")
         ).all()
     assert len(changes) == len(refusals)
+
+
+def test_adults_smoke_drink_or_never_did(generated, services, clock):
+    """Courses of smoking and alcohol follow GR-38 (US-24)."""
+    today = clock().date()
+    births = {
+        person.id: person.birth_date
+        for person in scalars(services, select(Patient))
+    }
+    entries = scalars(services, select(RiskFactor))
+    by_person = defaultdict(list)
+    for entry in entries:
+        by_person[(entry.patient_id, entry.kind)].append(entry)
+        if entry.since is not None:
+            assert since_start(entry.since) <= today
+            assert since_last_day(entry.since) >= births[entry.patient_id]
+    states = Counter()
+    for (patient_id, kind), found in by_person.items():
+        assert age_on(births[patient_id], today) >= 18
+        starts = [entry.since for entry in found]
+        assert len(starts) == len(set(starts))
+        periods = course((e.id, e.amount, e.since, e.version) for e in found)
+        states[(kind, status_text(kind, periods).split(" ")[0])] += 1
+    smoking = {
+        word: count
+        for (kind, word), count in states.items()
+        if kind is RiskKind.SMOKING
+    }
+    assert smoking["nie"] >= 5
+    assert smoking["rauchfrei"] >= 3
+    assert sum(count for word, count in smoking.items() if word.isdigit()) >= 3
+    assert states[(RiskKind.ALCOHOL, "trinkt")] >= 2
+    changes = scalars(
+        services,
+        select(ChangeRecord.entity_id).where(
+            ChangeRecord.entity_type == "risk_factor"
+        ),
+    )
+    assert sorted(changes) == sorted(entry.id for entry in entries)
+    authors = scalars(
+        services,
+        select(UserAccount.role)
+        .join(ChangeRecord, ChangeRecord.user_id == UserAccount.id)
+        .where(ChangeRecord.entity_type == "risk_factor"),
+    )
+    assert set(authors) == {Role.DOCTOR, Role.MEDICAL_ASSISTANT}

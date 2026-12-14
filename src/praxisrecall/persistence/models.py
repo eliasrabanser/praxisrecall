@@ -26,6 +26,7 @@ from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.patients import ContactChannel, InsuranceType, Sex
 from praxisrecall.domain.recall import HintKind, HintStatus
 from praxisrecall.domain.record import DiagnosisKind
+from praxisrecall.domain.risk_factors import RiskKind
 from praxisrecall.domain.roles import Role
 from praxisrecall.persistence.versioning import VersionedMixin
 
@@ -36,7 +37,8 @@ from praxisrecall.persistence.versioning import VersionedMixin
 #: Ä-34, AE-36).
 #: Version 12 adds the switch of the keyboard shortcuts to accounts
 #: (Ä-05, AE-38).
-SCHEMA_VERSION = 12
+#: Version 13 adds the risk factors of the record (US-24, Ä-37, AE-39).
+SCHEMA_VERSION = 13
 
 
 def _enum_column(enum_class: type[StrEnum]) -> Enum:
@@ -184,6 +186,7 @@ class Patient(VersionedMixin, Base):
     - consents: consents to be contacted (US-03)
     - diagnoses, allergies, medications: entries of the record
     - vital_signs, vaccinations, exams: further entries of the record
+    - risk_factors: smoking and alcohol with their course (US-24)
     - refusals: refused measures (US-31)
     - appointments: appointments of the patient (US-12)
     - version: version for the optimistic lock (GR-08)
@@ -218,6 +221,9 @@ class Patient(VersionedMixin, Base):
     )
     vital_signs: Mapped[list["VitalSign"]] = relationship(
         order_by="VitalSign.measured_at"
+    )
+    risk_factors: Mapped[list["RiskFactor"]] = relationship(
+        order_by="RiskFactor.id"
     )
     vaccinations: Mapped[list["Vaccination"]] = relationship(
         order_by="Vaccination.performed_on", viewonly=True
@@ -380,6 +386,36 @@ class VitalSign(VersionedMixin, Base):
     weight_kg: Mapped[float | None]
     systolic: Mapped[int | None]
     diastolic: Mapped[int | None]
+
+
+class RiskFactor(VersionedMixin, Base):
+    """
+    Entry of a risk factor (Risikofaktor, US-24).
+
+    An entry applies from its beginning to the beginning of the next
+    entry of the same kind (GR-38). Entries are not deleted; corrections
+    stay visible in the change history (GR-07).
+
+    attributes:
+    - id: primary key
+    - patient_id: patient of the record
+    - kind: smoking or alcohol
+    - amount: cigarettes per day or standard glasses per week
+    - since: beginning as ISO 8601 date of its precision, e.g. "2005",
+      "2020-03" or "2024-06-12", or None for the amount 0 since birth
+      (AE-39)
+    - version: version for the optimistic lock (GR-08)
+    """
+
+    __tablename__ = "risk_factor"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(
+        ForeignKey("patient.id"), index=True
+    )
+    kind: Mapped[RiskKind] = mapped_column(_enum_column(RiskKind))
+    amount: Mapped[int]
+    since: Mapped[str | None] = mapped_column(String(10))
 
 
 class PerformedMeasure(VersionedMixin, Base):

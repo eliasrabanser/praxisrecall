@@ -55,6 +55,7 @@ from praxisrecall.domain.recall import (
 )
 from praxisrecall.domain.record import DiagnosisKind
 from praxisrecall.domain.refusals import default_follow_up
+from praxisrecall.domain.risk_factors import RiskKind, since_start
 from praxisrecall.domain.roles import Role
 from praxisrecall.persistence.database import Database
 from praxisrecall.persistence.models import (
@@ -68,6 +69,7 @@ from praxisrecall.persistence.models import (
     Patient,
     PreventiveExam,
     RecallHint,
+    RiskFactor,
     UserAccount,
     Vaccination,
     VitalSign,
@@ -84,6 +86,10 @@ from praxisrecall.services.testdata_catalog import (
     APPOINTMENT_MIX,
     ASSISTANTS,
     CHRONIC_DIAGNOSES,
+    CIGARETTES_AFTER,
+    CIGARETTES_BEFORE,
+    CIGARETTES_FORMER,
+    CIGARETTES_SMOKED,
     DIVERSE_NAMES,
     DOCTORS,
     EASTER_HOLIDAYS,
@@ -307,7 +313,9 @@ class _Builder:
 
     # Change history.
 
-    def add(self, entity, entry, user_id, day, status_change=None) -> None:
+    def add(
+        self, entity, entry, user_id, day, status_change=None, moment=None
+    ) -> None:
         """
         Add an entry and note its entry in the change history.
 
@@ -318,13 +326,17 @@ class _Builder:
         - day: day of the documentation
         - status_change: for appointments that are no longer planned,
           the person and point in time of the change of status
+        - moment: point in time of the documentation (UTC), or None to
+          draw one on the day
         dependencies:
         - moment
         output arguments:
         none
         """
         self.session.add(entry)
-        moment = getattr(entry, "created_at", None) or self.moment(day)
+        moment = (
+            moment or getattr(entry, "created_at", None) or self.moment(day)
+        )
         self.pending.append((entity, entry, user_id, moment, status_change))
 
     def flush(self) -> None:
@@ -449,9 +461,9 @@ class _Builder:
 
     # Medical entries.
 
-    def entry(self, entity, entry, user_id, day) -> None:
+    def entry(self, entity, entry, user_id, day, moment=None) -> None:
         """Add an entry of the record and count it."""
-        self.add(entity, entry, user_id, day)
+        self.add(entity, entry, user_id, day, moment=moment)
         self.entries += 1
 
     def medication(self, person, plan, start, end=None) -> None:
@@ -588,6 +600,147 @@ class _Builder:
                 ),
                 self.assistant_on(day),
                 day,
+            )
+
+    def _month(self, first_year: int, rng: random.Random) -> str:
+        """
+        Draw a month from January of a year until two months ago.
+
+        input arguments:
+        - first_year: earliest year of the month
+        - rng: random generator of the risk factors
+        dependencies:
+        - none
+        output arguments:
+        The month in ISO 8601, e.g. "2021-03" (str)
+        """
+        last = self.today.year * 12 + self.today.month - 1 - 2
+        first = min(first_year * 12, last)
+        number = rng.randint(first, last)
+        return f"{number // 12:04d}-{number % 12 + 1:02d}"
+
+    def _smoking(self, birth: date, rng: random.Random) -> list[tuple]:
+        """
+        Draw the course of smoking of an adult (US-24).
+
+        About a fifth smoke, some of them cut down; about a quarter
+        stopped, a good quarter never smoked, for the rest smoking is
+        not recorded.
+
+        input arguments:
+        - birth: date of birth of the person
+        - rng: random generator of the risk factors
+        dependencies:
+        - _month
+        output arguments:
+        Kind, amount and beginning of each entry (list of tuple)
+        """
+        today, kind = self.today, RiskKind.SMOKING
+        start = min(birth.year + rng.randint(15, 22), today.year)
+        scenario = rng.random()
+        if scenario < 0.22:
+            if rng.random() < 0.4 and today.year - start >= 6:
+                changed = self._month(max(start + 3, today.year - 8), rng)
+                return [
+                    (kind, rng.choice(CIGARETTES_BEFORE), str(start)),
+                    (kind, rng.choice(CIGARETTES_AFTER), changed),
+                ]
+            return [(kind, rng.choice(CIGARETTES_SMOKED), str(start))]
+        if scenario < 0.45 and today.year - start >= 4:
+            first = date(start + 3, 1, 1)
+            last = today - timedelta(days=30)
+            stopped = first + timedelta(
+                days=rng.randint(0, max((last - first).days, 0))
+            )
+            precision = rng.random()
+            if precision < 0.15:
+                since = str(stopped.year)
+            elif precision < 0.75:
+                since = f"{stopped.year:04d}-{stopped.month:02d}"
+            else:
+                since = stopped.isoformat()
+            return [
+                (kind, rng.choice(CIGARETTES_FORMER), str(start)),
+                (kind, 0, since),
+            ]
+        if scenario < 0.75:
+            return [(kind, 0, None)]
+        return []
+
+    def _alcohol(self, birth: date, rng: random.Random) -> list[tuple]:
+        """
+        Draw the course of alcohol of an adult (US-24).
+
+        input arguments:
+        - birth: date of birth of the person
+        - rng: random generator of the risk factors
+        dependencies:
+        - _month
+        output arguments:
+        Kind, amount and beginning of each entry (list of tuple)
+        """
+        today, kind = self.today, RiskKind.ALCOHOL
+        start = min(birth.year + rng.randint(18, 30), today.year)
+        scenario = rng.random()
+        if scenario < 0.12:
+            return [(kind, 0, None)]
+        if scenario < 0.47:
+            return [(kind, rng.randint(1, 14), str(start))]
+        if scenario < 0.55:
+            return [(kind, rng.randint(15, 35), str(start))]
+        if scenario < 0.58 and today.year - start >= 4:
+            stopped = self._month(max(start + 2, today.year - 10), rng)
+            return [
+                (kind, rng.randint(20, 40), str(start)),
+                (kind, 0, stopped),
+            ]
+        return []
+
+    def risk_factors(self, person: _Person, rng: random.Random) -> None:
+        """
+        Add smoking and alcohol of adults from one anamnesis (US-24).
+
+        A doctor or the medical assistant at the front desk documents
+        it. A random generator of its own leaves the other test data as
+        they were before the risk factors existed.
+
+        input arguments:
+        - person: person of the record
+        - rng: random generator of the risk factors
+        dependencies:
+        - _smoking, _alcohol, assistant_on, entry
+        output arguments:
+        none
+        """
+        if person.age < 18:
+            return
+        birth = person.patient.birth_date
+        found = self._smoking(birth, rng) + self._alcohol(birth, rng)
+        if not found:
+            return
+        starts = [since_start(since) for _, _, since in found if since]
+        first = max([person.joined, *starts])
+        day = first + timedelta(
+            days=rng.randint(0, max((self.today - first).days, 0))
+        )
+        local = datetime.combine(
+            day, time(rng.randint(8, 16), rng.randrange(0, 60, 5))
+        )
+        moment = min(local_to_utc(local), self.now - timedelta(minutes=1))
+        doctor = rng.choice(self.doctors)
+        author = doctor if rng.random() < 0.5 else self.assistant_on(day)
+        for kind, amount, since in found:
+            self.entry(
+                "risk_factor",
+                RiskFactor(
+                    patient_id=person.patient.id,
+                    kind=kind,
+                    amount=amount,
+                    since=since,
+                ),
+                author,
+                day,
+                moment=moment,
             )
 
     def vaccinate(self, person, code, day) -> None:
@@ -1159,6 +1312,7 @@ class TestDataService:
         rng = random.Random(seed)  # noqa: S311
         planner = random.Random(seed + 1)  # noqa: S311
         decider = random.Random(seed + 2)  # noqa: S311
+        risky = random.Random(seed + 3)  # noqa: S311
         with self._database.unit_of_work(write=True) as uow:
             session = uow.session
             staff = self._staff(session, now)
@@ -1178,6 +1332,7 @@ class TestDataService:
                     builder.vaccinations(person)
                     builder.examinations(person)
                     builder.consents(person)
+                    builder.risk_factors(person, risky)
                 builder.flush()
                 persons.extend(chunk)
             appointments = builder.appointments(persons)

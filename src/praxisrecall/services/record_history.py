@@ -22,6 +22,7 @@ from praxisrecall.domain.errors import NotFoundError
 from praxisrecall.domain.measures import measure_label
 from praxisrecall.domain.patients import ContactChannel, InsuranceType, Sex
 from praxisrecall.domain.record import DiagnosisKind
+from praxisrecall.domain.risk_factors import RiskKind, since_text
 from praxisrecall.persistence.models import (
     Allergy,
     Appointment,
@@ -31,6 +32,7 @@ from praxisrecall.persistence.models import (
     MeasureRefusal,
     Medication,
     PreventiveExam,
+    RiskFactor,
     UserAccount,
     Vaccination,
     VitalSign,
@@ -48,6 +50,7 @@ SLUGS = {
     "allergie": "allergy",
     "medikation": "medication",
     "vitalwerte": "vital_sign",
+    "risikofaktor": "risk_factor",
     "impfung": "vaccination",
     "vorsorge": "exam",
     "ablehnung": "refusal",
@@ -61,6 +64,7 @@ ENTITY_LABELS = {
     "allergy": "Allergie",
     "medication": "Medikation",
     "vital_sign": "Vitalwerte",
+    "risk_factor": "Risikofaktor",
     "vaccination": "Impfung",
     "exam": "Vorsorgeuntersuchung",
     "refusal": "Ablehnung",
@@ -72,6 +76,7 @@ _MODELS = {
     "allergy": Allergy,
     "medication": Medication,
     "vital_sign": VitalSign,
+    "risk_factor": RiskFactor,
     "vaccination": Vaccination,
     "exam": PreventiveExam,
     "refusal": MeasureRefusal,
@@ -125,6 +130,11 @@ FIELD_LABELS = {
         "systolic": "Blutdruck systolisch",
         "diastolic": "Blutdruck diastolisch",
     },
+    "risk_factor": {
+        "kind": "Art",
+        "amount": "Menge",
+        "since": "Seit",
+    },
     "vaccination": {
         "measure_code": "Maßnahme",
         "performed_on": "Impfdatum",
@@ -164,6 +174,7 @@ _ENUMS = {
 _ENTITY_ENUMS = {
     ("appointment", "kind"): AppointmentKind,
     ("appointment", "status"): AppointmentStatus,
+    ("risk_factor", "kind"): RiskKind,
 }
 
 
@@ -182,6 +193,8 @@ def is_person_field(field: str) -> bool:
 
 
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+#: Month of a beginning of a risk factor (AE-39).
+_MONTH = re.compile(r"\d{4}-\d{2}")
 
 
 @dataclass(frozen=True)
@@ -322,6 +335,8 @@ def display(
         return text.replace(".", ",")
     if isinstance(value, str) and _DATE.fullmatch(value):
         return f"{value[8:10]}.{value[5:7]}.{value[0:4]}"
+    if isinstance(value, str) and _MONTH.fullmatch(value):
+        return f"{value[5:7]}.{value[0:4]}"
     if isinstance(value, str) and _DATE.match(value) and "T" in value:
         moment = to_local(datetime.fromisoformat(value))
         return moment.strftime("%d.%m.%Y, %H:%M Uhr")
@@ -355,6 +370,12 @@ def describe(
         return f"{content['substance']} {content['dosage']}"
     if entity == "vital_sign":
         return display("measured_at", content["measured_at"], {})
+    if entity == "risk_factor":
+        kind = RiskKind(content["kind"])
+        text = f"{kind.label}, {kind.quantity(content['amount'])}"
+        if content["since"] is None:
+            return text
+        return f"{text} seit {since_text(content['since'])}"
     if entity == "appointment":
         kind = AppointmentKind(content["kind"]).label
         return f"{kind} am {display('starts_at', content['starts_at'], {})}"

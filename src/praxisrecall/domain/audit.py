@@ -25,6 +25,7 @@ class AccessAction(StrEnum):
     VIEWED_DIAGNOSES = "viewed_diagnoses"
     VIEWED_MEDICATION = "viewed_medication"
     VIEWED_VITALS = "viewed_vitals"
+    VIEWED_ANAMNESIS = "viewed_anamnesis"
     VIEWED_VACCINATIONS = "viewed_vaccinations"
     VIEWED_EXAMS = "viewed_exams"
     VIEWED_ALLERGIES = "viewed_allergies"
@@ -63,6 +64,7 @@ _LABELS = {
     AccessAction.VIEWED_DIAGNOSES: "Akte geöffnet: Diagnosen",
     AccessAction.VIEWED_MEDICATION: "Akte geöffnet: Medikation",
     AccessAction.VIEWED_VITALS: "Akte geöffnet: Vitalwerte",
+    AccessAction.VIEWED_ANAMNESIS: "Akte geöffnet: Anamnese",
     AccessAction.VIEWED_VACCINATIONS: "Akte geöffnet: Impfungen",
     AccessAction.VIEWED_EXAMS: "Akte geöffnet: Vorsorge",
     AccessAction.VIEWED_ALLERGIES: "Akte geöffnet: Allergien",
@@ -95,6 +97,7 @@ RECORD_VIEWS = frozenset(
         AccessAction.VIEWED_DIAGNOSES,
         AccessAction.VIEWED_MEDICATION,
         AccessAction.VIEWED_VITALS,
+        AccessAction.VIEWED_ANAMNESIS,
         AccessAction.VIEWED_VACCINATIONS,
         AccessAction.VIEWED_EXAMS,
         AccessAction.VIEWED_ALLERGIES,

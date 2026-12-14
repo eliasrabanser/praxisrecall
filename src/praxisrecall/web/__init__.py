@@ -27,6 +27,7 @@ from praxisrecall.services.recall_service import RecallService
 from praxisrecall.services.recent_service import RecentService
 from praxisrecall.services.record_history import HistoryService
 from praxisrecall.services.record_service import RecordService
+from praxisrecall.services.risk_factor_service import RiskFactorService
 from praxisrecall.services.rule_service import RuleService
 from praxisrecall.services.system_service import SystemService
 from praxisrecall.services.testdata_service import TestDataService
@@ -36,6 +37,7 @@ from praxisrecall.services.user_admin_service import (
 from praxisrecall.services.vitals_service import VitalsService
 from praxisrecall.web import (
     admin,
+    anamnesis,
     auth,
     backup,
     calendar,
@@ -119,6 +121,7 @@ def create_app(
         patients=PatientService(database, clock),
         records=RecordService(database, clock),
         vitals=VitalsService(database, clock),
+        risks=RiskFactorService(database, clock),
         measures=MeasureService(database, clock),
         history=HistoryService(database, clock),
         export=ExportService(database, clock),
@@ -141,6 +144,7 @@ def create_app(
     app.register_blueprint(patients.bp)
     app.register_blueprint(record.bp)
     app.register_blueprint(vitals.bp)
+    app.register_blueprint(anamnesis.bp)
     app.register_blueprint(measures.bp)
     app.register_blueprint(history.bp)
     app.register_blueprint(calendar.bp)

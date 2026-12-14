@@ -15,14 +15,16 @@ from datetime import date
 
 from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.clock import to_local
+from praxisrecall.domain.risk_factors import RiskKind, since_start
 from praxisrecall.persistence.models import Patient
 from praxisrecall.services.audit_service import add_access_entry
 from praxisrecall.services.record_base import RecordServiceBase
 from praxisrecall.services.vitals_service import vital_views
 
 #: Version of the export format (specification chapter 5); version 1.1
-#: adds the refused measures (US-31, Ä-34).
-FORMAT_VERSION = "1.1"
+#: adds the refused measures (US-31, Ä-34), version 1.2 the risk
+#: factors (US-24, Ä-37).
+FORMAT_VERSION = "1.2"
 
 
 @dataclass(frozen=True)
@@ -109,11 +111,20 @@ def record_content(patient: Patient, exported_by: str, now) -> dict:
     - exported_by: user name of the exporting person
     - now: point in time of the export (UTC)
     dependencies:
-    - vital_views and the formatting helpers
+    - vital_views, since_start and the formatting helpers
     output arguments:
     Content with German field names (dict)
     """
     vitals = sorted(vital_views(patient), key=lambda view: view.measured_at)
+    kinds = list(RiskKind)
+    risks = sorted(
+        patient.risk_factors,
+        key=lambda entry: (
+            kinds.index(entry.kind),
+            entry.since is not None,
+            since_start(entry.since) if entry.since else date.min,
+        ),
+    )
     return {
         "formatversion": FORMAT_VERSION,
         "erstelltAm": _moment(now),
@@ -184,6 +195,15 @@ def record_content(patient: Patient, exported_by: str, now) -> dict:
                 "blutdruckDia": view.diastolic,
             }
             for view in vitals
+        ],
+        "risikofaktoren": [
+            {
+                "art": entry.kind.label,
+                "menge": entry.amount,
+                "einheit": entry.kind.unit,
+                "seit": entry.since,
+            }
+            for entry in risks
         ],
         "impfungen": [
             {

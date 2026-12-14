@@ -71,6 +71,8 @@ class SessionUser:
     - display_name: name shown in the navigation
     - role: role of the account
     - must_change_password: True until the initial password is changed
+    - shortcuts_enabled: True while the keyboard shortcuts of the
+      navigation are switched on (Ä-05, AE-38)
     """
 
     id: int
@@ -78,6 +80,7 @@ class SessionUser:
     display_name: str
     role: Role
     must_change_password: bool
+    shortcuts_enabled: bool = True
 
 
 def normalize_username(raw: str) -> str:

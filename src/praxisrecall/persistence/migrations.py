@@ -136,6 +136,27 @@ def link_hints_to_refusals(connection: Connection) -> None:
         )
 
 
+def add_shortcut_setting(connection: Connection) -> None:
+    """
+    Add the switch of the keyboard shortcuts (schema version 12, Ä-05).
+
+    Existing accounts keep the shortcuts switched on, as new ones do.
+
+    input arguments:
+    - connection: open connection inside a writing transaction
+    dependencies:
+    - _columns
+    output arguments:
+    none
+    """
+    columns = _columns(connection, "user_account")
+    if columns and "shortcuts_enabled" not in columns:
+        connection.exec_driver_sql(
+            "ALTER TABLE user_account ADD COLUMN shortcuts_enabled BOOLEAN "
+            "NOT NULL DEFAULT 1"
+        )
+
+
 def create_missing_indexes(connection: Connection) -> None:
     """
     Create the indexes of the models that an existing database lacks.
@@ -165,12 +186,14 @@ def upgrade(connection: Connection) -> list[tuple[str, str]]:
     - connection: open connection inside a writing transaction
     dependencies:
     - split_account_names, link_hints_to_refusals,
-      create_missing_indexes, record_schema_version
+      add_shortcut_setting, create_missing_indexes,
+      record_schema_version
     output arguments:
     Pairs of former and new user names changed by the update (list)
     """
     renamed = split_account_names(connection)
     link_hints_to_refusals(connection)
+    add_shortcut_setting(connection)
     create_missing_indexes(connection)
     record_schema_version(connection)
     return renamed

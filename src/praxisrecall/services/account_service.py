@@ -9,7 +9,7 @@ it does not reveal whether a user name exists (US-01).
 from collections.abc import Callable
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from praxisrecall.domain.accounts import (
     LOGIN_FAILED_MESSAGE,
@@ -79,6 +79,7 @@ def _session_user(account: UserAccount) -> SessionUser:
         display_name=account.display_name,
         role=account.role,
         must_change_password=account.must_change_password,
+        shortcuts_enabled=account.shortcuts_enabled,
     )
 
 
@@ -231,6 +232,30 @@ class AccountService:
             if account is None or not account.active:
                 return None
             return _session_user(account)
+
+    def set_shortcuts(self, user_id: int, enabled: bool) -> None:
+        """
+        Switch the keyboard shortcuts of a person on or off (Ä-05, AE-38).
+
+        The switch is a personal setting, not a change of the account:
+        it leaves the version counter alone, so a form of the user
+        administration opened at the same time stays valid (AE-05).
+
+        input arguments:
+        - user_id: primary key of the account of the logged-in person
+        - enabled: True to switch the shortcuts on, False to switch
+          them off
+        dependencies:
+        - none
+        output arguments:
+        none
+        """
+        with self._database.unit_of_work(write=True) as uow:
+            uow.session.execute(
+                update(UserAccount)
+                .where(UserAccount.id == user_id)
+                .values(shortcuts_enabled=enabled)
+            )
 
     def change_password(
         self, user_id: int, current: str, new: str, repetition: str

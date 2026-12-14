@@ -2020,6 +2020,55 @@ a {
   text-align: center;
 }
 
+/* Key of an area at the right edge, as in the mock-ups (Ä-05, AE-38);
+   the number of overdue hints stands right before it. */
+.nav-link .nav-key {
+  flex: none;
+  min-width: 1.375rem;
+  margin-left: auto;
+  padding: 0 0.3125rem;
+  border: 1px solid var(--color-on-navy-muted);
+  border-radius: 3px;
+  color: var(--color-on-navy-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.125rem;
+  text-align: center;
+}
+
+.nav-link .nav-count {
+  margin-left: auto;
+}
+
+.nav-link .nav-count + .nav-key {
+  margin-left: 0;
+}
+
+/* Page of the keyboard shortcuts (D16) */
+.shortcut-keys {
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+}
+
+.shortcut-keys .kbd {
+  display: inline-block;
+  min-width: 1.5rem;
+  margin: 0;
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.shortcut-state {
+  margin: 0 0 0.5rem;
+}
+
+.shortcut-state + .panel-text {
+  margin-bottom: 1rem;
+}
+
 /* Rule administration (D12): sentence, form and preview. */
 
 .rule-changed {
@@ -2136,8 +2185,10 @@ a {
   }
 
   /* In the narrow layout the navigation is one line; the list of
-     recent objects is a convenience and gives way. */
-  .sidebar-recent {
+     recent objects is a convenience and gives way, as do the keys of
+     the areas, which still work (Ä-05). */
+  .sidebar-recent,
+  .nav-link .nav-key {
     display: none;
   }
 

@@ -34,7 +34,9 @@ from praxisrecall.persistence.versioning import VersionedMixin
 #: Version 10 indexes protocol and history by person (Ä-33, AE-35).
 #: Version 11 adds refusals of measures and links hints to them (US-31,
 #: Ä-34, AE-36).
-SCHEMA_VERSION = 11
+#: Version 12 adds the switch of the keyboard shortcuts to accounts
+#: (Ä-05, AE-38).
+SCHEMA_VERSION = 12
 
 
 def _enum_column(enum_class: type[StrEnum]) -> Enum:
@@ -108,6 +110,8 @@ class UserAccount(VersionedMixin, Base):
     - failed_attempts: failed logins since the last success or lock
     - locked_until: end of a lock after failed logins (UTC), or None
     - created_at: creation of the account (UTC)
+    - shortcuts_enabled: False if the person switched off the keyboard
+      shortcuts of the navigation (Ä-05, AE-38)
     """
 
     __tablename__ = "user_account"
@@ -126,6 +130,9 @@ class UserAccount(VersionedMixin, Base):
     failed_attempts: Mapped[int]
     locked_until: Mapped[datetime | None]
     created_at: Mapped[datetime]
+    shortcuts_enabled: Mapped[bool] = mapped_column(
+        default=True, server_default=text("1")
+    )
 
 
 class AccessLogEntry(Base):

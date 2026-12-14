@@ -1,12 +1,15 @@
 """
-Login, logout and password change (D01, US-01, US-17).
+Login, logout, password change and keyboard shortcuts (D01, D16).
 
 After a login the session is cleared and refilled, so that an earlier
-session cookie cannot be taken over (session fixation).
+session cookie cannot be taken over (session fixation). Every person
+can switch the keyboard shortcuts of the navigation off and on again
+for the own account (Ä-05, AE-38).
 """
 
 from flask import (
     Blueprint,
+    abort,
     flash,
     g,
     redirect,
@@ -119,3 +122,35 @@ def change_password() -> str | Response:
     return render_template(
         "password.html", errors=errors, forced=g.user.must_change_password
     )
+
+
+#: Messages after switching the keyboard shortcuts (Ä-05).
+SHORTCUTS_ON = "Die Tastenkürzel sind eingeschaltet."
+SHORTCUTS_OFF = "Die Tastenkürzel sind ausgeschaltet."
+
+
+@bp.route("/tastenkuerzel", methods=["GET", "POST"])
+@login_required
+def shortcuts() -> str | Response:
+    """
+    Show the keyboard shortcuts and switch them on or off (D16, Ä-05).
+
+    WCAG 2.2, success criterion 2.1.4, requires that shortcuts of a
+    single character key can be switched off (AE-38).
+
+    input arguments:
+    - none (form field enabled: "1" switches on, "0" switches off)
+    dependencies:
+    - AccountService.set_shortcuts, template shortcuts.html
+    output arguments:
+    The page of the shortcuts, or a redirect to it after switching
+    """
+    if request.method == "POST":
+        value = request.form.get("enabled")
+        if value not in ("0", "1"):
+            abort(400)
+        enabled = value == "1"
+        services().accounts.set_shortcuts(g.user.id, enabled)
+        flash(SHORTCUTS_ON if enabled else SHORTCUTS_OFF, "info")
+        return redirect(url_for("auth.shortcuts"))
+    return render_template("shortcuts.html")

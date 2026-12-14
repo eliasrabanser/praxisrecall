@@ -2,7 +2,7 @@
 
 Webbasierte Praxisverwaltung mit regelbasiertem Recall-System für kleine Hausarztpraxen. Prototyp im Rahmen des Portfolios DLMCSPSE01_D „Projekt: Software Engineering“ (IU Internationale Hochschule). Die Anwendung arbeitet ausschließlich mit synthetischen Testdaten und ist nicht für den klinischen Einsatz bestimmt.
 
-**Stand:** Phase 2, Iterationen 1 und 2 – Iteration 1: Anmeldung mit Rollen, Sitzungsablauf, Kontosperre, Rechteprüfung nach der Rechtematrix, CSRF-Schutz, Benutzerverwaltung, Zugriffsprotokoll, Änderungshistorie Stammdaten mit Patientensuche und Einwilligungen sowie die Krankenakte mit Übersicht, Diagnosen, Allergien, Medikation, Vitalwerten, Impfungen und Vorsorge. Dazu kommen die Änderungshistorie jeder Akte mit allen Versionen eines Eintrags und der Export der Akte als JSON-Datei. Iteration 2: Sprechzeiten, Terminvergabe mit Konfliktprüfung und der Kalender mit Tages- und Wochenansicht, die Recall-Prüfung mit Fälligkeitsübersicht, fälligen Maßnahmen in der Akte, Termin aus einem Hinweis und Verwaltung der Recall-Regeln, synthetische Testdaten beim ersten Start, Datensicherung und Wiederherstellung (NFA-17), die Liste der zuletzt geöffneten Akten in der Navigation (Ä-33), die Dokumentation abgelehnter Maßnahmen mit Wiedervorlage (US-31) sowie der Medikationsplan zum Ausdrucken oder Speichern als PDF (US-26).
+**Stand:** Phase 2, Iterationen 1 und 2 – Iteration 1: Anmeldung mit Rollen, Sitzungsablauf, Kontosperre, Rechteprüfung nach der Rechtematrix, CSRF-Schutz, Benutzerverwaltung, Zugriffsprotokoll, Änderungshistorie Stammdaten mit Patientensuche und Einwilligungen sowie die Krankenakte mit Übersicht, Diagnosen, Allergien, Medikation, Vitalwerten, Impfungen und Vorsorge. Dazu kommen die Änderungshistorie jeder Akte mit allen Versionen eines Eintrags und der Export der Akte als JSON-Datei. Iteration 2: Sprechzeiten, Terminvergabe mit Konfliktprüfung und der Kalender mit Tages- und Wochenansicht, die Recall-Prüfung mit Fälligkeitsübersicht, fälligen Maßnahmen in der Akte, Termin aus einem Hinweis und Verwaltung der Recall-Regeln, synthetische Testdaten beim ersten Start, Datensicherung und Wiederherstellung (NFA-17), die Liste der zuletzt geöffneten Akten in der Navigation (Ä-33), die Dokumentation abgelehnter Maßnahmen mit Wiedervorlage (US-31), der Medikationsplan zum Ausdrucken oder Speichern als PDF (US-26) sowie Tastenkürzel für die Bereiche der Navigation, je Konto abschaltbar (Ä-05).
 
 ## Programmpaket starten
 
@@ -44,6 +44,10 @@ E-Mail-Adressen verwenden die Beispieldomain `example.org`, Telefonnummern den B
 Im Dialog „Datensicherung“ erstellt die Administration eine vollständige Kopie der Datenbank in einem Sicherungsordner, am besten auf einem anderen Laufwerk wie einer USB-Festplatte oder einem Netzlaufwerk (NFA-17). Jede Sicherung ist eine einzelne Datei `praxisrecall-sicherung-JJJJ-MM-TT-hhmmss.db`; die Arbeitsplätze arbeiten währenddessen weiter. Liegt der Ordner auf dem Laufwerk der Praxisdaten, weist der Dialog darauf hin.
 
 Jede Sicherung der Liste lässt sich wiederherstellen. PraxisRecall prüft die Datei, sichert vorher automatisch den aktuellen Stand (`…-vor-wiederherstellung.db`) und ersetzt dann alle Daten im laufenden Betrieb; danach melden sich alle neu an. Sicherungen einer früheren Programmversion werden dabei auf den aktuellen Stand gebracht (AE-31, AE-33). Sicherungen enthalten alle Patientendaten unverschlüsselt und gehören auf geschützte Datenträger.
+
+## Tastenkürzel
+
+Eine einzelne Taste öffnet einen Bereich der Navigation: `H` Heute, `P` Patient:innen, `K` Kalender, `F` Fälligkeiten, für die Administration `B` Benutzer, `R` Recall-Regeln, `Z` Zugriffsprotokoll und `D` Datensicherung. In Feldern und Auswahllisten schreibt die Taste wie gewohnt; `Esc` verlässt das Feld. Unter „Tastenkürzel“ (unter dem eigenen Namen in der Navigation) schaltet jede Person die Kürzel für ihr Konto aus und wieder ein, etwa bei Spracheingabe (WCAG 2.2, Erfolgskriterium 2.1.4; AE-38).
 
 ## Entwicklung
 
@@ -103,12 +107,13 @@ packaging/       Programmsymbol
 
 ## Dokumentation
 
-- `docs/entscheidungen.md` – Architektur- und Technologieentscheidungen (AE-01 bis AE-37)
+- `docs/entscheidungen.md` – Architektur- und Technologieentscheidungen (AE-01 bis AE-38)
 - `docs/aenderungen.md` – Änderungen an Anforderungen und Spezifikation gegenüber Phase 1
 - `docs/auslieferungstest.md` – Prüfprotokoll des Windows-Auslieferungstests
 - `docs/nachweise/kontrastpruefung.md` – Kontrastprüfung aller Seiten (NFA-13)
 - `docs/nachweise/seitenwechsel.md` – Messung des ruhigen Seitenwechsels (Ä-30)
 - `docs/nachweise/eingabehilfe.md` – Prüfung der Eingabehilfe für Datum und Uhrzeit (Ä-31)
+- `docs/nachweise/tastenkuerzel.md` – Prüfung der Tastenkürzel mit echten Tastendrücken (Ä-05)
 - `THIRD_PARTY_NOTICES.md` – verwendete Bibliotheken, Werkzeuge, Schriften und ihre Lizenzen
 
 Konventionen nach NFA-23: Bezeichner, Kommentare und Docstrings englisch, Texte der Oberfläche deutsch.

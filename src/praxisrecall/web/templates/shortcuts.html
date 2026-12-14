@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Tastenkürzel{% endblock %}
+
+{% block content %}
+<header class="page-header">
+  <h1 class="page-title">Tastenkürzel</h1>
+  <p class="lead">Eine einzelne Taste öffnet einen Bereich der Navigation, auch ohne Maus.</p>
+</header>
+
+<div class="panel-grid">
+  <section class="panel" aria-labelledby="titel-tasten">
+    <h2 class="panel-title" id="titel-tasten">Tasten der Navigation</h2>
+    <dl class="facts shortcut-keys">
+      {% for item in navigation %}
+      <dt><kbd class="kbd">{{ item.key }}</kbd></dt>
+      <dd>{{ item.label }}</dd>
+      {% endfor %}
+    </dl>
+    <p class="panel-note">In einem Feld oder einer Auswahlliste schreibt die Taste wie gewohnt; <kbd class="kbd">Esc</kbd> verlässt das Feld, danach wirken die Tasten wieder. Kombinationen mit Strg oder Alt, etwa Strg+P zum Drucken, bleiben unverändert.</p>
+  </section>
+
+  {# One button sends the new state, so a repeated click cannot switch back (Ä-05). #}
+  <form class="form panel" method="post" action="{{ url_for('auth.shortcuts') }}" aria-labelledby="titel-schalter">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2 class="panel-title" id="titel-schalter">Ein- und ausschalten</h2>
+    {% if g.user.shortcuts_enabled %}
+    <p class="shortcut-state">Die Tastenkürzel sind <strong>eingeschaltet</strong>.</p>
+    <p class="panel-text">Wer mit Spracheingabe arbeitet oder versehentlich in einen anderen Bereich wechselt, kann sie ausschalten.</p>
+    <input type="hidden" name="enabled" value="0">
+    <div class="form-actions">
+      <button class="button button-secondary" type="submit">Tastenkürzel ausschalten</button>
+    </div>
+    {% else %}
+    <p class="shortcut-state">Die Tastenkürzel sind <strong>ausgeschaltet</strong>.</p>
+    <p class="panel-text">Die Navigation zeigt keine Tasten, und einzelne Tasten öffnen keinen Bereich.</p>
+    <input type="hidden" name="enabled" value="1">
+    <div class="form-actions">
+      <button class="button" type="submit">Tastenkürzel einschalten</button>
+    </div>
+    {% endif %}
+    <p class="panel-note">Die Einstellung gilt für das eigene Konto an jedem Arbeitsplatz.</p>
+  </form>
+</div>
+{% endblock %}

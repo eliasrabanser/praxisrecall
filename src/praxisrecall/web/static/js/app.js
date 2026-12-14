@@ -414,3 +414,64 @@
   });
 })();
 
+/*
+ * PraxisRecall: keyboard shortcuts of the navigation (Ä-05, AE-38).
+ *
+ * Elements with data-shortcut open on their key, e.g. K the calendar.
+ * A key counts as shortcut only if no field or list has the focus, no
+ * dialog is open and neither Ctrl, Alt nor the Windows key is held, so
+ * typing and the shortcuts of Windows and the browser stay unchanged.
+ * Escape leaves a field and keeps its text, e.g. the search field that
+ * has the focus when the patient search opens; then the keys work
+ * again. In a side panel Escape still closes the panel. The shortcut
+ * clicks the link, so the warning before unsaved changes applies as
+ * with the mouse. The server writes data-shortcut only for persons who
+ * keep the shortcuts switched on (WCAG 2.2, 2.1.4).
+ */
+(() => {
+  "use strict";
+
+  const targets = new Map(
+    Array.from(document.querySelectorAll("[data-shortcut]")).map(
+      (element) => [element.dataset.shortcut, element]
+    )
+  );
+  if (targets.size === 0) {
+    return;
+  }
+
+  /* True if the element itself takes the typed characters. */
+  const takesKeys = (element) =>
+    element instanceof HTMLElement &&
+    (element.isContentEditable ||
+      element.matches("input, select, textarea"));
+
+  document.addEventListener("keydown", (event) => {
+    if (
+      event.key === "Escape" &&
+      takesKeys(event.target) &&
+      document.querySelector("[data-panel-close], dialog[open]") === null
+    ) {
+      event.preventDefault();
+      event.target.blur();
+      return;
+    }
+    if (
+      event.defaultPrevented ||
+      event.repeat ||
+      event.isComposing ||
+      event.ctrlKey ||
+      event.altKey ||
+      event.metaKey ||
+      takesKeys(event.target) ||
+      document.querySelector("dialog[open]") !== null
+    ) {
+      return;
+    }
+    const target = targets.get(event.key.toLowerCase());
+    if (target !== undefined) {
+      event.preventDefault();
+      target.click();
+    }
+  });
+})();

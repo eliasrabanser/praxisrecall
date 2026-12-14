@@ -208,3 +208,36 @@ def test_update_adds_refusals_and_keeps_the_hints(tmp_path):
     assert {"uq_recall_hint_open", "ix_recall_hint_status_kind"} <= indexes(
         path
     )
+
+
+def test_update_adds_the_switch_of_the_shortcuts(tmp_path):
+    """Version 12 keeps the shortcuts of existing accounts on (Ä-05)."""
+    path = tmp_path / "version11.db"
+    database = Database(path)
+    database.create_schema()
+    database.dispose()
+    connection = sqlite3.connect(path)
+    with connection:
+        connection.execute(
+            "ALTER TABLE user_account DROP COLUMN shortcuts_enabled"
+        )
+        connection.execute(
+            "INSERT INTO user_account (username, title, first_name,"
+            " last_name, display_name, role, active, password_hash,"
+            " must_change_password, is_test_account, failed_attempts,"
+            " locked_until, created_at, version) VALUES ('sabine.keller',"
+            " 'Dr.', 'Sabine', 'Keller', 'Dr. Sabine Keller', 'doctor', 1,"
+            " ?, 0, 1, 0, NULL, '2026-12-01 08:00:00.000000', 3)",
+            (shared_hash(PASSWORD),),
+        )
+    connection.close()
+    database = Database(path)
+    database.create_schema()
+    database.upgrade_schema()
+    database.dispose()
+    connection = sqlite3.connect(path)
+    stored = connection.execute(
+        "SELECT username, shortcuts_enabled, version FROM user_account"
+    ).fetchall()
+    connection.close()
+    assert stored == [("sabine.keller", 1, 3)]

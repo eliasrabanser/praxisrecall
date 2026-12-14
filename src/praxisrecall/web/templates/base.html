@@ -18,12 +18,14 @@
         <span>PraxisRecall</span>
       </a>
       {% if g.get('user') %}
+      {# Keys as in the mock-ups; only written while the person keeps the shortcuts on (Ä-05, AE-38). #}
+      {% set shortcuts = g.user.shortcuts_enabled %}
       <nav class="sidebar-nav" aria-label="Hauptnavigation">
         <ul class="nav-list">
           {% for item in navigation %}
           {% set current = item.matches(request.endpoint) %}
           <li>
-            <a class="nav-link{% if current %} is-active{% endif %}" href="{{ url_for(item.endpoint) }}"{% if current %} aria-current="page"{% endif %}>{% if current %}<span class="nav-marker" aria-hidden="true"></span>{% endif %}{{ item.label }}{% if item.endpoint == "due.overview" and overdue_count %}<span class="nav-count"><span class="visually-hidden">, überfällig: </span>{{ overdue_count }}</span>{% endif %}</a>
+            <a class="nav-link{% if current %} is-active{% endif %}" href="{{ url_for(item.endpoint) }}"{% if current %} aria-current="page"{% endif %}{% if shortcuts %} aria-keyshortcuts="{{ item.key }}" data-shortcut="{{ item.key | lower }}"{% endif %}>{% if current %}<span class="nav-marker" aria-hidden="true"></span>{% endif %}{{ item.label }}{% if item.endpoint == "due.overview" and overdue_count %}<span class="nav-count"><span class="visually-hidden">, überfällig: </span>{{ overdue_count }}</span>{% endif %}{% if shortcuts %}<span class="nav-key" aria-hidden="true">{{ item.key }}</span>{% endif %}</a>
           </li>
           {% endfor %}
         </ul>
@@ -43,6 +45,7 @@
         <p class="user-role">{{ g.user.role.label }}</p>
         <div class="user-actions">
           <a class="user-link" href="{{ url_for('auth.change_password') }}">Passwort ändern</a>
+          <a class="user-link" href="{{ url_for('auth.shortcuts') }}">Tastenkürzel</a>
           <form method="post" action="{{ url_for('auth.logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <button class="user-link link-button" type="submit">Abmelden</button>

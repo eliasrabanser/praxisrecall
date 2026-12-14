@@ -6,6 +6,8 @@ may access; the server checks every request independently of it. The
 area "Fälligkeiten" carries the number of overdue hints (GR-28). Below
 the areas, Ärzt:innen and MFA find the records they opened last, the
 administration the rules and accounts it changed last (Ä-33, AE-35).
+Every area has a key as in the mock-ups; a single key press opens it
+unless the person switched the shortcuts off (Ä-05, AE-38).
 """
 
 from dataclasses import dataclass
@@ -44,6 +46,7 @@ class NavItem:
     attributes:
     - label: German name of the area
     - endpoint: Flask endpoint of the area
+    - key: capital letter of the keyboard shortcut (Ä-05)
     - permission: required permission, or None for every person
     - prefix: endpoints starting with it (or with one of several
       prefixes) belong to the area, or None
@@ -51,6 +54,7 @@ class NavItem:
 
     label: str
     endpoint: str
+    key: str
     permission: Permission | None = None
     prefix: str | tuple[str, ...] | None = None
 
@@ -86,40 +90,52 @@ def navigation_for(user: SessionUser | None) -> list[NavItem]:
     if user is None:
         return []
     items = [
-        NavItem("Heute", "main.index"),
+        NavItem("Heute", "main.index", "H"),
         NavItem(
             "Patient:innen",
             "patients.search",
+            "P",
             Permission.PATIENT_READ,
             prefix=RECORD_PREFIXES,
         ),
         NavItem(
             "Kalender",
             "calendar.view",
+            "K",
             Permission.CALENDAR_READ,
             prefix="calendar.",
         ),
         NavItem(
-            "Fälligkeiten", "due.overview", Permission.DUE_LIST, prefix="due."
+            "Fälligkeiten",
+            "due.overview",
+            "F",
+            Permission.DUE_LIST,
+            prefix="due.",
         ),
         NavItem(
             "Benutzer",
             "admin.users",
+            "B",
             Permission.USER_ADMINISTRATION,
             prefix="admin.user",
         ),
         NavItem(
             "Recall-Regeln",
             "rules.overview",
+            "R",
             Permission.RULE_ADMINISTRATION,
             prefix="rules.",
         ),
         NavItem(
-            "Zugriffsprotokoll", "admin.access_log", Permission.ACCESS_LOG_READ
+            "Zugriffsprotokoll",
+            "admin.access_log",
+            "Z",
+            Permission.ACCESS_LOG_READ,
         ),
         NavItem(
             "Datensicherung",
             "backup.overview",
+            "D",
             Permission.BACKUP,
             prefix="backup.",
         ),

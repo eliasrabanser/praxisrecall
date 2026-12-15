@@ -78,7 +78,29 @@ Nach AE-41 bestehen beide Läufe. Die Aktenseiten liegen bei drei Sekunden Denkp
 
 ## Messung auf dem Windows-Rechner nach AE-41
 
-Zwei Läufe mit einer Sekunde Denkpause, also der dreifachen Klickrate von NFA-25, 95. Perzentil je Seite, zum Vergleich der Lauf vor AE-41, fett über der Grenze:
+Lauf nach dem Prüfkriterium mit drei Sekunden Denkpause, 95. Perzentil je Seite, zum Vergleich der Lauf vor AE-41, fett über der Grenze:
+
+| Seite | Grenze | vor AE-41 | nach AE-41 |
+| --- | --- | --- | --- |
+| Startseite | 2 s | 1.353 ms | 1.428 ms |
+| Suche nach Name | 2 s | 410 ms | 210 ms |
+| Akte: Übersicht | 2 s | 1.713 ms | 82 ms |
+| Akte: Diagnosen | 2 s | 1.576 ms | 95 ms |
+| Akte: Medikation | 2 s | 1.485 ms | 103 ms |
+| Akte: Anamnese | 2 s | **2.040 ms** | 74 ms |
+| Akte: Änderungshistorie | 2 s | 381 ms | 54 ms |
+| Vitalwerte: Formular | 2 s | 574 ms | 38 ms |
+| Vitalwerte: Speichern | 2 s | 62 ms | 97 ms |
+| Kalender: Woche | 2 s | 154 ms | 69 ms |
+| Fälligkeiten | 5 s | 3.810 ms | 2.208 ms |
+| Benutzerverwaltung | 2 s | 477 ms | 26 ms |
+| Recall-Regeln | 2 s | 442 ms | 21 ms |
+| Zugriffsprotokoll | 2 s | 39 ms | 40 ms |
+| Anmeldung | 2 s | 1.185 ms | 1.074 ms |
+
+Der Lauf besteht; damit ist das Prüfkriterium von NFA-25 erfüllt. Die Aktenseiten liegen im 95. Perzentil bei höchstens 103 ms (vorher bis 2.040 ms), die Fälligkeiten bei 2,2 s (vorher 3,8 s) mit einem Median von 1,1 s. Am knappsten unter ihrer Grenze bleibt die Startseite mit 1,4 s; die Anmeldung braucht wegen der Passwortprüfung bis zu 1,2 s.
+
+Dazu zwei Läufe mit einer Sekunde Denkpause, also der dreifachen Klickrate von NFA-25, ebenfalls mit dem Lauf vor AE-41 zum Vergleich:
 
 | Seite | Grenze | vor AE-41 | nach AE-41, Lauf 1 | nach AE-41, Lauf 2 |
 | --- | --- | --- | --- | --- |
@@ -98,5 +120,5 @@ Zwei Läufe mit einer Sekunde Denkpause, also der dreifachen Klickrate von NFA-2
 | Zugriffsprotokoll | 2 s | 354 ms | 293 ms | 457 ms |
 | Anmeldung | 2 s | 1.124 ms | 1.047 ms | 1.498 ms |
 
-Beide Läufe bestehen. Die Aktenseiten liegen im 95. Perzentil bei höchstens 342 ms bzw. 1.225 ms (vorher bis 5.569 ms), die Fälligkeiten brauchen im Median 1,2 s statt 2,2 s und im Höchstfall 4,3 bzw. 4,9 s. Am knappsten unter ihrer Grenze bleiben die Startseite mit 1,7 s und die Fälligkeiten mit 4,7 s im 95. Perzentil. Den Lauf mit drei Sekunden Denkpause, das Kriterium von NFA-25, wiederholt der Systemtest der Phase 3 auf diesem Rechner.
+Beide Läufe bestehen. Die Aktenseiten liegen im 95. Perzentil bei höchstens 342 ms bzw. 1.225 ms (vorher bis 5.569 ms), die Fälligkeiten brauchen im Median 1,2 s statt 2,2 s und im Höchstfall 4,3 bzw. 4,9 s. Am knappsten unter ihrer Grenze bleiben die Startseite mit 1,7 s und die Fälligkeiten mit 4,7 s im 95. Perzentil. Auch bei dreifacher Klickrate hält die Anwendung damit die Grenzen ein.
 

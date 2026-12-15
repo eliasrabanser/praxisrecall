@@ -157,6 +157,11 @@
       "card": "NFA-25",
       "status": "Prüfung",
       "comment": "Stand {date}: Lasttest tests/performance/test_concurrent_sessions.py gegen den Server des Programmpakets mit 10.000 Personen und zehn Sitzungen (vier ärztliche, fünf MFA, eine der Administration). Der erste Lauf auf dem Windows-Rechner bestand nicht, weil die Fälligkeitsübersicht die Schreibsperre der Datenbank rund eine Sekunde hielt; behoben mit AE-41. Danach bestanden zwei Läufe mit einer Sekunde Denkpause, also der dreifachen Klickrate (Aktenseiten im 95. Perzentil höchstens 1,2 s, Fälligkeiten 4,7 s). Nachweis docs/nachweise/lasttest.md. Offen bis zum Systemtest der Phase 3: Lauf mit drei Sekunden Denkpause nach dem Prüfkriterium. Stand: Commit {commit}."
+    },
+    {
+      "card": "NFA-25",
+      "status": "Fertig",
+      "comment": "Abgenommen am {date}: Prüfkriterium „Lasttest mit 10.000 Personen und zehn Sitzungen bei drei Sekunden Denkpause; 95. Perzentil je Seite in den Grenzen von NFA-15“ erfüllt. Lauf auf dem Windows-Rechner mit tests/performance/test_concurrent_sessions.py gegen den Server des Programmpakets (acht Threads), zehn Sitzungen (vier ärztliche, fünf MFA, eine der Administration), fünf Runden, 390 Anfragen: Aktenseiten im 95. Perzentil höchstens 103 ms, Startseite 1,4 s, Fälligkeiten 2,2 s bei der Grenze von 5 s. Auch zwei Läufe mit einer Sekunde Denkpause, also der dreifachen Klickrate, bestanden. Voraussetzung war AE-41: Die Fälligkeitsübersicht prüft in Teilschritten, Schreibzugriffe warten in einer Warteschlange. Nachweis docs/nachweise/lasttest.md, im Stand von Commit {commit}."
     }
   ]
 }

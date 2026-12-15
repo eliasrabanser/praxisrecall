@@ -1,4 +1,5 @@
 {% extends "record_base.html" %}
+{% from "_entry_actions.html" import dated_action %}
 
 {% block record_content %}
 {% set writer = can(Permission.RISK_FACTOR_WRITE) %}
@@ -38,4 +39,69 @@
 </section>
 {% endfor %}
 <p class="panel-text section-gap">Eine Angabe gilt ab ihrem Beginn bis zur nächsten Angabe derselben Art; ein Jahr oder Monat zählt ab seinem ersten Tag. Packungsjahre sind Zigaretten pro Tag geteilt durch 20, mal Jahre, über alle Zeiträume summiert.</p>
+
+{# Family history: active entries first degree first, lifted ones below (US-25, GR-40, GR-41). #}
+{% set family = register.family %}
+{% set family_writer = can(Permission.FAMILY_HISTORY_WRITE) %}
+<section class="risk-section family-section" id="familienanamnese" aria-labelledby="titel-familie">
+  <div class="register-head">
+    <h2 class="section-title" id="titel-familie">Familienanamnese</h2>
+    {% if family_writer %}<a class="button" href="{{ url_for('anamnesis.family_new', patient_id=record.patient.id) }}">Erkrankung in der Familie erfassen</a>{% endif %}
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">Familienanamnese, Verwandte 1. Grades zuerst</caption>
+      <thead><tr><th scope="col">Verwandtschaft</th><th scope="col">Grad</th><th scope="col">Erkrankung</th><th scope="col">Erkrankungsalter</th><th scope="col">Erfasst</th>{% if family_writer %}<th scope="col"><span class="visually-hidden">Aktionen</span></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for entry in family.current %}
+        <tr>
+          {% if entry.none_known %}
+          <td><em>keine bekannt</em></td>
+          <td>–</td>
+          <td>–</td>
+          <td>–</td>
+          {% else %}
+          <td>{{ entry.relative.label }}</td>
+          <td>{{ entry.relative.degree }}.</td>
+          <td><strong>{{ entry.disease }}</strong></td>
+          <td>{% if entry.onset_age is not none %}{{ entry.onset_age }} Jahre{% else %}–{% endif %}</td>
+          {% endif %}
+          <td class="mono">{{ entry.recorded_on | date_de }}</td>
+          {% if family_writer %}
+          <td class="cell-action"><div class="entry-actions">{% if not entry.none_known %}<a href="{{ url_for('anamnesis.family_edit', patient_id=record.patient.id, entry_id=entry.id) }}">Bearbeiten</a> {% endif %}{% if can(Permission.HISTORY_READ) %}<a href="{{ url_for('history.entry', patient_id=record.patient.id, slug='familienanamnese', entry_id=entry.id) }}">Versionen</a> {% endif %}{{ dated_action(url_for('anamnesis.family_lift', patient_id=record.patient.id, entry_id=entry.id), entry, "Aufheben", today, action_errors) }}</div></td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr><td class="empty-state" colspan="{{ 6 if family_writer else 5 }}">Nicht erfasst.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if family_writer and not family.current %}
+  <form class="panel section-gap" method="post" action="{{ url_for('anamnesis.family_none_known', patient_id=record.patient.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h3 class="panel-title">Keine Erkrankungen in der Familie bekannt</h3>
+    <p class="panel-text">Dokumentiert ausdrücklich, dass keine Erkrankungen in der Familie bekannt sind. Wird später eine Erkrankung erfasst, wird dieser Eintrag aufgehoben.</p>
+    <div class="form-actions"><button class="button button-secondary" type="submit">„Keine bekannt“ dokumentieren</button></div>
+  </form>
+  {% endif %}
+  {% if family.earlier %}
+  <h3 class="section-subtitle">Aufgehobene Angaben</h3>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th scope="col">Verwandtschaft</th><th scope="col">Erkrankung</th><th scope="col">Zeitraum</th></tr></thead>
+      <tbody>
+        {% for entry in family.earlier %}
+        <tr class="row-muted">
+          <td>{{ entry.relative.label if entry.relative else "keine bekannt" }}</td>
+          <td>{{ "–" if entry.none_known else entry.disease }}</td>
+          <td class="mono">{{ entry.recorded_on | date_de }} – {{ entry.lifted_on | date_de }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  <p class="panel-text section-gap">Verwandte 1. Grades sind Eltern, Geschwister und Kinder, 2. Grades Großeltern, Tanten und Onkel. Angaben werden nicht gelöscht, sondern mit Datum aufgehoben, etwa wenn sich eine als unzutreffend erweist.</p>
+</section>
 {% endblock %}

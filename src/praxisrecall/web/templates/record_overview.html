@@ -33,6 +33,8 @@
 </section>
 
 <div class="record-grid">
+  {# Diagnoses and family history share a column (US-25). #}
+  <div class="record-stack">
   <section class="panel" aria-labelledby="titel-diagnosen">
     <h2 class="panel-title" id="titel-diagnosen">Aktuelle Diagnosen</h2>
     {% for diagnosis in overview.open_diagnoses %}
@@ -44,6 +46,18 @@
     <p class="panel-text"><a href="{{ url_for('record.diagnoses', patient_id=record.patient.id) }}#abgeschlossen">{{ overview.closed_count }} abgeschlossene Diagnose{{ "" if overview.closed_count == 1 else "n" }}</a></p>
     {% endif %}
   </section>
+
+  {# Active entries, relatives of the first degree first (US-25, GR-40). #}
+  <section class="panel" aria-labelledby="titel-familie">
+    <h2 class="panel-title" id="titel-familie">Familienanamnese</h2>
+    {% for entry in overview.family.diseases %}
+    <p class="entry-line">{{ entry.disease }}<span class="entry-note">{{ entry.relative.label }} · {{ entry.relative.degree }}. Grades{% if entry.onset_age is not none %} · erkrankt mit {{ entry.onset_age }}{% endif %}</span></p>
+    {% else %}
+    <p class="panel-text">{{ "Keine Erkrankungen in der Familie bekannt." if overview.family.none_known else "Nicht erfasst." }}</p>
+    {% endfor %}
+    <p class="panel-text"><a href="{{ url_for('anamnesis.register', patient_id=record.patient.id) }}#familienanamnese">Alle Angaben in der Anamnese</a></p>
+  </section>
+  </div>
 
   <section class="panel" aria-labelledby="titel-medikation">
     <h2 class="panel-title" id="titel-medikation">Medikation</h2>

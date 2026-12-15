@@ -23,8 +23,8 @@ from praxisrecall.services.vitals_service import vital_views
 
 #: Version of the export format (specification chapter 5); version 1.1
 #: adds the refused measures (US-31, Ä-34), version 1.2 the risk
-#: factors (US-24, Ä-37).
-FORMAT_VERSION = "1.2"
+#: factors (US-24, Ä-37), version 1.3 the family history (US-25, Ä-38).
+FORMAT_VERSION = "1.3"
 
 
 @dataclass(frozen=True)
@@ -204,6 +204,20 @@ def record_content(patient: Patient, exported_by: str, now) -> dict:
                 "seit": entry.since,
             }
             for entry in risks
+        ],
+        "familienanamnese": [
+            {
+                "verwandtschaft": entry.relative.label
+                if entry.relative
+                else None,
+                "grad": entry.relative.degree if entry.relative else None,
+                "erkrankung": entry.condition.label,
+                "bezeichnung": entry.designation,
+                "erkrankungsalter": entry.onset_age,
+                "erfasstAm": _day(entry.recorded_on),
+                "aufgehobenAm": _day(entry.lifted_on),
+            }
+            for entry in patient.family_history
         ],
         "impfungen": [
             {

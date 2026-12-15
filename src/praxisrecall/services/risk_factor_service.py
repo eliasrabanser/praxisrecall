@@ -3,7 +3,9 @@ Risk factors of the medical record (US-24, D04, D05, Ä-37).
 
 Doctors and medical assistants record smoking and alcohol with the
 beginning since which an amount applies (table 7). Course, current
-state and pack years are derived when reading (GR-38, GR-39).
+state and pack years are derived when reading (GR-38, GR-39). The
+register "Anamnese" shows them together with the family history
+(US-25).
 """
 
 from dataclasses import dataclass
@@ -22,6 +24,10 @@ from praxisrecall.domain.risk_factors import (
 )
 from praxisrecall.persistence.models import Patient, RiskFactor
 from praxisrecall.persistence.versioning import ensure_version
+from praxisrecall.services.family_history_service import (
+    FamilyHistory,
+    family_history,
+)
 from praxisrecall.services.record_base import (
     RecordHeader,
     RecordServiceBase,
@@ -51,17 +57,19 @@ class RiskSummary:
 
 
 @dataclass(frozen=True)
-class RiskRegister:
+class AnamnesisRegister:
     """
-    Register "Anamnese" of a record with the risk factors (D04).
+    Register "Anamnese" of a record (D04, US-24, US-25).
 
     attributes:
     - header: record header
-    - summaries: state and course per kind, smoking first
+    - summaries: state and course of the risk factors, smoking first
+    - family: active and lifted entries of the family history
     """
 
     header: RecordHeader
     summaries: list[RiskSummary]
+    family: FamilyHistory
 
 
 def risk_summaries(patient: Patient, today: date) -> list[RiskSummary]:
@@ -99,17 +107,18 @@ def risk_summaries(patient: Patient, today: date) -> list[RiskSummary]:
 class RiskFactorService(RecordServiceBase):
     """Use cases of the register of risk factors."""
 
-    def register(self, user_id: int, patient_id: int) -> RiskRegister:
+    def register(self, user_id: int, patient_id: int) -> AnamnesisRegister:
         """
-        Open the register "Anamnese" with the risk factors (US-24).
+        Open the register "Anamnese" (US-24, US-25).
 
         input arguments:
         - user_id: person opening the record
         - patient_id: primary key of the patient
         dependencies:
-        - _open, _header, risk_summaries
+        - _open, _header, risk_summaries, family_history
         output arguments:
-        Register with state and course per kind; raises NotFoundError
+        Register with the risk factors and the family history; raises
+        NotFoundError
         """
         with self._database.unit_of_work(write=True) as uow:
             patient = self._open(
@@ -118,9 +127,10 @@ class RiskFactorService(RecordServiceBase):
                 patient_id,
                 AccessAction.VIEWED_ANAMNESIS,
             )
-            return RiskRegister(
+            return AnamnesisRegister(
                 header=self._header(patient),
                 summaries=risk_summaries(patient, self.today()),
+                family=family_history(patient),
             )
 
     def entry(self, patient_id: int, entry_id: int) -> RiskFactor:

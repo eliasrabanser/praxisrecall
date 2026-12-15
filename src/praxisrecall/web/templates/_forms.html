@@ -13,7 +13,8 @@
 </div>
 {% endmacro %}
 
-{% macro select_field(name, label, options, selected="", errors={}, required=true, empty="Bitte auswählen") %}
+{# groups: list of (group label, options) shown as option groups. #}
+{% macro select_field(name, label, options, selected="", errors={}, required=true, empty="Bitte auswählen", groups=none) %}
 {% set error = errors.get(name) %}
 <div class="field{% if error %} has-error{% endif %}">
   <label for="{{ name }}">{{ label }}{% if required %} <span class="required" aria-hidden="true">*</span>{% endif %}</label>
@@ -21,6 +22,13 @@
     <option value="">{{ empty }}</option>
     {% for value, text in options %}
     <option value="{{ value }}"{% if value == selected %} selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+    {% for group, choices in groups or [] %}
+    <optgroup label="{{ group }}">
+      {% for value, text in choices %}
+      <option value="{{ value }}"{% if value == selected %} selected{% endif %}>{{ text }}</option>
+      {% endfor %}
+    </optgroup>
     {% endfor %}
   </select>
   {% if error %}

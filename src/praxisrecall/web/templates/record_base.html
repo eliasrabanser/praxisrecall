@@ -31,6 +31,7 @@
         {% if doctor %}<li><a href="{{ url_for('record.medication_new', patient_id=patient.id) }}">Medikation</a></li>{% endif %}
         {% if staff %}<li><a href="{{ url_for('vitals.create', patient_id=patient.id) }}">Vitalwerte</a></li>{% endif %}
         {% if can(Permission.RISK_FACTOR_WRITE) %}<li><a href="{{ url_for('anamnesis.register', patient_id=patient.id) }}">Risikofaktor</a></li>{% endif %}
+        {% if can(Permission.FAMILY_HISTORY_WRITE) %}<li><a href="{{ url_for('anamnesis.family_new', patient_id=patient.id) }}">Familienanamnese</a></li>{% endif %}
         {% if staff %}<li><a href="{{ url_for('measures.vaccination_new', patient_id=patient.id) }}">Impfung</a></li>{% endif %}
         {% if doctor %}<li><a href="{{ url_for('measures.exam_new', patient_id=patient.id) }}">Vorsorgeuntersuchung</a></li>{% endif %}
         {% if can(Permission.CALENDAR_WRITE) %}<li><a href="{{ url_for('calendar.new_appointment', patient=patient.id, fest=1) }}">Termin</a></li>{% endif %}

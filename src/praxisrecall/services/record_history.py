@@ -19,6 +19,11 @@ from praxisrecall.domain.appointments import AppointmentKind, AppointmentStatus
 from praxisrecall.domain.audit import AccessAction
 from praxisrecall.domain.clock import to_local
 from praxisrecall.domain.errors import NotFoundError
+from praxisrecall.domain.family_history import (
+    FamilyCondition,
+    Relative,
+    condition_text,
+)
 from praxisrecall.domain.measures import measure_label
 from praxisrecall.domain.patients import ContactChannel, InsuranceType, Sex
 from praxisrecall.domain.record import DiagnosisKind
@@ -29,6 +34,7 @@ from praxisrecall.persistence.models import (
     ChangeRecord,
     Consent,
     Diagnosis,
+    FamilyHistoryEntry,
     MeasureRefusal,
     Medication,
     PreventiveExam,
@@ -51,6 +57,7 @@ SLUGS = {
     "medikation": "medication",
     "vitalwerte": "vital_sign",
     "risikofaktor": "risk_factor",
+    "familienanamnese": "family_history",
     "impfung": "vaccination",
     "vorsorge": "exam",
     "ablehnung": "refusal",
@@ -65,6 +72,7 @@ ENTITY_LABELS = {
     "medication": "Medikation",
     "vital_sign": "Vitalwerte",
     "risk_factor": "Risikofaktor",
+    "family_history": "Familienanamnese",
     "vaccination": "Impfung",
     "exam": "Vorsorgeuntersuchung",
     "refusal": "Ablehnung",
@@ -77,6 +85,7 @@ _MODELS = {
     "medication": Medication,
     "vital_sign": VitalSign,
     "risk_factor": RiskFactor,
+    "family_history": FamilyHistoryEntry,
     "vaccination": Vaccination,
     "exam": PreventiveExam,
     "refusal": MeasureRefusal,
@@ -135,6 +144,14 @@ FIELD_LABELS = {
         "amount": "Menge",
         "since": "Seit",
     },
+    "family_history": {
+        "relative": "Verwandtschaft",
+        "condition": "Erkrankung",
+        "designation": "Bezeichnung",
+        "onset_age": "Erkrankungsalter",
+        "recorded_on": "Erfasst am",
+        "lifted_on": "Aufgehoben am",
+    },
     "vaccination": {
         "measure_code": "Maßnahme",
         "performed_on": "Impfdatum",
@@ -175,6 +192,8 @@ _ENTITY_ENUMS = {
     ("appointment", "kind"): AppointmentKind,
     ("appointment", "status"): AppointmentStatus,
     ("risk_factor", "kind"): RiskKind,
+    ("family_history", "relative"): Relative,
+    ("family_history", "condition"): FamilyCondition,
 }
 
 
@@ -376,6 +395,14 @@ def describe(
         if content["since"] is None:
             return text
         return f"{text} seit {since_text(content['since'])}"
+    if entity == "family_history":
+        condition = FamilyCondition(content["condition"])
+        if content["relative"] is None:
+            return condition.label
+        relative = Relative(content["relative"]).label
+        return (
+            f"{relative}, {condition_text(condition, content['designation'])}"
+        )
     if entity == "appointment":
         kind = AppointmentKind(content["kind"]).label
         return f"{kind} am {display('starts_at', content['starts_at'], {})}"

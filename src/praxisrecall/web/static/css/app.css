@@ -997,6 +997,16 @@ a {
   margin-bottom: 1rem;
 }
 
+/* Family history below the risk factors (US-25) */
+.family-section {
+  margin-top: 2.5rem;
+}
+
+.section-subtitle {
+  margin: 1.5rem 0 0.75rem;
+  font-size: 1rem;
+}
+
 .row-muted td {
   color: var(--color-muted);
 }

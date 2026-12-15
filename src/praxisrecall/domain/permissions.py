@@ -26,6 +26,9 @@ class Permission(StrEnum):
     #: Record and correct smoking and alcohol; medical assistants ask
     #: for them as well, e.g. when preparing a check-up (US-24, Ä-37).
     RISK_FACTOR_WRITE = "risk_factor_write"
+    #: Record, correct and lift the family history; like the risk
+    #: factors it is asked for when preparing a check-up (US-25, Ä-38).
+    FAMILY_HISTORY_WRITE = "family_history_write"
     #: Read calendar, appointments and office hours.
     CALENDAR_READ = "calendar_read"
     #: Change calendar, appointments and office hours.
@@ -59,6 +62,7 @@ _CLINICAL_STAFF = frozenset(
         Permission.MEDICAL_READ,
         Permission.VACCINATION_VITALS_WRITE,
         Permission.RISK_FACTOR_WRITE,
+        Permission.FAMILY_HISTORY_WRITE,
         Permission.CALENDAR_READ,
         Permission.CALENDAR_WRITE,
         Permission.DUE_LIST,

@@ -23,6 +23,7 @@ from sqlalchemy.orm import (
 
 from praxisrecall.domain.appointments import AppointmentKind, AppointmentStatus
 from praxisrecall.domain.audit import AccessAction
+from praxisrecall.domain.family_history import FamilyCondition, Relative
 from praxisrecall.domain.patients import ContactChannel, InsuranceType, Sex
 from praxisrecall.domain.recall import HintKind, HintStatus
 from praxisrecall.domain.record import DiagnosisKind
@@ -38,7 +39,8 @@ from praxisrecall.persistence.versioning import VersionedMixin
 #: Version 12 adds the switch of the keyboard shortcuts to accounts
 #: (Ä-05, AE-38).
 #: Version 13 adds the risk factors of the record (US-24, Ä-37, AE-39).
-SCHEMA_VERSION = 13
+#: Version 14 adds the family history of the record (US-25, Ä-38, AE-40).
+SCHEMA_VERSION = 14
 
 
 def _enum_column(enum_class: type[StrEnum]) -> Enum:
@@ -187,6 +189,7 @@ class Patient(VersionedMixin, Base):
     - diagnoses, allergies, medications: entries of the record
     - vital_signs, vaccinations, exams: further entries of the record
     - risk_factors: smoking and alcohol with their course (US-24)
+    - family_history: diseases of relatives (US-25)
     - refusals: refused measures (US-31)
     - appointments: appointments of the patient (US-12)
     - version: version for the optimistic lock (GR-08)
@@ -224,6 +227,9 @@ class Patient(VersionedMixin, Base):
     )
     risk_factors: Mapped[list["RiskFactor"]] = relationship(
         order_by="RiskFactor.id"
+    )
+    family_history: Mapped[list["FamilyHistoryEntry"]] = relationship(
+        order_by="FamilyHistoryEntry.id"
     )
     vaccinations: Mapped[list["Vaccination"]] = relationship(
         order_by="Vaccination.performed_on", viewonly=True
@@ -416,6 +422,42 @@ class RiskFactor(VersionedMixin, Base):
     kind: Mapped[RiskKind] = mapped_column(_enum_column(RiskKind))
     amount: Mapped[int]
     since: Mapped[str | None] = mapped_column(String(10))
+
+
+class FamilyHistoryEntry(VersionedMixin, Base):
+    """
+    Entry of the family history (Familienanamnese, US-25, GR-40, GR-41).
+
+    The entry without relative and with the disease "none_known"
+    documents that no diseases in the family are known. Entries are not
+    deleted but lifted with a date, e.g. if one proves wrong (GR-41).
+
+    attributes:
+    - id: primary key
+    - patient_id: patient of the record
+    - relative: relative who had the disease, or None for "keine bekannt"
+    - condition: disease from the list (AE-40)
+    - designation: name of another disease or an addition, or None
+    - onset_age: age of the relative at onset in years, or None
+    - recorded_on: day of the entry
+    - lifted_on: day the entry was lifted, or None
+    - version: version for the optimistic lock (GR-08)
+    """
+
+    __tablename__ = "family_history_entry"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(
+        ForeignKey("patient.id"), index=True
+    )
+    relative: Mapped[Relative | None] = mapped_column(_enum_column(Relative))
+    condition: Mapped[FamilyCondition] = mapped_column(
+        _enum_column(FamilyCondition)
+    )
+    designation: Mapped[str | None] = mapped_column(String(100))
+    onset_age: Mapped[int | None]
+    recorded_on: Mapped[date]
+    lifted_on: Mapped[date | None]
 
 
 class PerformedMeasure(VersionedMixin, Base):

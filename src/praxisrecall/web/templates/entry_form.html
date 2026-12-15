@@ -13,7 +13,9 @@
   <div class="form-grid">
     {% for field in fields %}
       {% set required = field.get("required", true) %}
-      {% if field.get("options") is not none and field.options is defined %}
+      {% if field.get("groups") %}
+        {{ select_field(field.name, field.label, [], values.get(field.name, ""), errors, required=required, empty=field.get("empty", "Bitte auswählen"), groups=field.groups) }}
+      {% elif field.get("options") is not none and field.options is defined %}
         {{ select_field(field.name, field.label, field.options, values.get(field.name, ""), errors, required=required, empty=field.get("empty", "Bitte auswählen")) }}
       {% elif field.get("multiline") %}
         {{ textarea_field(field.name, field.label, values.get(field.name, ""), errors, required=required, maxlength=field.get("maxlength", 2000), hint=field.get("hint")) }}

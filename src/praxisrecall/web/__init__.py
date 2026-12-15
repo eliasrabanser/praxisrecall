@@ -21,6 +21,7 @@ from praxisrecall.services.audit_service import AuditService
 from praxisrecall.services.backup_service import BackupService
 from praxisrecall.services.calendar_service import CalendarService
 from praxisrecall.services.export_service import ExportService
+from praxisrecall.services.family_history_service import FamilyHistoryService
 from praxisrecall.services.measure_service import MeasureService
 from praxisrecall.services.patient_service import PatientService
 from praxisrecall.services.recall_service import RecallService
@@ -122,6 +123,7 @@ def create_app(
         records=RecordService(database, clock),
         vitals=VitalsService(database, clock),
         risks=RiskFactorService(database, clock),
+        family=FamilyHistoryService(database, clock),
         measures=MeasureService(database, clock),
         history=HistoryService(database, clock),
         export=ExportService(database, clock),

@@ -1,0 +1,9 @@
+{% extends "entry_form.html" %}
+
+{% block form_intro %}
+{% if version is defined %}
+<p class="panel-text">Die Korrektur bleibt in der Änderungshistorie sichtbar. Trifft die Angabe nicht zu, bitte sie stattdessen im Register aufheben.</p>
+{% else %}
+<p class="panel-text">Eine Angabe je Person und Erkrankung; bei Geschwistern, Kindern, Tanten und Onkeln auch mehrere. Ist „keine bekannt“ dokumentiert, wird dieser Eintrag mit dem Speichern aufgehoben.</p>
+{% endif %}
+{% endblock %}

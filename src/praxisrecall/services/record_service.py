@@ -41,6 +41,10 @@ from praxisrecall.persistence.models import (
     UserAccount,
 )
 from praxisrecall.persistence.versioning import ensure_version
+from praxisrecall.services.family_history_service import (
+    FamilyHistory,
+    family_history,
+)
 from praxisrecall.services.recall_check import HintView, hint_views, run_check
 from praxisrecall.services.record_base import (
     RecordHeader,
@@ -170,6 +174,7 @@ class RecordOverview:
     - discontinued_count: number of discontinued medications
     - vitals: latest value of every vital sign (Ä-15)
     - risks: current state of smoking and alcohol (US-24)
+    - family: family history, first degree first (US-25)
     """
 
     header: RecordHeader
@@ -180,6 +185,7 @@ class RecordOverview:
     discontinued_count: int
     vitals: LatestVitals
     risks: list[RiskSummary]
+    family: FamilyHistory
 
 
 def _diagnosis_view(entry: Diagnosis) -> DiagnosisView:
@@ -252,7 +258,8 @@ class RecordService(RecordServiceBase):
         - user_id: person opening the record
         - patient_id: primary key of the patient
         dependencies:
-        - _open, _header, run_check, hint_views, risk_summaries
+        - _open, _header, run_check, hint_views, risk_summaries,
+          family_history
         output arguments:
         Overview register; raises NotFoundError
         """
@@ -280,6 +287,7 @@ class RecordService(RecordServiceBase):
                 discontinued_count=sum(not m.current for m in medications),
                 vitals=latest_vitals(vital_views(patient)),
                 risks=risk_summaries(patient, today),
+                family=family_history(patient),
             )
 
     def diagnoses(self, user_id: int, patient_id: int) -> Register:

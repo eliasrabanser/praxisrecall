@@ -10,6 +10,7 @@ example.org reserved for examples (RFC 2606).
 """
 
 from praxisrecall.domain.appointments import AppointmentKind
+from praxisrecall.domain.family_history import FamilyCondition, Relative
 
 FEMALE_NAMES = (
     "Anna",
@@ -327,6 +328,117 @@ CIGARETTES_SMOKED = (5, 8, 10, 12, 15, 20, 25, 30)
 CIGARETTES_BEFORE = (20, 25, 30, 40)
 CIGARETTES_AFTER = (5, 8, 10, 12, 15)
 CIGARETTES_FORMER = (10, 15, 20, 25, 30, 40)
+#: Approximate age of relatives compared to the person, so that the age
+#: at onset of a disease has already been reached (US-25).
+RELATIVE_AGE_OFFSET = {
+    Relative.MOTHER: 30,
+    Relative.FATHER: 32,
+    Relative.SISTER: 0,
+    Relative.BROTHER: 0,
+    Relative.MATERNAL_GRANDMOTHER: 58,
+    Relative.MATERNAL_GRANDFATHER: 60,
+    Relative.PATERNAL_GRANDMOTHER: 60,
+    Relative.PATERNAL_GRANDFATHER: 62,
+    Relative.MATERNAL_AUNT: 30,
+    Relative.PATERNAL_AUNT: 32,
+    Relative.PATERNAL_UNCLE: 32,
+}
+_M, _F = Relative.MOTHER, Relative.FATHER
+_GRANDPARENTS = (
+    Relative.MATERNAL_GRANDMOTHER,
+    Relative.MATERNAL_GRANDFATHER,
+    Relative.PATERNAL_GRANDMOTHER,
+    Relative.PATERNAL_GRANDFATHER,
+)
+#: Diseases in the family history (US-25): relatives who may have had
+#: them, earliest and latest age at onset, addition and weight.
+FAMILY_DISEASES = (
+    ((_M, _F), FamilyCondition.HYPERTENSION, 40, 70, None, 6),
+    (
+        (_F, Relative.PATERNAL_GRANDFATHER, Relative.MATERNAL_GRANDFATHER),
+        FamilyCondition.CORONARY_DISEASE,
+        48,
+        78,
+        None,
+        4,
+    ),
+    ((_M,), FamilyCondition.CORONARY_DISEASE, 58, 82, None, 2),
+    (_GRANDPARENTS, FamilyCondition.STROKE, 65, 88, None, 3),
+    ((_M, _F, *_GRANDPARENTS), FamilyCondition.DIABETES, 45, 75, "Typ 2", 5),
+    (
+        (_M, _F, Relative.BROTHER),
+        FamilyCondition.LIPID_DISORDER,
+        30,
+        60,
+        None,
+        2,
+    ),
+    (
+        (
+            _M,
+            Relative.SISTER,
+            Relative.MATERNAL_GRANDMOTHER,
+            Relative.MATERNAL_AUNT,
+            Relative.PATERNAL_AUNT,
+        ),
+        FamilyCondition.BREAST_CANCER,
+        38,
+        75,
+        None,
+        3,
+    ),
+    (
+        (_M, Relative.MATERNAL_AUNT),
+        FamilyCondition.OVARIAN_CANCER,
+        45,
+        72,
+        None,
+        1,
+    ),
+    (
+        (_M, _F, Relative.BROTHER, Relative.PATERNAL_UNCLE),
+        FamilyCondition.COLORECTAL_CANCER,
+        45,
+        80,
+        None,
+        3,
+    ),
+    (
+        (_F, Relative.BROTHER, Relative.PATERNAL_GRANDFATHER),
+        FamilyCondition.PROSTATE_CANCER,
+        58,
+        82,
+        None,
+        2,
+    ),
+    ((_M, _F, Relative.SISTER), FamilyCondition.MELANOMA, 35, 70, None, 1),
+    (
+        (_F, Relative.MATERNAL_GRANDFATHER),
+        FamilyCondition.LUNG_DISEASE,
+        55,
+        80,
+        "COPD",
+        1,
+    ),
+    (
+        (_M, Relative.MATERNAL_GRANDMOTHER),
+        FamilyCondition.KIDNEY_DISEASE,
+        50,
+        80,
+        None,
+        1,
+    ),
+    ((_M, _F, *_GRANDPARENTS), FamilyCondition.OTHER, 50, 80, "Glaukom", 1),
+    (
+        (_F, *_GRANDPARENTS),
+        FamilyCondition.OTHER,
+        60,
+        82,
+        "Morbus Parkinson",
+        1,
+    ),
+    (_GRANDPARENTS, FamilyCondition.OTHER, 68, 88, "Alzheimer-Demenz", 1),
+)
 #: Vaccines per measure code.
 VACCINES = {
     "IMPF_TETANUS": ("Td-Impfstoff", "Tdap-Impfstoff"),

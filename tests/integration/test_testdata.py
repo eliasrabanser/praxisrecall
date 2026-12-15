@@ -16,6 +16,7 @@ from praxisrecall.domain.appointments import (
     week_start,
 )
 from praxisrecall.domain.clock import to_local
+from praxisrecall.domain.family_history import FamilyCondition
 from praxisrecall.domain.patients import age_on, is_valid_insurance_number
 from praxisrecall.domain.recall import HintKind, HintStatus
 from praxisrecall.domain.risk_factors import (
@@ -30,6 +31,7 @@ from praxisrecall.persistence.models import (
     Appointment,
     ChangeRecord,
     Diagnosis,
+    FamilyHistoryEntry,
     MeasureRefusal,
     OfficeHour,
     Patient,
@@ -386,3 +388,75 @@ def test_adults_smoke_drink_or_never_did(generated, services, clock):
         .where(ChangeRecord.entity_type == "risk_factor"),
     )
     assert set(authors) == {Role.DOCTOR, Role.MEDICAL_ASSISTANT}
+
+
+def test_family_history_is_partly_recorded(generated, services, clock):
+    """Diseases, "keine bekannt" and gaps follow GR-40 (US-25)."""
+    today = clock().date()
+    entries = scalars(services, select(FamilyHistoryEntry))
+    by_person = defaultdict(list)
+    for entry in entries:
+        by_person[entry.patient_id].append(entry)
+        assert entry.lifted_on is None
+        assert entry.recorded_on <= today
+        if entry.condition is FamilyCondition.NONE_KNOWN:
+            assert entry.relative is None
+        else:
+            assert entry.relative is not None
+        if entry.condition is FamilyCondition.OTHER:
+            assert entry.designation
+        if entry.onset_age is not None:
+            assert 0 <= entry.onset_age <= 120
+    patients = len(scalars(services, select(Patient.id)))
+    none_known = [
+        found
+        for found in by_person.values()
+        if found[0].condition is FamilyCondition.NONE_KNOWN
+    ]
+    assert all(len(found) == 1 for found in none_known)
+    assert len(none_known) >= 3
+    assert len(by_person) - len(none_known) >= 10
+    assert patients - len(by_person) >= 10
+    for found in by_person.values():
+        single = [
+            (entry.relative, entry.condition, entry.designation)
+            for entry in found
+            if entry.relative is not None and entry.relative.single
+        ]
+        assert len(single) == len(set(single))
+        assert len({entry.recorded_on for entry in found}) == 1
+    risk_days = {
+        entry.patient_id: change.changed_at
+        for entry, change in _changes(services, RiskFactor, "risk_factor")
+    }
+    family_days = {
+        entry.patient_id: change.changed_at
+        for entry, change in _changes(
+            services, FamilyHistoryEntry, "family_history"
+        )
+    }
+    shared = set(risk_days) & set(family_days)
+    assert shared
+    assert all(risk_days[key] == family_days[key] for key in shared)
+    authors = scalars(
+        services,
+        select(UserAccount.role)
+        .join(ChangeRecord, ChangeRecord.user_id == UserAccount.id)
+        .where(ChangeRecord.entity_type == "family_history"),
+    )
+    assert len(authors) == len(entries)
+    assert set(authors) == {Role.DOCTOR, Role.MEDICAL_ASSISTANT}
+
+
+def _changes(services, model, entity):
+    """Return each entry of a model with its change record."""
+    with services.database.unit_of_work() as uow:
+        return list(
+            uow.session.execute(
+                select(model, ChangeRecord).join(
+                    ChangeRecord,
+                    (ChangeRecord.entity_id == model.id)
+                    & (ChangeRecord.entity_type == entity),
+                )
+            ).all()
+        )

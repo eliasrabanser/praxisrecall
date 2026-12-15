@@ -2,8 +2,9 @@
 Synthetic test data for the acceptance of the prototype (US-21).
 
 On the first start the application creates fictitious persons with
-diagnoses, medication, allergies, vital signs, vaccinations and
-preventive examinations, the office hours of two doctors and their
+diagnoses, medication, allergies, vital signs, vaccinations, preventive
+examinations, risk factors and family history, the office hours of two
+doctors and their
 appointments from four weeks back to the end of the following week
 (US-21 AK 1, 2). A few persons refused a due measure after being
 informed (US-31). Appointments are booked only from Monday to Friday
@@ -40,6 +41,7 @@ from praxisrecall.domain.appointments import (
     week_start,
 )
 from praxisrecall.domain.clock import local_to_utc, to_local, utc_now
+from praxisrecall.domain.family_history import FamilyCondition
 from praxisrecall.domain.measures import VACCINATION_PREFIX
 from praxisrecall.domain.patients import (
     ContactChannel,
@@ -63,6 +65,7 @@ from praxisrecall.persistence.models import (
     Appointment,
     Consent,
     Diagnosis,
+    FamilyHistoryEntry,
     MeasureRefusal,
     Medication,
     OfficeHour,
@@ -95,6 +98,7 @@ from praxisrecall.services.testdata_catalog import (
     EASTER_HOLIDAYS,
     EMAIL_DOMAIN,
     EXTERNAL_VACCINATIONS,
+    FAMILY_DISEASES,
     FEMALE_NAMES,
     FIXED_HOLIDAYS,
     LAST_NAMES,
@@ -102,6 +106,7 @@ from praxisrecall.services.testdata_catalog import (
     PHONE_PREFIX,
     POSTAL_CODES,
     REFUSALS,
+    RELATIVE_AGE_OFFSET,
     RESULTS,
     STREETS,
     VACCINES,
@@ -696,30 +701,21 @@ class _Builder:
             ]
         return []
 
-    def risk_factors(self, person: _Person, rng: random.Random) -> None:
+    def _visit(self, first: date, rng: random.Random) -> tuple:
         """
-        Add smoking and alcohol of adults from one anamnesis (US-24).
+        Draw the anamnesis of a person: day, point in time and author.
 
         A doctor or the medical assistant at the front desk documents
-        it. A random generator of its own leaves the other test data as
-        they were before the risk factors existed.
+        it (table 7).
 
         input arguments:
-        - person: person of the record
-        - rng: random generator of the risk factors
+        - first: earliest day of the anamnesis
+        - rng: random generator of the anamnesis
         dependencies:
-        - _smoking, _alcohol, assistant_on, entry
+        - assistant_on
         output arguments:
-        none
+        Day, point in time (UTC) and primary key of the author (tuple)
         """
-        if person.age < 18:
-            return
-        birth = person.patient.birth_date
-        found = self._smoking(birth, rng) + self._alcohol(birth, rng)
-        if not found:
-            return
-        starts = [since_start(since) for _, _, since in found if since]
-        first = max([person.joined, *starts])
         day = first + timedelta(
             days=rng.randint(0, max((self.today - first).days, 0))
         )
@@ -729,6 +725,33 @@ class _Builder:
         moment = min(local_to_utc(local), self.now - timedelta(minutes=1))
         doctor = rng.choice(self.doctors)
         author = doctor if rng.random() < 0.5 else self.assistant_on(day)
+        return day, moment, author
+
+    def risk_factors(self, person: _Person, rng: random.Random):
+        """
+        Add smoking and alcohol of adults from one anamnesis (US-24).
+
+        A random generator of its own leaves the other test data as
+        they were before the risk factors existed.
+
+        input arguments:
+        - person: person of the record
+        - rng: random generator of the risk factors
+        dependencies:
+        - _smoking, _alcohol, _visit, entry
+        output arguments:
+        Day, point in time and author of the anamnesis, or None if no
+        risk factor was recorded (tuple)
+        """
+        if person.age < 18:
+            return None
+        birth = person.patient.birth_date
+        found = self._smoking(birth, rng) + self._alcohol(birth, rng)
+        if not found:
+            return None
+        starts = [since_start(since) for _, _, since in found if since]
+        visit = self._visit(max([person.joined, *starts]), rng)
+        day, moment, author = visit
         for kind, amount, since in found:
             self.entry(
                 "risk_factor",
@@ -737,6 +760,90 @@ class _Builder:
                     kind=kind,
                     amount=amount,
                     since=since,
+                ),
+                author,
+                day,
+                moment=moment,
+            )
+        return visit
+
+    def _family_diseases(self, person: _Person, rng: random.Random) -> list:
+        """
+        Draw one to three diseases of relatives of a person (US-25).
+
+        The age at onset lies below the approximate age of the relative;
+        each relative has a disease at most once (GR-40).
+
+        input arguments:
+        - person: person of the record
+        - rng: random generator of the family history
+        dependencies:
+        - FAMILY_DISEASES, RELATIVE_AGE_OFFSET
+        output arguments:
+        Relative, disease, designation and age at onset of each entry
+        (list of tuple)
+        """
+        wanted = 1 if rng.random() < 0.55 else 2 if rng.random() < 0.65 else 3
+        weights = [pattern[-1] for pattern in FAMILY_DISEASES]
+        found, seen = [], set()
+        for _ in range(wanted * 4):
+            if len(found) == wanted:
+                break
+            relatives, condition, earliest, latest, addition, _ = rng.choices(
+                FAMILY_DISEASES, weights
+            )[0]
+            relative = rng.choice(relatives)
+            oldest = min(latest, person.age + RELATIVE_AGE_OFFSET[relative])
+            if oldest < earliest or (relative, condition, addition) in seen:
+                continue
+            seen.add((relative, condition, addition))
+            onset = (
+                rng.randint(earliest, oldest) if rng.random() < 0.8 else None
+            )
+            if condition is not FamilyCondition.OTHER and rng.random() < 0.5:
+                addition = None
+            found.append((relative, condition, addition, onset))
+        return found
+
+    def family_history(
+        self, person: _Person, rng: random.Random, visit
+    ) -> None:
+        """
+        Add the family history of about three in five persons (US-25).
+
+        It is asked for at the anamnesis of the risk factors, if there
+        was one. A random generator of its own leaves the other test
+        data as they were before the family history existed.
+
+        input arguments:
+        - person: person of the record
+        - rng: random generator of the family history
+        - visit: day, point in time and author of the anamnesis of the
+          risk factors, or None
+        dependencies:
+        - _visit, _family_diseases, entry
+        output arguments:
+        none
+        """
+        scenario = rng.random()
+        if scenario < 0.4:
+            return
+        day, moment, author = visit or self._visit(person.joined, rng)
+        found = (
+            [(None, FamilyCondition.NONE_KNOWN, None, None)]
+            if scenario < 0.55
+            else self._family_diseases(person, rng)
+        )
+        for relative, condition, designation, onset in found:
+            self.entry(
+                "family_history",
+                FamilyHistoryEntry(
+                    patient_id=person.patient.id,
+                    relative=relative,
+                    condition=condition,
+                    designation=designation,
+                    onset_age=onset,
+                    recorded_on=day,
                 ),
                 author,
                 day,
@@ -1313,6 +1420,7 @@ class TestDataService:
         planner = random.Random(seed + 1)  # noqa: S311
         decider = random.Random(seed + 2)  # noqa: S311
         risky = random.Random(seed + 3)  # noqa: S311
+        familial = random.Random(seed + 4)  # noqa: S311
         with self._database.unit_of_work(write=True) as uow:
             session = uow.session
             staff = self._staff(session, now)
@@ -1332,7 +1440,8 @@ class TestDataService:
                     builder.vaccinations(person)
                     builder.examinations(person)
                     builder.consents(person)
-                    builder.risk_factors(person, risky)
+                    visit = builder.risk_factors(person, risky)
+                    builder.family_history(person, familial, visit)
                 builder.flush()
                 persons.extend(chunk)
             appointments = builder.appointments(persons)

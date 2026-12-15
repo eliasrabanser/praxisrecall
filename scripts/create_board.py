@@ -301,7 +301,8 @@ def quality_body(requirement: dict[str, Any]) -> str:
     Build the Markdown text of a non-functional requirement issue.
 
     The check criterion becomes a task, which is ticked when its proof is
-    recorded (record_acceptance.py).
+    recorded (record_acceptance.py). A requirement added in phase 2 names
+    its source in the backlog file, e.g. its entry in the change log.
 
     input arguments:
     - requirement: non-functional requirement from the backlog file
@@ -332,10 +333,10 @@ def quality_body(requirement: dict[str, Any]) -> str:
         lines += ["", "**Bezug**", "", *found]
     lines += ["", f"**Priorität:** {requirement['priority']}"]
     table = requirement["table"]
-    lines += [
-        "",
-        f"_Quelle: Anforderungsdokument, Tabelle {table} (Phase 1)._",
-    ]
+    source = requirement.get(
+        "source", f"Anforderungsdokument, Tabelle {table} (Phase 1)"
+    )
+    lines += ["", f"_Quelle: {source}._"]
     return "\n".join(lines)
 
 

@@ -6,7 +6,8 @@ domain rules assess every active rule and stores the results as recall
 hints: per person and rule at most one hint that is not closed, which
 is updated instead of duplicated (GR-33). Hints whose basis has gone
 are closed. The function runs inside a writing unit of work, so checks
-started by several workstations at the same time are serialized.
+started by several workstations at the same time are serialized; the
+overview of due measures calls it in batches of persons (AE-41).
 
 A documented refusal lets the due or overdue hint of its measure rest
 with the status "abgelehnt" until the follow-up (US-31, GR-35); the hint

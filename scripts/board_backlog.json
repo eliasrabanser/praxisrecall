@@ -1008,6 +1008,25 @@
       "decisions": [
         "AE-03"
       ]
+    },
+    {
+      "id": "NFA-25",
+      "title": "Skalierbarkeit auf 10.000 Patient:innen und zehn Sitzungen",
+      "characteristic": "Flexibilität",
+      "requirement": "Die Anwendung hält die Antwortzeiten von NFA-15 auch bei 10.000 Patient:innen und zehn gleichzeitig arbeitenden Sitzungen ein.",
+      "check": "Lasttest mit 10.000 Personen und zehn Sitzungen bei drei Sekunden Denkpause; 95. Perzentil je Seite in den Grenzen von NFA-15",
+      "priority": "Should",
+      "table": 8,
+      "stories": [
+        "US-14",
+        "US-21"
+      ],
+      "decisions": [
+        "AE-02",
+        "AE-04",
+        "AE-41"
+      ],
+      "source": "Änderungsverzeichnis, Ä-39 (Phase 2, Tutor-Feedback F-05)"
     }
   ],
   "order": [
@@ -1057,6 +1076,7 @@
     "NFA-22",
     "NFA-23",
     "NFA-24",
+    "NFA-25",
     "AP 2.6",
     "US-22",
     "US-23",

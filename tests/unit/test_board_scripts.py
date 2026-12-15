@@ -11,7 +11,8 @@ SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 REPO = "owner/praxisrecall"
 URL = "https://github.com/owner/praxisrecall/issues/"
 COLUMNS = {"Backlog": "o1", "In Arbeit": "o2", "Prüfung": "o3", "Fertig": "o4"}
-EXPECTED_NFAS = {f"NFA-{number:02d}" for number in range(1, 25)}
+#: NFA-01 to NFA-24 of phase 1 and NFA-25 from the change log (Ä-39).
+EXPECTED_NFAS = {f"NFA-{number:02d}" for number in range(1, 26)}
 
 
 @pytest.fixture(scope="module")
@@ -103,7 +104,7 @@ VALUES = {"date": "07.12.2026", "commit": "abc1234"}
 
 
 def test_backlog_holds_every_requirement(backlog):
-    """All user stories and NFAs of phase 1 are cards of the board."""
+    """All user stories and NFAs are cards of the board."""
     stories = {story["id"]: story for story in backlog["stories"]}
     assert set(stories) == {f"US-{number:02d}" for number in range(1, 33)}
     cards = {item["id"]: item for item in backlog["quality"]}
@@ -140,6 +141,19 @@ def test_nfa_issue_names_requirement_and_open_criterion(scripts, backlog):
     assert "Tabelle 6" in body
     title = create_board.quality_title(item)
     assert title == "NFA-07: Server nur lokal erreichbar"
+
+
+def test_later_nfa_names_its_change(scripts, backlog):
+    """NFA-25 cites the change log of phase 2 as its source (Ä-39)."""
+    create_board, _ = scripts
+    item = next(i for i in backlog["quality"] if i["id"] == "NFA-25")
+    body = create_board.quality_body(item)
+    assert "**Priorität:** Should" in body
+    assert "_Quelle: Änderungsverzeichnis, Ä-39" in body
+    assert "(Phase 1)" not in body
+    assert backlog["order"].index("NFA-25") == (
+        backlog["order"].index("NFA-24") + 1
+    )
 
 
 def test_existing_issues_are_kept_and_new_cards_added(scripts, backlog):

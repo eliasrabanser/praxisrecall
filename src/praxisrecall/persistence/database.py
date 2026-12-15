@@ -10,8 +10,11 @@ of it. The engine therefore emits its own BEGIN at the start of every
 transaction: BEGIN DEFERRED for reading and BEGIN IMMEDIATE for writing
 units of work. A writing unit of work thus holds the write lock from
 its first statement on, and checks and changes of two workstations
-cannot interleave (GR-18, NFA-16). Backups and restores copy the file
-with the online backup API of SQLite (NFA-17, AE-33).
+cannot interleave (GR-18, NFA-16). Writing units of work of the
+application wait for their turn in a queue in the order of their
+arrival, so that short but frequent writers cannot keep others waiting
+(NFA-25, AE-41). Backups and restores copy the file with the online
+backup API of SQLite (NFA-17, AE-33).
 """
 
 from contextlib import AbstractContextManager
@@ -27,6 +30,7 @@ from praxisrecall.persistence.gate import MaintenanceGate
 from praxisrecall.persistence.migrations import upgrade
 from praxisrecall.persistence.models import Base
 from praxisrecall.persistence.unit_of_work import UnitOfWork
+from praxisrecall.persistence.write_queue import WriteQueue
 
 #: Maximum time a unit of work waits for the write lock.
 BUSY_TIMEOUT_SECONDS = 10
@@ -99,7 +103,8 @@ class Database:
     """
     SQLite practice database with reading and writing units of work.
 
-    Units of work pass a gate that a restore closes (AE-33).
+    Units of work pass a gate that a restore closes (AE-33); writing
+    units of work then take their turn in a queue (AE-41).
 
     attributes:
     - path: path of the database file
@@ -134,6 +139,7 @@ class Database:
             bind=self._write_engine, expire_on_commit=False
         )
         self._gate = MaintenanceGate()
+        self._writers = WriteQueue()
 
     def create_schema(self, metadata: MetaData = Base.metadata) -> None:
         """
@@ -170,12 +176,18 @@ class Database:
         input arguments:
         - write: True if the operation changes data
         dependencies:
-        - UnitOfWork
+        - UnitOfWork, WriteQueue
         output arguments:
         A unit of work to be used in a with block (UnitOfWork)
         """
         factory = self._write_sessions if write else self._read_sessions
-        return UnitOfWork(factory, write=write, gate=self._gate)
+        return UnitOfWork(
+            factory,
+            write=write,
+            gate=self._gate,
+            queue=self._writers,
+            wait=BUSY_TIMEOUT_SECONDS,
+        )
 
     def exclusive(
         self, timeout: float = MAINTENANCE_TIMEOUT_SECONDS

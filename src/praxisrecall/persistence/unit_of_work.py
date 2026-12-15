@@ -13,6 +13,7 @@ from sqlalchemy.orm.exc import StaleDataError
 
 from praxisrecall.domain.errors import ConcurrentModificationError
 from praxisrecall.persistence.gate import MaintenanceGate
+from praxisrecall.persistence.write_queue import WriteQueue
 
 
 class UnitOfWork:
@@ -35,6 +36,8 @@ class UnitOfWork:
         session_factory: sessionmaker,
         write: bool,
         gate: MaintenanceGate | None = None,
+        queue: WriteQueue | None = None,
+        wait: float = 0.0,
     ) -> None:
         """
         Prepare a unit of work; the transaction starts with the block.
@@ -44,6 +47,9 @@ class UnitOfWork:
         - write: True for a writing unit of work
         - gate: gate the block passes, so that it never overlaps with a
           restore (NFA-17), or None
+        - queue: queue in which writing units of work wait for their
+          turn (NFA-25, AE-41), or None
+        - wait: longest wait in the queue in seconds
         dependencies:
         - none
         output arguments:
@@ -51,6 +57,9 @@ class UnitOfWork:
         """
         self._session_factory = session_factory
         self._gate = gate
+        self._queue = queue if write else None
+        self._wait = wait
+        self._turn = False
         self.write = write
         self.session: Session | None = None
 
@@ -60,28 +69,38 @@ class UnitOfWork:
 
         Starting at once makes the first read part of the transaction
         and lets a writing unit of work take the write lock right away.
-        During a restore the block waits at the gate first.
+        During a restore the block waits at the gate first; a writing
+        unit of work then waits for its turn in the queue.
 
         input arguments:
         - none
         dependencies:
-        - MaintenanceGate.enter
+        - MaintenanceGate.enter, WriteQueue.enter
         output arguments:
         The unit of work itself
         """
         if self._gate is not None:
             self._gate.enter()
         try:
+            if self._queue is not None:
+                self._turn = self._queue.enter(self._wait)
             self.session = self._session_factory()
             self.session.connection()
         except BaseException:
             if self.session is not None:
                 self.session.close()
                 self.session = None
-            if self._gate is not None:
-                self._gate.leave()
+            self._leave()
             raise
         return self
+
+    def _leave(self) -> None:
+        """Give up the turn in the queue and pass the gate again."""
+        if self._turn:
+            self._turn = False
+            self._queue.leave()
+        if self._gate is not None:
+            self._gate.leave()
 
     def __exit__(
         self,
@@ -117,5 +136,4 @@ class UnitOfWork:
         finally:
             session.close()
             self.session = None
-            if self._gate is not None:
-                self._gate.leave()
+            self._leave()

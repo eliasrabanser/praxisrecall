@@ -37,7 +37,7 @@ Beim ersten Start mit einem leeren Datenverzeichnis erzeugt PraxisRecall synthet
 - Fällige, überfällige und eingeplante Maßnahmen sowie fehlende Impfungen („Daten unvollständig“).
 - Einige nach Aufklärung abgelehnte Maßnahmen mit Wiedervorlage, eine davon mit bereits erreichter Wiedervorlage (US-31).
 
-E-Mail-Adressen verwenden die Beispieldomain `example.org`, Telefonnummern den Berliner Bereich 030 23125 000 bis 999, den die Bundesnetzagentur für Medienproduktionen bereitstellt. Ein fester Startwert macht die Daten reproduzierbar; die Personen sind an jedem Starttag dieselben, nur die Datumsangaben richten sich nach dem Tag. Ein weiterer Start ändert die Daten nicht; neue Testdaten entstehen mit einem neuen, leeren Datenverzeichnis (siehe Umgebungsvariablen). Die Antwortzeiten nach NFA-15 misst `.\.venv\Scripts\python.exe -m pytest tests\performance -s` mit 1.000 Personen.
+E-Mail-Adressen verwenden die Beispieldomain `example.org`, Telefonnummern den Berliner Bereich 030 23125 000 bis 999, den die Bundesnetzagentur für Medienproduktionen bereitstellt. Ein fester Startwert macht die Daten reproduzierbar; die Personen sind an jedem Starttag dieselben, nur die Datumsangaben richten sich nach dem Tag. Ein weiterer Start ändert die Daten nicht; neue Testdaten entstehen mit einem neuen, leeren Datenverzeichnis (siehe Umgebungsvariablen). Die Antwortzeiten nach NFA-15 misst `.\.venv\Scripts\python.exe -m pytest tests\performance -s` mit 1.000 Personen. Den Betrieb mit mehreren Sitzungen (NFA-25) misst `tests\performance\test_concurrent_sessions.py` gegen einen echten Server mit den Threads des Programmpakets: zehn Sitzungen (vier ärztliche, fünf MFA, eine Administration) arbeiten gleichzeitig mit 10.000 Personen und drei Sekunden Denkpause zwischen zwei Klicks; je Seite muss das 95. Perzentil die Grenzen von NFA-15 einhalten. Der Test läuft nur, wenn `PRAXISRECALL_LOAD_SESSIONS` gesetzt ist (z. B. `$env:PRAXISRECALL_LOAD_SESSIONS = "10"`); `PRAXISRECALL_LOAD_PATIENTS`, `PRAXISRECALL_LOAD_ROUNDS` und `PRAXISRECALL_LOAD_THINK` ändern Personen, Runden und Denkpause.
 
 ## Datensicherung
 
@@ -107,13 +107,14 @@ packaging/       Programmsymbol
 
 ## Dokumentation
 
-- `docs/entscheidungen.md` – Architektur- und Technologieentscheidungen (AE-01 bis AE-40)
+- `docs/entscheidungen.md` – Architektur- und Technologieentscheidungen (AE-01 bis AE-41)
 - `docs/aenderungen.md` – Änderungen an Anforderungen und Spezifikation gegenüber Phase 1
 - `docs/auslieferungstest.md` – Prüfprotokoll des Windows-Auslieferungstests
 - `docs/nachweise/kontrastpruefung.md` – Kontrastprüfung aller Seiten (NFA-13)
 - `docs/nachweise/seitenwechsel.md` – Messung des ruhigen Seitenwechsels (Ä-30)
 - `docs/nachweise/eingabehilfe.md` – Prüfung der Eingabehilfe für Datum und Uhrzeit (Ä-31)
 - `docs/nachweise/tastenkuerzel.md` – Prüfung der Tastenkürzel mit echten Tastendrücken (Ä-05)
+- `docs/nachweise/lasttest.md` – Messung mit 10.000 Personen und zehn gleichzeitigen Sitzungen (NFA-25, AE-41)
 - `THIRD_PARTY_NOTICES.md` – verwendete Bibliotheken, Werkzeuge, Schriften und ihre Lizenzen
 
 Konventionen nach NFA-23: Bezeichner, Kommentare und Docstrings englisch, Texte der Oberfläche deutsch.

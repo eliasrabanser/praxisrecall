@@ -16,6 +16,7 @@ from praxisrecall.persistence.models import (
     RecallRule,
     UserAccount,
 )
+from praxisrecall.services import recall_service
 from tests.conftest import WebSession
 
 ANNA = {
@@ -519,3 +520,111 @@ def test_codes_of_new_rules_are_offered_and_named(web, services):
     switch(web, "laura.weber")
     assert "IMPF_FSME" not in page(web, f"/patienten/{anna}/impfungen/neu")
     assert "FSME-Auffrischimpfung" in page(web, f"/patienten/{anna}/impfungen")
+
+
+def open_hints(services):
+    """Return person, rule, status and due date of the open hints."""
+    return sorted(
+        (entry.patient_id, entry.rule_id, entry.status, entry.due_on)
+        for entry in hints(services)
+        if entry.status is not HintStatus.CLOSED
+    )
+
+
+def test_check_in_batches_covers_every_person(web, services, monkeypatch):
+    """Batches of one person give the same hints as one batch (AE-41)."""
+    anna, jonas = prepare(web, services)
+    monkeypatch.setattr(recall_service, "CHECK_BATCH", 1)
+    page(web, "/faelligkeiten")
+    batched = open_hints(services)
+    assert {anna, jonas} <= {entry[0] for entry in batched}
+    monkeypatch.setattr(recall_service, "CHECK_BATCH", 500)
+    page(web, "/faelligkeiten")
+    assert open_hints(services) == batched
+
+
+def test_check_without_persons_counts_the_rules(services, clock):
+    """An empty practice still reports its active rules."""
+    with services.database.unit_of_work() as uow:
+        active = uow.session.scalar(
+            select(func.count())
+            .select_from(RecallRule)
+            .where(RecallRule.active)
+        )
+    now = clock()
+    result = services.recall.check_all(now.date(), now)
+    assert result.active_rules == active > 0
+
+
+def test_overviews_opened_together_share_one_check(services, clock):
+    """Who opens D09 during a running check waits for it (AE-41)."""
+    recall = services.recall
+    running, release, calls = threading.Event(), threading.Event(), []
+    original = recall._check_batches
+
+    def slow_check(today, now):
+        calls.append(now)
+        running.set()
+        release.wait(5)
+        return original(today, now)
+
+    recall._check_batches = slow_check
+    now = clock()
+    results = []
+    leader = threading.Thread(
+        target=lambda: results.append(recall.check_all(now.date(), now))
+    )
+    leader.start()
+    running.wait(5)
+    follower = threading.Thread(
+        target=lambda: results.append(recall.check_all(now.date(), now))
+    )
+    follower.start()
+    follower.join(0.2)
+    assert follower.is_alive()
+    release.set()
+    leader.join(5)
+    follower.join(5)
+    assert len(calls) == 1
+    assert len(results) == 2
+    assert results[0] is results[1]
+
+
+def test_failed_check_is_not_shared(services, clock):
+    """If the running check fails, the waiting call checks itself."""
+    recall = services.recall
+    running, release, calls = threading.Event(), threading.Event(), []
+    original = recall._check_batches
+
+    def first_fails(today, now):
+        calls.append(now)
+        if len(calls) == 1:
+            running.set()
+            release.wait(5)
+            raise RuntimeError("Prüfung abgebrochen")
+        return original(today, now)
+
+    recall._check_batches = first_fails
+    now = clock()
+    outcome = []
+
+    def lead():
+        try:
+            recall.check_all(now.date(), now)
+        except RuntimeError as error:
+            outcome.append(str(error))
+
+    leader = threading.Thread(target=lead)
+    leader.start()
+    running.wait(5)
+    follower = threading.Thread(
+        target=lambda: outcome.append(recall.check_all(now.date(), now))
+    )
+    follower.start()
+    follower.join(0.2)
+    release.set()
+    leader.join(5)
+    follower.join(5)
+    assert len(calls) == 2
+    assert outcome[0] == "Prüfung abgebrochen"
+    assert outcome[1].active_rules > 0

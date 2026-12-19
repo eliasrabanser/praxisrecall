@@ -1,0 +1,22 @@
+@startuml
+!include skin.iuml
+left to right direction
+skinparam ranksep 110
+node "Arbeitsplatz-PC\n(z. B. Empfang, Sprechzimmer)" <<device>> as C {
+  node "Webbrowser" <<executionEnvironment>> as B
+}
+node "Server-Rechner der Praxis" <<device>> as SRV {
+  node "Windows 10/11" <<executionEnvironment>> as OS {
+    artifact "PraxisRecall\n(Anwendungsserver)" as APP
+    artifact "Praxisdatenbank" as DB
+  }
+}
+C -- SRV : <<HTTP>>
+APP ..> DB : <<liest/schreibt>>
+legend bottom
+  Beliebig viele Arbeitsplatz-PCs (1..*) greifen auf genau einen Server-Rechner (1) zu.
+  Prototyp: Server und Browser laufen auf demselben Rechner (localhost);
+  mehrere Arbeitsplätze werden durch getrennte Browsersitzungen simuliert.
+  Ausbaustufe: Betrieb im Praxisnetzwerk mit verschlüsselter Übertragung (HTTPS).
+endlegend
+@enduml

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>mock_regel</title><style>@font-face{font-family:'Plex';src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2');font-weight:400}@font-face{font-family:'Plex';src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format('woff2');font-weight:500}@font-face{font-family:'Plex';src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2');font-weight:600}@font-face{font-family:'PlexMono';src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2');font-weight:400}@font-face{font-family:'PlexMono';src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2');font-weight:500}@font-face{font-family:'PlexMono';src:url(fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2');font-weight:600}@font-face{font-family:'PlexSerif';src:url(fonts/ibm-plex-serif-latin-600-normal.woff2) format('woff2');font-weight:600}@font-face{font-family:'PlexSerif';src:url(fonts/ibm-plex-serif-latin-700-normal.woff2) format('woff2');font-weight:700}
+:root{
+  --page:#ECE6DA; --card:#FDFBF7; --border:#DAD2C3; --rule:#E8E2D6;
+  --ink:#1C2230; --muted:#5C574D;
+  --navy:#1B2640; --navy-active:#34446B; --gold:#D4AE68; --kbd-line:#5D6884; --kbd-ink:#B3BACB; --count:#B3362F;
+  --over:#8E1F1F; --over-bg:#F7DCD6; --due:#6A4A00; --due-bg:#F6E6B8; --plan:#1D4E6B; --plan-bg:#D9E9F2;
+  --gap:#3F4756; --gap-bg:#E4E7EC;
+  --allergy:#A3262A; --allergy-bg:#F5D8D1; --allergy-line:#D9A79E; --allergy-ink:#6B3A35;
+  --r:4px; --shadow:0 1px 2px rgba(40,30,10,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:400 15px/1.45 Plex,Arial,sans-serif}
+.mono{font-family:PlexMono,monospace}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+.rail{background:var(--navy);color:#E9ECF3;padding:26px 10px 20px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:12px;padding:0 12px 30px}
+.mark{width:28px;height:28px;border-radius:3px;background:#FDFBF7;color:var(--navy);display:grid;place-items:center;
+  font:700 16px PlexSerif,serif}
+.brand b{font:700 20px PlexSerif,serif;color:#fff}
+.nav a{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:4px;
+  border-radius:var(--r);color:#E9ECF3;font-size:15px;border-left:4px solid transparent}
+.nav a.on{background:var(--navy-active);border-left-color:var(--gold);color:#fff;font-weight:600}
+.nav .right{display:flex;gap:6px;align-items:center}
+.kbd{font:500 11px PlexMono,monospace;color:var(--kbd-ink);border:1px solid var(--kbd-line);border-radius:3px;padding:0 5px}
+.count{font:600 11.5px Plex;background:var(--count);color:#fff;border-radius:10px;padding:1px 7px}
+.sep{margin:26px 14px 10px;font:600 11px Plex;letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
+.who{margin-top:auto;padding:16px 14px 0;border-top:1px solid #2C3A5C;font-size:13px;color:var(--kbd-ink)}
+.who b{display:block;color:#fff;font-weight:600;font-size:15px;margin-bottom:2px}
+.main{padding:24px 36px 32px}
+.crumb{display:flex;justify-content:space-between;color:var(--muted);font-size:13.5px;margin-bottom:16px}
+h1{font:700 34px/1.15 PlexSerif,serif;margin:0 0 8px}
+.meta{color:var(--muted);font-size:14px}
+.meta .mono{font-size:13.5px}
+.dot{margin:0 8px;color:#9A9385}
+.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r);padding:8px 14px;
+  font:600 14px Plex;border:1px solid var(--navy);color:var(--navy);background:var(--card);white-space:nowrap}
+.btn.fill{background:var(--navy);color:#fff}
+.btn.quiet{border-color:var(--border);color:var(--ink);background:var(--card)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow)}
+.h2{font:600 13px Plex;letter-spacing:.11em;text-transform:uppercase;color:var(--ink);margin:0 0 12px}
+.th{font:600 11.5px Plex;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:5px;font:600 13px Plex;border-radius:10px;padding:2px 9px;white-space:nowrap}
+.chip.over{background:var(--over-bg);color:var(--over)} .chip.due{background:var(--due-bg);color:var(--due)}
+.chip.plan{background:var(--plan-bg);color:var(--plan)} .chip.gap{background:var(--gap-bg);color:var(--gap)}
+.rest{font-size:13px;margin-top:4px} .rest.over{color:var(--over)} .rest.due{color:var(--muted)}
+.sub{color:var(--muted);font-size:13.5px}
+.code{font:400 12.5px PlexMono,monospace;color:var(--muted);letter-spacing:.04em}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--border);margin:20px 0 22px}
+.tabs span{padding:10px 14px;color:var(--muted);font-size:15px;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs span.on{color:var(--ink);font-weight:600;border-bottom-color:var(--navy)}
+.row{display:grid;grid-template-columns:150px 1fr 150px;gap:16px;padding:14px 0;border-top:1px solid var(--rule)}
+.row:first-of-type{border-top:0}
+.date{font:500 14.5px PlexMono,monospace}
+.title{font-weight:600}
+.ico{display:inline-block;flex:none;width:.78em;height:.78em;vertical-align:-.08em;fill:currentColor}
+</style></head><body><div class="app"><aside class="rail"><div class="brand"><div class="mark">P</div><b>PraxisRecall</b></div><nav class="nav"><a class="">Heute<span class="right"><span class="kbd">H</span></span></a><a class="">Benutzer<span class="right"><span class="kbd">B</span></span></a><a class="on">Recall-Regeln<span class="right"><span class="kbd">R</span></span></a><a class="">Zugriffsprotokoll<span class="right"><span class="kbd">Z</span></span></a></nav><div class="who"><b>Thomas Brandt</b>Administration · Abmelden</div></aside>
+<main class="main">
+  <div class="crumb"><span>Recall-Regeln / <span class="mono">RR-03</span></span><span>zuletzt geändert <span class="mono">02.11.2026</span> · T. Brandt</span></div>
+  <h1>Tetanus-Auffrischimpfung</h1>
+  <p style="font:600 19px/1.55 PlexSerif,serif;margin:10px 0 22px;max-width:860px">
+    Für alle Personen <u style="text-decoration-color:var(--gold);text-decoration-thickness:2px">ab 18 Jahren</u> ist die Maßnahme
+    <span class="mono" style="font-size:15px;background:#E3E7F0;padding:1px 6px;border-radius:3px">IMPF_TETANUS</span>
+    <u style="text-decoration-color:var(--gold);text-decoration-thickness:2px">120 Monate</u> nach der letzten dokumentierten Impfung fällig.
+    Fehlt eine Vorimpfung, entsteht der Hinweis „Daten unvollständig“.</p>
+  <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:24px;align-items:start">
+    <section class="card" style="padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <label style="display:block"><span style="display:block;font:600 12.5px Plex;color:var(--muted);margin-bottom:5px">Bezeichnung<span style="color:var(--over)"> *</span></span><div style="border:1px solid var(--border);background:#fff;border-radius:var(--r);padding:9px 11px;">Tetanus-Auffrischimpfung</div></label><label style="display:block"><span style="display:block;font:600 12.5px Plex;color:var(--muted);margin-bottom:5px">Maßnahmen-Code<span style="color:var(--over)"> *</span></span><div style="border:1px solid var(--border);background:#fff;border-radius:var(--r);padding:9px 11px;"><span class="mono">IMPF_TETANUS</span></div></label><label style="display:block"><span style="display:block;font:600 12.5px Plex;color:var(--muted);margin-bottom:5px">Alter ab<span style="color:var(--over)"> *</span></span><div style="border:1px solid var(--border);background:#fff;border-radius:var(--r);padding:9px 11px;"><span class="mono">18</span> Jahre</div></label><label style="display:block"><span style="display:block;font:600 12.5px Plex;color:var(--muted);margin-bottom:5px">Alter bis</span><div style="border:1px solid var(--border);background:#fff;border-radius:var(--r);padding:9px 11px;"><span class="sub">ohne Obergrenze</span></div></label><label style="display:block"><span style="display:block;font:600 12.5px Plex;color:var(--muted);margin-bottom:5px">Geschlecht</span><div style="border:1px solid var(--border);background:#fff;border-radius:var(--r);padding:9px 11px;">alle ▾</div></label><label style="display:block"><span style="display:block;font:600 12.5px Plex;color:var(--muted);margin-bottom:5px">Diagnose (ICD-10-Präfix)</span><div style="border:1px solid var(--border);background:#fff;border-radius:var(--r);padding:9px 11px;"><span class="sub">keine</span></div></label><label style="display:block"><span style="display:block;font:600 12.5px Plex;color:var(--muted);margin-bottom:5px">Intervall<span style="color:var(--over)"> *</span></span><div style="border:1px solid var(--border);background:#fff;border-radius:var(--r);padding:9px 11px;"><span class="mono">120</span> Monate</div></label><label style="display:block"><span style="display:block;font:600 12.5px Plex;color:var(--muted);margin-bottom:5px">Terminart<span style="color:var(--over)"> *</span></span><div style="border:1px solid var(--border);background:#fff;border-radius:var(--r);padding:9px 11px;">Impfung ▾</div></label>
+      <div style="grid-column:1/-1;display:grid;gap:9px;font-size:14.5px">
+        <span>☐ Einmalige Maßnahme im Altersbereich</span><span>☐ Ohne Vorereignis fällig (ab Altersgrenze, bei Diagnoseregeln ab Diagnosedatum + Intervall)</span>
+        <span>☑ Regel aktiv</span></div>
+      <div style="grid-column:1/-1;display:flex;justify-content:flex-end;align-items:center;gap:10px;border-top:1px solid var(--rule);padding-top:16px">
+        <span class="sub" style="margin-right:auto"><span style="color:var(--over)">*</span> Pflichtfeld</span>
+        <span class="btn quiet">Verwerfen</span><span class="btn fill">Regel speichern</span></div>
+    </section>
+    <section class="card" style="padding:20px">
+      <div class="h2">Auswirkung bei Speichern</div>
+      <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:14px">
+        <span style="font:700 46px PlexSerif,serif">48</span><span class="sub">Personen betroffen</span></div>
+      <div style="display:flex;height:12px;border-radius:3px;overflow:hidden;margin-bottom:14px">
+        <span style="flex:7;background:var(--over)"></span><span style="flex:2;background:#B08A2E"></span>
+        <span style="flex:5;background:var(--gap)"></span><span style="flex:34;background:var(--border)"></span></div>
+      <div style="display:grid;grid-template-columns:1fr auto;row-gap:10px;align-items:center">
+        <span class="chip over" style="justify-self:start"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.1 11.2 10.4H.8Z"/></svg>überfällig</span><span class="date">7</span>
+        <span class="chip due" style="justify-self:start"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.7"/></svg>fällig in 30 Tagen</span><span class="date">2</span>
+        <span class="chip gap" style="justify-self:start"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 .3 11.7 6 6 11.7.3 6Z"/></svg>Daten unvollständig</span><span class="date">5</span>
+        <span class="sub">ohne Hinweis</span><span class="date">34</span></div>
+      <p class="sub" style="margin:14px 0 0">Nur Anzahlen; Akteninhalte sind für die Administration nicht sichtbar.</p>
+    </section>
+  </div>
+</main></div></body></html>

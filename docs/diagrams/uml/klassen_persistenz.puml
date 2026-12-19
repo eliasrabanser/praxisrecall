@@ -1,0 +1,85 @@
+@startuml
+' Persistente Klassen und ihre Beziehungen (Architekturdokument, Abbildung 6)
+' Layout mit Graphviz (dot), Gestaltung wie in Phase 1
+!include skin_basis.iuml
+skinparam ClassBorderColor #1D3155
+skinparam ClassBackgroundColor #FBF8F1
+skinparam ClassHeaderBackgroundColor #E2E7EF
+skinparam ClassAttributeIconSize 0
+skinparam defaultFontSize 11
+skinparam nodesep 34
+skinparam ranksep 80
+hide circle
+hide empty members
+left to right direction
+
+class Patient {
+  +first_name : str
+  +last_name : str
+  +birth_date : date
+  +sex : Sex
+  +insurance_type : InsuranceType
+  +insurance_number : str {unique}
+  +address : str [0..1]
+  +phone : str [0..1]
+  +email : str [0..1]
+  +emergency_contact : str [0..1]
+  +search_name : str
+  +created_at : datetime
+}
+class Consent
+class Diagnosis
+class Allergy
+class Medication
+class VitalSign
+class RiskFactor
+class FamilyHistoryEntry
+abstract class PerformedMeasure
+class Vaccination
+class PreventiveExam
+class MeasureRefusal
+class Appointment
+class OfficeHour
+class UserAccount {
+  +username : str {unique}
+  +title : str [0..1]
+  +first_name : str
+  +last_name : str
+  +role : Role
+  +active : bool
+  +password_hash : str
+  +must_change_password : bool
+  +failed_attempts : int
+  +locked_until : datetime [0..1]
+  …
+}
+class RecallRule
+class RecallHint
+class ChangeRecord
+class AccessLogEntry
+class SystemInfo
+
+Consent "0..*" --* "1" Patient
+Diagnosis "0..*" --* "1" Patient
+Allergy "0..*" --* "1" Patient
+Patient "1" *-- "0..*" Medication
+VitalSign "0..*" --* "1" Patient
+Patient "1" *-- "0..*" RiskFactor
+Patient "1" *-- "0..*" FamilyHistoryEntry
+Patient "1" *-- "0..*" PerformedMeasure
+PerformedMeasure <|-- Vaccination
+PerformedMeasure <|-- PreventiveExam
+Patient "1" *-- "0..*" MeasureRefusal
+Patient "1" -- "0..*" Appointment
+Patient "1" -- "0..*" RecallHint
+RecallHint "0..*" -- "1" RecallRule
+RecallHint "0..*" -- "0..1" Appointment
+RecallHint "0..*" -- "0..1" MeasureRefusal
+Medication "0..*" -- "0..1" UserAccount : verordnet\nvon
+Vaccination "0..*" -- "0..1" UserAccount : geimpft\nvon
+MeasureRefusal "0..*" -- "1" UserAccount : aufgeklärt\nvon
+Appointment "0..*" -- "1" UserAccount : behandelnd
+OfficeHour "0..*" --* "1" UserAccount
+ChangeRecord "0..*" -- "1" UserAccount
+AccessLogEntry "0..*" -- "1" UserAccount
+@enduml

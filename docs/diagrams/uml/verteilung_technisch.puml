@@ -1,0 +1,49 @@
+@startuml
+' Technische Verteilung des Prototyps (Architekturdokument, Abbildung 2)
+' Layout mit Graphviz (dot), Gestaltung wie in Phase 1
+!include skin_basis.iuml
+skinparam ComponentBorderColor #1D3155
+skinparam ComponentBackgroundColor #FFFFFF
+skinparam ArrowFontSize 11
+skinparam defaultFontSize 12
+skinparam nodesep 25
+skinparam ranksep 30
+
+node "Server-Rechner der Praxis" <<device>> as SRV {
+  node "Windows 10/11" <<executionEnvironment>> as OS {
+    node "Webbrowser\n(Edge, Chrome, Firefox)" <<executionEnvironment>> as BR
+    node "Python 3.14" <<executionEnvironment>> as PY {
+      component "PraxisRecall-Server" as SERVER {
+        component "Waitress\n(8 Threads)" as WT
+        component "Flask-Anwendung" as APP
+      }
+    }
+    artifact "PraxisRecall.exe" as EXE
+    artifact "praxisrecall.db" <<file>> as DB
+    artifact "secret.key" <<file>> as KEY
+    artifact "backup_folder.txt" <<file>> as BF
+    artifact "praxisrecall.log" <<file>> as LOG
+  }
+}
+node "Sicherungslaufwerk" <<device>> as USB {
+  artifact "praxisrecall-sicherung-\nJJJJ-MM-TT-hhmmss.db" <<file>> as BAK
+}
+
+BR -- PY : <<HTTP>>\n127.0.0.1:5000
+EXE ..> SERVER : <<manifest>>
+WT --> APP : WSGI
+APP ..> DB : <<liest/schreibt>>
+APP ..> KEY : <<liest>>
+APP ..> BF : <<liest/schreibt>>
+APP ..> LOG : <<schreibt>>
+APP ..> BAK : <<schreibt/liest>>
+SRV -- USB : <<USB>>
+
+legend bottom
+  Programmordner mit PraxisRecall.exe: wird beim Update ausgetauscht.
+  Datenverzeichnis %LOCALAPPDATA%\PraxisRecall mit praxisrecall.db, secret.key,
+  backup_folder.txt und logs\praxisrecall.log: bleibt beim Update erhalten (NFA-24).
+  Python 3.14 ist im Programmpaket enthalten. Sicherungslaufwerk z. B. USB-Festplatte.
+  Prototyp: Browser und Server laufen auf demselben Rechner (NFA-07).
+endlegend
+@enduml

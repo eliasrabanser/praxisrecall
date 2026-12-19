@@ -1,0 +1,36 @@
+@startuml
+' Layout mit Graphviz (dot): Linien enden exakt an den Ellipsen
+!include skin_basis.iuml
+left to right direction
+skinparam FileBackgroundColor #FBF8F1
+skinparam FileBorderColor #1D3155
+skinparam ranksep 90
+skinparam nodesep 80
+skinparam rectangle<<extern>> {
+  BorderStyle dashed
+  BorderColor #8A8F99
+  FontColor #55606F
+  BackgroundColor #EFE9DD
+}
+actor "Patient:in" as P
+actor "MFA" as M
+actor "Ärzt:in" as A
+actor "Administration" as AD
+rectangle "Systemgrenze" #line.dashed {
+  rectangle "<b>PraxisRecall</b>\n\nKrankenakte · Kalender\nRecall-Engine · Protokolle" as S #DCE3EE
+}
+file "JSON-Export\nder Patientenakte\n(zur Auskunft an\nPatient:innen)" as J
+rectangle "Telematikinfrastruktur\n(E-Rezept, eAU, ePA)" <<extern>> as TI
+rectangle "Abrechnungssystem\nder KV" <<extern>> as KVS
+rectangle "Labor- und\nFacharztsysteme" <<extern>> as LAB
+rectangle "SMS- und\nE-Mail-Dienste" <<extern>> as SMS
+A --> S : dokumentiert Behandlungen,\nprüft Fälligkeiten
+M --> S : pflegt Stammdaten,\nvergibt Termine
+AD "verwaltet Benutzer\nund Recall-Regeln" -right-> S
+P ..> M : vereinbart Termine\n(indirekt, kein\nSystemzugang)
+S --> J : erzeugt
+S ..> TI : nicht angebunden
+S ..> KVS : nicht angebunden
+S ..> LAB : nicht angebunden
+S ..> SMS : nicht angebunden
+@enduml

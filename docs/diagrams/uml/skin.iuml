@@ -1,0 +1,3 @@
+' Smetana-Layout (in PlantUML enthalten) + gemeinsame Gestaltung
+!pragma layout smetana
+!include skin_basis.iuml

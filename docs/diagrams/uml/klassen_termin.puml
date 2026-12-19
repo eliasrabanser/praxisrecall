@@ -1,0 +1,107 @@
+@startuml
+' Klassen der Terminvergabe (Architekturdokument, Abbildung 5)
+' Layout mit Graphviz (dot), Gestaltung wie in Phase 1
+!include skin_basis.iuml
+skinparam ClassBorderColor #1D3155
+skinparam ClassBackgroundColor #FBF8F1
+skinparam ClassHeaderBackgroundColor #E2E7EF
+skinparam ClassAttributeIconSize 0
+skinparam PackageBorderColor #1D3155
+skinparam PackageBackgroundColor #FFFFFF
+skinparam defaultFontSize 11
+skinparam nodesep 30
+skinparam ranksep 40
+hide circle
+hide empty members
+
+package "web" {
+  class calendar <<utility>> {
+    +view() : str
+    +grid() : str
+    +new_appointment() : str | Response
+    +cancel(appointment_id : int) : Response
+    -_hint() : BookingHint [0..1]
+  }
+}
+
+package "services" {
+  class CalendarService {
+    +week(doctor_id : int, day : date) : CalendarView
+    +day(day : date, doctor_id : int [0..1]) : CalendarView
+    +book(user_id : int, entered : dict) : AppointmentView
+    +cancel(user_id : int, appointment_id : int,
+    {method}      expected : int)
+    -{static} _problem(timing : AppointmentTime,
+    {method}      day_slots : list, busy : list,
+    {method}      doctor : UserAccount) : str [0..1]
+    -_log(session : Session, user_id : int,
+    {method}      entry : Appointment, before : dict [0..1],
+    {method}      now : datetime)
+    {method} …
+  }
+  class AppointmentConflictError {
+    +requested : AppointmentTime
+    +suggestion : datetime [0..1]
+    +office_hours : list
+    +busy : list
+    +/suggestion_end : datetime [0..1]
+  }
+}
+
+package "domain" {
+  class appointments <<utility>> {
+    +check_appointment_time(entered : dict,
+    {method}      now : datetime) : tuple
+    +fits_office_hours(start : datetime, end : datetime,
+    {method}      slots : list) : bool
+    +overlaps(first_start : datetime, first_end : datetime,
+    {method}      second_start : datetime, second_end : datetime) : bool
+    +next_free_start(day : date, minutes : int, slots : list,
+    {method}      busy : list, not_before : datetime) : datetime [0..1]
+  }
+  class AppointmentTime <<dataclass>> {
+    +start : datetime
+    +minutes : int
+    +/end : datetime
+  }
+  class TimeSlot <<dataclass>> {
+    +start : time
+    +end : time
+    +on(day : date) : tuple
+  }
+  class DomainError {
+    +message : str
+  }
+}
+
+package "persistence" {
+  class Appointment {
+    +starts_at : datetime
+    +duration_minutes : int
+    +kind : AppointmentKind
+    +status : AppointmentStatus
+    +created_at : datetime
+  }
+  class OfficeHour {
+    +doctor_id : int
+    +weekday : int
+    +starts : time
+    +ends : time
+  }
+  class Patient
+  class UserAccount
+}
+
+calendar .down.> CalendarService : <<use>>
+CalendarService .right.> AppointmentConflictError : <<use>>
+CalendarService .down.> appointments : <<use>>
+CalendarService .down.> Appointment : <<use>>
+CalendarService .down.> OfficeHour : <<use>>
+AppointmentConflictError -up-|> DomainError
+AppointmentConflictError -down-> "1" AppointmentTime : +requested
+appointments .down.> TimeSlot : <<use>>
+appointments .down.> AppointmentTime : <<use>>
+Appointment "0..*" -down-> "1" Patient : +patient
+Appointment "0..*" -down-> "1" UserAccount : +doctor
+Appointment -[hidden]down- OfficeHour
+@enduml

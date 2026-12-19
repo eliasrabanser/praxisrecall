@@ -1,0 +1,71 @@
+@startuml
+' Fälligkeitsübersicht mit Recall-Prüfung in Teilschritten (Architekturdokument, Abbildung 8)
+!include skin_basis.iuml
+skinparam ParticipantBorderColor #1D3155
+skinparam ParticipantBackgroundColor #F6F1E7
+skinparam ParticipantFontSize 12
+skinparam SequenceLifeLineBorderColor #1D3155
+skinparam SequenceLifeLineBackgroundColor #FBF8F1
+skinparam SequenceGroupBorderColor #1D3155
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam SequenceGroupBackgroundColor #E2E7EF
+skinparam ArrowFontSize 11
+skinparam defaultFontSize 12
+skinparam responseMessageBelowArrow true
+hide footbox
+
+actor "Ärzt:in" as U
+participant ":Browser" as B
+participant "due" as V <<utility>>
+participant ":RecallService" as RS
+participant ":UnitOfWork" as UOW
+participant ":WriteQueue" as WQ
+participant "recall_check" as RC <<utility>>
+
+U -> B : Fälligkeitsübersicht\n(D09) öffnen
+B -> V : GET /faelligkeiten
+activate V
+V -> RS : due_list(user_id, category, page)
+activate RS
+RS -> RS : check_all(today, now)
+activate RS
+alt keine Prüfung aktiv
+  RS -> RS : _check_batches(today, now)
+  activate RS
+  RS -> UOW : ~__enter__() lesend
+  note right of UOW : BEGIN DEFERRED
+  RS -> UOW : Kennungen aller Personen laden
+  RS -> UOW : ~__exit__()
+  loop je 500 Personen
+    RS -> UOW : ~__enter__() schreibend
+    activate UOW
+    UOW -> WQ : enter(timeout)
+    UOW <-- WQ : True
+    note right of UOW : BEGIN IMMEDIATE
+    deactivate UOW
+    RS -> RC : run_check(session, today,\nnow, batch)
+    RS <-- RC : CheckResult
+    RS -> UOW : ~__exit__()
+    activate UOW
+    note right of UOW : COMMIT
+    UOW -> WQ : leave()
+    note right of WQ : nächster Schreiber\nan der Reihe
+    deactivate UOW
+  end
+  RS -> RS : flight.done.set()
+  deactivate RS
+else Prüfung läuft bereits
+  RS -> RS : flight.done.wait()
+  note right of RS : Ergebnis der laufenden\nPrüfung übernehmen
+end
+deactivate RS
+RS -> UOW : schreibend: add_access_entry(\nVIEWED_DUE_LIST)
+RS -> UOW : ~__enter__() lesend
+RS -> RC : hint_views(session, today)
+RS <-- RC : hints
+RS -> UOW : ~__exit__()
+V <-- RS : DueList
+deactivate RS
+B <-- V : D09 mit Kategorie und\nSeite (50 Hinweise)
+deactivate V
+@enduml

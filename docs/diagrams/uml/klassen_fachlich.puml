@@ -1,0 +1,169 @@
+@startuml
+!include skin.iuml
+skinparam ClassBorderColor #1D3155
+skinparam ClassBackgroundColor #FBF8F1
+skinparam ClassHeaderBackgroundColor #E2E7EF
+skinparam ClassAttributeIconSize 0
+skinparam defaultFontSize 11
+skinparam nodesep 18
+skinparam ranksep 35
+hide methods
+hide circle
+left to right direction
+
+class Patient {
+  vorname : String
+  nachname : String
+  geburtsdatum : Date
+  geschlecht : Geschlecht
+  versicherungsart : Versicherungsart
+  versichertennummer : String
+  adresse : String [0..1]
+  telefon : String [0..1]
+  email : String [0..1]
+  notfallkontakt : String [0..1]
+  /alter : Integer
+}
+class Einwilligung {
+  kanal : Kontaktkanal
+  erteiltAm : Date
+  widerrufenAm : Date [0..1]
+}
+class Diagnose {
+  icd10Code : String
+  bezeichnung : String
+  art : Diagnoseart
+  festgestelltAm : Date
+  abgeschlossenAm : Date [0..1]
+}
+class Allergie {
+  ausloeser : String
+  reaktion : String [0..1]
+  erfasstAm : Date
+  aufgehobenAm : Date [0..1]
+}
+class Medikation {
+  wirkstoff : String
+  dosierung : String
+  einnahmeschema : String
+  startdatum : Date
+  enddatum : Date [0..1]
+  externeStelle : String [0..1]
+}
+class Vitalwert {
+  gemessenAm : DateTime
+  groesseCm : Real [0..1]
+  gewichtKg : Real [0..1]
+  blutdruckSys : Integer [0..1]
+  blutdruckDia : Integer [0..1]
+  /bmi : Real [0..1]
+}
+class Risikofaktor {
+  art : Risikofaktorart
+  menge : Integer
+  seit : Date [0..1]
+  /packungsjahre : Real [0..1]
+}
+class Familienanamnese {
+  verwandtschaft : Verwandtschaft
+  erkrankung : ErkrankungInDerFamilie
+  bezeichnung : String [0..1]
+  erkrankungsalter : Integer [0..1]
+  erfasstAm : Date
+  aufgehobenAm : Date [0..1]
+}
+class Ablehnung {
+  massnahmeCode : String
+  abgelehntAm : Date
+  wiedervorlageAm : Date
+  aufklaerung : String
+  zurueckgenommenAm : Date [0..1]
+}
+abstract class DurchgefuehrteMassnahme {
+  massnahmeCode : String
+  datum : Date
+}
+class Impfung {
+  impfstoff : String
+  chargennummer : String [0..1]
+  externeStelle : String [0..1]
+}
+class Vorsorgeuntersuchung {
+  ergebnis : String
+}
+class Termin {
+  beginn : DateTime
+  dauerMinuten : Integer
+  terminart : Terminart
+  status : Terminstatus
+}
+class Benutzer {
+  benutzername : String
+  titel : String [0..1]
+  vorname : String
+  nachname : String
+  rolle : Rolle
+  aktiv : Boolean
+  tastenkuerzel : Boolean
+}
+class Sprechzeit {
+  wochentag : Integer
+  von : Time
+  bis : Time
+}
+class RecallRegel {
+  bezeichnung : String
+  massnahmeCode : String
+  alterVon : Integer
+  alterBis : Integer [0..1]
+  geschlecht : Geschlecht [0..1]
+  icd10Praefix : String [0..1]
+  intervallMonate : Integer [0..1]
+  einmalig : Boolean
+  erstfaelligOhneVorereignis : Boolean
+  terminart : Terminart
+  aktiv : Boolean
+}
+class Faelligkeitshinweis {
+  typ : Hinweistyp
+  faelligAm : Date [0..1]
+  status : Hinweisstatus
+  begruendung : String
+}
+class Aenderungseintrag {
+  zeitpunkt : DateTime
+  objekttyp : String
+  objektId : Integer
+  alterInhalt : String [0..1]
+  neuerInhalt : String
+}
+class Zugriffsprotokolleintrag {
+  zeitpunkt : DateTime
+  aktion : String
+}
+
+Patient "1" *-- "0..*" Einwilligung
+Patient "1" *-- "0..*" Diagnose
+Patient "1" *-- "0..*" Allergie
+Patient "1" *-- "0..*" Medikation
+Patient "1" *-- "0..*" Vitalwert
+Patient "1" *-- "0..*" Risikofaktor
+Patient "1" *-- "0..*" Familienanamnese
+Patient "1" *-- "0..*" DurchgefuehrteMassnahme
+Patient "1" *-- "0..*" Ablehnung
+DurchgefuehrteMassnahme <|-- Impfung
+DurchgefuehrteMassnahme <|-- Vorsorgeuntersuchung
+Patient "1" -- "0..*" Termin : hat >
+Termin "0..*" -- "1" Benutzer : behandelnd >
+Benutzer "1" *-- "0..*" Sprechzeit
+Medikation "0..*" -- "0..1" Benutzer : verordnet von >
+Faelligkeitshinweis "0..*" -- "1" Patient : betrifft >
+RecallRegel "1" -- "0..*" Faelligkeitshinweis : erzeugt >
+Faelligkeitshinweis "0..1" -- "0..1" Termin : eingeplant durch >
+Faelligkeitshinweis "0..*" -- "0..1" Ablehnung : abgelehnt durch >
+Ablehnung "0..*" -- "1" Benutzer : aufgeklärt von >
+Aenderungseintrag "0..*" -up- "1" Benutzer : geändert von >
+Zugriffsprotokolleintrag "0..*" -up- "1" Benutzer : ausgeführt von >
+Zugriffsprotokolleintrag "0..*" -- "0..1" Patient : betrifft >
+Impfung "0..*" -left- "0..1" Benutzer : verantwortet von >
+@enduml

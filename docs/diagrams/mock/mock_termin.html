@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>mock_termin</title><style>@font-face{font-family:'Plex';src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2');font-weight:400}@font-face{font-family:'Plex';src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format('woff2');font-weight:500}@font-face{font-family:'Plex';src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2');font-weight:600}@font-face{font-family:'PlexMono';src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2');font-weight:400}@font-face{font-family:'PlexMono';src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2');font-weight:500}@font-face{font-family:'PlexMono';src:url(fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2');font-weight:600}@font-face{font-family:'PlexSerif';src:url(fonts/ibm-plex-serif-latin-600-normal.woff2) format('woff2');font-weight:600}@font-face{font-family:'PlexSerif';src:url(fonts/ibm-plex-serif-latin-700-normal.woff2) format('woff2');font-weight:700}
+:root{
+  --page:#ECE6DA; --card:#FDFBF7; --border:#DAD2C3; --rule:#E8E2D6;
+  --ink:#1C2230; --muted:#5C574D;
+  --navy:#1B2640; --navy-active:#34446B; --gold:#D4AE68; --kbd-line:#5D6884; --kbd-ink:#B3BACB; --count:#B3362F;
+  --over:#8E1F1F; --over-bg:#F7DCD6; --due:#6A4A00; --due-bg:#F6E6B8; --plan:#1D4E6B; --plan-bg:#D9E9F2;
+  --gap:#3F4756; --gap-bg:#E4E7EC;
+  --allergy:#A3262A; --allergy-bg:#F5D8D1; --allergy-line:#D9A79E; --allergy-ink:#6B3A35;
+  --r:4px; --shadow:0 1px 2px rgba(40,30,10,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:400 15px/1.45 Plex,Arial,sans-serif}
+.mono{font-family:PlexMono,monospace}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+.rail{background:var(--navy);color:#E9ECF3;padding:26px 10px 20px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:12px;padding:0 12px 30px}
+.mark{width:28px;height:28px;border-radius:3px;background:#FDFBF7;color:var(--navy);display:grid;place-items:center;
+  font:700 16px PlexSerif,serif}
+.brand b{font:700 20px PlexSerif,serif;color:#fff}
+.nav a{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:4px;
+  border-radius:var(--r);color:#E9ECF3;font-size:15px;border-left:4px solid transparent}
+.nav a.on{background:var(--navy-active);border-left-color:var(--gold);color:#fff;font-weight:600}
+.nav .right{display:flex;gap:6px;align-items:center}
+.kbd{font:500 11px PlexMono,monospace;color:var(--kbd-ink);border:1px solid var(--kbd-line);border-radius:3px;padding:0 5px}
+.count{font:600 11.5px Plex;background:var(--count);color:#fff;border-radius:10px;padding:1px 7px}
+.sep{margin:26px 14px 10px;font:600 11px Plex;letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
+.who{margin-top:auto;padding:16px 14px 0;border-top:1px solid #2C3A5C;font-size:13px;color:var(--kbd-ink)}
+.who b{display:block;color:#fff;font-weight:600;font-size:15px;margin-bottom:2px}
+.main{padding:24px 36px 32px}
+.crumb{display:flex;justify-content:space-between;color:var(--muted);font-size:13.5px;margin-bottom:16px}
+h1{font:700 34px/1.15 PlexSerif,serif;margin:0 0 8px}
+.meta{color:var(--muted);font-size:14px}
+.meta .mono{font-size:13.5px}
+.dot{margin:0 8px;color:#9A9385}
+.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r);padding:8px 14px;
+  font:600 14px Plex;border:1px solid var(--navy);color:var(--navy);background:var(--card);white-space:nowrap}
+.btn.fill{background:var(--navy);color:#fff}
+.btn.quiet{border-color:var(--border);color:var(--ink);background:var(--card)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow)}
+.h2{font:600 13px Plex;letter-spacing:.11em;text-transform:uppercase;color:var(--ink);margin:0 0 12px}
+.th{font:600 11.5px Plex;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:5px;font:600 13px Plex;border-radius:10px;padding:2px 9px;white-space:nowrap}
+.chip.over{background:var(--over-bg);color:var(--over)} .chip.due{background:var(--due-bg);color:var(--due)}
+.chip.plan{background:var(--plan-bg);color:var(--plan)} .chip.gap{background:var(--gap-bg);color:var(--gap)}
+.rest{font-size:13px;margin-top:4px} .rest.over{color:var(--over)} .rest.due{color:var(--muted)}
+.sub{color:var(--muted);font-size:13.5px}
+.code{font:400 12.5px PlexMono,monospace;color:var(--muted);letter-spacing:.04em}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--border);margin:20px 0 22px}
+.tabs span{padding:10px 14px;color:var(--muted);font-size:15px;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs span.on{color:var(--ink);font-weight:600;border-bottom-color:var(--navy)}
+.row{display:grid;grid-template-columns:150px 1fr 150px;gap:16px;padding:14px 0;border-top:1px solid var(--rule)}
+.row:first-of-type{border-top:0}
+.date{font:500 14.5px PlexMono,monospace}
+.title{font-weight:600}
+.ico{display:inline-block;flex:none;width:.78em;height:.78em;vertical-align:-.08em;fill:currentColor}
+</style></head><body><div class="app"><aside class="rail"><div class="brand"><div class="mark">P</div><b>PraxisRecall</b></div><nav class="nav"><a class="">Heute<span class="right"><span class="kbd">H</span></span></a><a class="">Patient:innen<span class="right"><span class="kbd">P</span></span></a><a class="on">Kalender<span class="right"><span class="kbd">K</span></span></a><a class="">Fälligkeiten<span class="right"><span class="count">12</span><span class="kbd">F</span></span></a><div class="sep">Zuletzt geöffnet</div><a>Berger, Anna</a><a>Hoffmann, Klaus</a><a>Yilmaz, Murat</a></nav><div class="who"><b>Laura Weber</b>MFA · Abmelden</div></aside>
+<main class="main" style="position:relative">
+  <div class="crumb"><span>Kalender · Dr. Keller</span><span>Woche 47</span></div>
+  <h1>Woche vom 16. November</h1>
+  <div style="margin-top:18px"><div class="card" style="position:relative;height:540px;overflow:hidden"><div style="position:absolute;left:64px;top:0;width:150px;height:100%;border-left:1px solid var(--rule)"><div style="padding:9px 10px;font-weight:600;font-size:13.5px;border-bottom:1px solid var(--border)">Mo 16.11.</div></div><div style="position:absolute;left:214px;top:0;width:150px;height:100%;border-left:1px solid var(--rule)"><div style="padding:9px 10px;font-weight:600;font-size:13.5px;border-bottom:1px solid var(--border)">Di 17.11.</div></div><div style="position:absolute;left:364px;top:0;width:150px;height:100%;border-left:1px solid var(--rule)"><div style="padding:9px 10px;font-weight:600;font-size:13.5px;border-bottom:1px solid var(--border)">Mi 18.11.</div></div><div style="position:absolute;left:514px;top:0;width:150px;height:100%;border-left:1px solid var(--rule)"><div style="padding:9px 10px;font-weight:600;font-size:13.5px;border-bottom:1px solid var(--border)">Do 19.11.</div></div><div style="position:absolute;left:664px;top:0;width:150px;height:100%;border-left:1px solid var(--rule)"><div style="padding:9px 10px;font-weight:600;font-size:13.5px;border-bottom:1px solid var(--border)">Fr 20.11.</div></div><div class="mono" style="position:absolute;left:12px;top:38px;color:var(--muted);font-size:12.5px">08:00</div><div style="position:absolute;left:64px;right:0;top:38px;border-top:1px solid var(--rule)"></div><div class="mono" style="position:absolute;left:12px;top:156px;color:var(--muted);font-size:12.5px">09:00</div><div style="position:absolute;left:64px;right:0;top:156px;border-top:1px solid var(--rule)"></div><div class="mono" style="position:absolute;left:12px;top:274px;color:var(--muted);font-size:12.5px">10:00</div><div style="position:absolute;left:64px;right:0;top:274px;border-top:1px solid var(--rule)"></div><div class="mono" style="position:absolute;left:12px;top:392px;color:var(--muted);font-size:12.5px">11:00</div><div style="position:absolute;left:64px;right:0;top:392px;border-top:1px solid var(--rule)"></div><div style="position:absolute;left:68px;width:142px;top:38.0px;height:35.940000000000005px;background:#E3E7F0;border-left:3px solid var(--navy);border-radius:3px;padding:3px 7px;font-size:12px;overflow:hidden">Akutsprechstunde</div><div style="position:absolute;left:68px;width:142px;top:156.0px;height:56.0px;background:#E3E7F0;border-left:3px solid var(--navy);border-radius:3px;padding:3px 7px;font-size:12px;overflow:hidden">Check-up</div><div style="position:absolute;left:218px;width:142px;top:97.0px;height:35.940000000000005px;background:#E3E7F0;border-left:3px solid var(--navy);border-radius:3px;padding:3px 7px;font-size:12px;overflow:hidden">Kontrolle</div><div style="position:absolute;left:368px;width:142px;top:156.0px;height:35.940000000000005px;background:#E3E7F0;border-left:3px solid var(--navy);border-radius:3px;padding:3px 7px;font-size:12px;overflow:hidden">Kontrolle · Hoffmann</div><div style="position:absolute;left:368px;width:142px;top:38.0px;height:56.0px;background:#E3E7F0;border-left:3px solid var(--navy);border-radius:3px;padding:3px 7px;font-size:12px;overflow:hidden">Check-up</div><div style="position:absolute;left:368px;width:142px;top:274.0px;height:26.5px;background:#E3E7F0;border-left:3px solid var(--navy);border-radius:3px;padding:3px 7px;font-size:12px;overflow:hidden">Akut</div><div style="position:absolute;left:518px;width:142px;top:76.94000000000001px;height:56.0px;background:#E3E7F0;border-left:3px solid var(--navy);border-radius:3px;padding:3px 7px;font-size:12px;overflow:hidden">Kontrolle</div><div style="position:absolute;left:668px;width:142px;top:215.0px;height:35.940000000000005px;background:#E3E7F0;border-left:3px solid var(--navy);border-radius:3px;padding:3px 7px;font-size:12px;overflow:hidden">Impfung</div><div style="position:absolute;left:218px;width:142px;top:303.5px;height:56.0px;background:#E3E7F0;border-left:3px solid var(--navy);border-radius:3px;padding:3px 7px;font-size:12px;overflow:hidden">Check-up</div><div style="position:absolute;left:518px;width:142px;top:333.0px;height:35.940000000000005px;background:#E3E7F0;border-left:3px solid var(--navy);border-radius:3px;padding:3px 7px;font-size:12px;overflow:hidden">Akut</div></div></div>
+  <div style="position:absolute;inset:0;background:rgba(27,38,64,.40)"></div>
+  <aside style="position:absolute;top:0;right:0;bottom:0;width:520px;background:var(--card);border-left:1px solid var(--border);
+         padding:26px 30px;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline"><h1 style="font-size:26px">Termin anlegen</h1>
+      <span class="sub">Esc schließt</span></div>
+    <div style="padding:10px 12px;background:var(--page);border:1px solid var(--border);border-radius:var(--r);font-size:14px;display:flex;gap:10px;align-items:center">
+      <span class="chip over"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.1 11.2 10.4H.8Z"/></svg>überfällig</span><span>Aus dem Hinweis <b>Tetanus-Auffrischimpfung</b> · seit <span class="mono">12.03.2025</span></span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <label style="display:block"><span style="display:block;font:600 12.5px Plex;color:var(--muted);margin-bottom:5px">Patient:in<span style="color:var(--over)"> *</span></span><div style="border:1px solid var(--border);background:#fff;border-radius:var(--r);padding:9px 11px;background:var(--page)">Berger, Anna <span class="sub">· 58 J.</span></div></label><label style="display:block"><span style="display:block;font:600 12.5px Plex;color:var(--muted);margin-bottom:5px">Terminart<span style="color:var(--over)"> *</span></span><div style="border:1px solid var(--border);background:#fff;border-radius:var(--r);padding:9px 11px;background:var(--page)">Impfung</div></label><label style="display:block"><span style="display:block;font:600 12.5px Plex;color:var(--muted);margin-bottom:5px">Ärzt:in<span style="color:var(--over)"> *</span></span><div style="border:1px solid var(--border);background:#fff;border-radius:var(--r);padding:9px 11px;">Dr. Sabine Keller ▾</div></label><label style="display:block"><span style="display:block;font:600 12.5px Plex;color:var(--muted);margin-bottom:5px">Datum<span style="color:var(--over)"> *</span></span><div style="border:1px solid var(--border);background:#fff;border-radius:var(--r);padding:9px 11px;"><span class="mono">18.11.2026</span></div></label><label style="display:block"><span style="display:block;font:600 12.5px Plex;color:var(--muted);margin-bottom:5px">Beginn<span style="color:var(--over)"> *</span></span><div style="border:1px solid var(--border);background:#fff;border-radius:var(--r);padding:9px 11px;border:2px solid var(--over)"><span class="mono">09:00</span></div></label><label style="display:block"><span style="display:block;font:600 12.5px Plex;color:var(--muted);margin-bottom:5px">Dauer<span style="color:var(--over)"> *</span></span><div style="border:1px solid var(--border);background:#fff;border-radius:var(--r);padding:9px 11px;"><span class="mono">15</span> Minuten ▾</div></label>
+    </div>
+    <div style="border-top:1px solid var(--rule);padding-top:14px">
+      <div style="color:var(--over);font-weight:600;font-size:14px"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.1 11.2 10.4H.8Z"/></svg> Überschneidung mit „Kontrolle · Hoffmann“, <span class="mono">09:00–09:20</span></div>
+      <div style="position:relative;height:88px;width:460px;margin-top:8px"><div class="mono" style="position:absolute;left:0px;top:0;font-size:11px;color:var(--muted)">08:00</div><div class="mono" style="position:absolute;left:74.0px;top:0;font-size:11px;color:var(--muted)">08:30</div><div class="mono" style="position:absolute;left:166.0px;top:0;font-size:11px;color:var(--muted)">09:00</div><div class="mono" style="position:absolute;left:258.0px;top:0;font-size:11px;color:var(--muted)">09:30</div><div class="mono" style="position:absolute;left:350.0px;top:0;font-size:11px;color:var(--muted)">10:00</div><div class="mono" style="position:absolute;left:422px;top:0;font-size:11px;color:var(--muted)">10:30</div><div style="position:absolute;left:0.0px;width:92.0px;top:20px;height:30px;background:#E3E7F0;border-left:3px solid var(--navy);border-radius:3px;font-size:11.5px;padding:6px;overflow:hidden;white-space:nowrap">Check-up</div><div style="position:absolute;left:184.0px;width:61.27200000000005px;top:20px;height:30px;background:#E3E7F0;border-left:3px solid var(--navy);border-radius:3px;font-size:11.5px;padding:6px;overflow:hidden;white-space:nowrap">Kontrolle</div><div style="position:absolute;left:368.0px;width:46.0px;top:20px;height:30px;background:#E3E7F0;border-left:3px solid var(--navy);border-radius:3px;font-size:11.5px;padding:6px;overflow:hidden;white-space:nowrap">Akut</div><div style="position:absolute;left:184.0px;width:46.0px;top:56px;height:24px;border:2px dashed var(--over);background:var(--over-bg);border-radius:3px;font:600 11px Plex;padding:2px 3px;white-space:nowrap;overflow:hidden;color:var(--over);display:flex;align-items:center;gap:3px"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.1 11.2 10.4H.8Z"/></svg>neu</div><div style="position:absolute;left:245.27200000000005px;width:46.0px;top:56px;height:24px;border:2px solid var(--plan);background:var(--plan-bg);border-radius:3px;font:600 11px Plex;padding:2px 3px;white-space:nowrap;overflow:hidden;color:var(--plan);display:flex;align-items:center;gap:3px"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.7 6.4 4.7 9.3 10.3 2.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>frei</div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+        <span style="font-size:14px">Nächstes freies Fenster: <b class="mono" style="font-weight:600">09:20–09:35</b></span>
+        <span class="btn">Vorschlag übernehmen</span></div>
+    </div>
+    <div style="margin-top:auto;display:flex;justify-content:flex-end;align-items:center;gap:10px">
+      <span class="sub" style="margin-right:auto"><span style="color:var(--over)">*</span> Pflichtfeld</span>
+      <span class="btn quiet">Abbrechen</span><span class="btn fill">Termin speichern</span></div>
+  </aside>
+</main></div></body></html>

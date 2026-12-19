@@ -1,0 +1,25 @@
+' Gemeinsame Gestaltung aller UML-Diagramme (ohne Wahl der Layout-Engine)
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam dpi 200
+skinparam ArrowColor #1D3155
+skinparam ArrowFontSize 11
+skinparam ActorBorderColor #1D3155
+skinparam ActorBackgroundColor #FFFFFF
+skinparam UsecaseBorderColor #1D3155
+skinparam UsecaseBackgroundColor #F6F1E7
+skinparam RectangleBorderColor #1D3155
+skinparam RectangleBackgroundColor #FFFFFF
+skinparam NodeBorderColor #1D3155
+skinparam NodeBackgroundColor #F6F1E7
+skinparam ArtifactBorderColor #1D3155
+skinparam ArtifactBackgroundColor #FFFFFF
+skinparam DatabaseBorderColor #1D3155
+skinparam DatabaseBackgroundColor #FFFFFF
+skinparam NoteBorderColor #B8945A
+skinparam NoteBackgroundColor #FBF8F1
+skinparam LegendBorderColor #B8945A
+skinparam LegendBackgroundColor #FFFFFF
+skinparam Padding 2
+title <size:4> </size>

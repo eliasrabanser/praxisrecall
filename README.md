@@ -6,7 +6,7 @@ Webbasierte Praxisverwaltung mit regelbasiertem Recall-System für kleine Hausar
 
 ## Programmpaket starten
 
-1. `PraxisRecall-windows.zip` entpacken.
+1. `PraxisRecall-windows.zip` auf der Seite „Releases“ des Repositorys herunterladen und entpacken. Der Stand der Übergabe von Phase 2 trägt den Namen `phase-2`.
 2. `PraxisRecall\PraxisRecall.exe` per Doppelklick starten. Ein Konsolenfenster zeigt Adresse und Datenpfad, der Browser öffnet die Startseite.
 3. Zum Beenden das Konsolenfenster schließen.
 
@@ -115,6 +115,8 @@ packaging/       Programmsymbol
 - `docs/nachweise/eingabehilfe.md` – Prüfung der Eingabehilfe für Datum und Uhrzeit (Ä-31)
 - `docs/nachweise/tastenkuerzel.md` – Prüfung der Tastenkürzel mit echten Tastendrücken (Ä-05)
 - `docs/nachweise/lasttest.md` – Messung mit 10.000 Personen und zehn gleichzeitigen Sitzungen (NFA-25, AE-41)
+- `docs/diagrams/README.md` – Quellen aller Abbildungen der Projektdokumente und ihre Reproduktion
+- `docs/abgaben/` – Dokumente der Übergaben als PDF
 - `THIRD_PARTY_NOTICES.md` – verwendete Bibliotheken, Werkzeuge, Schriften und ihre Lizenzen
 
 Konventionen nach NFA-23: Bezeichner, Kommentare und Docstrings englisch, Texte der Oberfläche deutsch.

@@ -1,0 +1,57 @@
+@startuml
+!include skin.iuml
+skinparam ActivityBorderColor #1D3155
+skinparam ActivityBackgroundColor #F6F1E7
+skinparam ActivityDiamondBorderColor #1D3155
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam ActivityFontSize 12
+skinparam ActivityDiamondFontSize 11
+start
+:Prüfung anstoßen\n(Fälligkeitsübersicht, Akte öffnen\noder Änderung an Akte, Termin, Regel);
+:Aktive Recall-Regeln laden\nund Stichtag festlegen;
+while (Weitere Patient:in zu prüfen?) is ([ja])
+  :Alter zum Stichtag berechnen;
+  while (Weitere aktive Regel?) is ([ja])
+    if (Regel anwendbar?\n(Alter, Geschlecht, Diagnose)) then ([ja])
+      :Letzte Maßnahme mit\npassendem Code suchen;
+      if (Vorereignis dokumentiert?) then ([ja])
+        if (Regel einmalig?) then ([ja])
+          :Ergebnis: erledigt;
+        else ([nein])
+          :Fälligkeitsdatum =\nVorereignis + Intervall,\nfrühestens Erreichen\nder Altersgrenze;
+        endif
+      else ([nein])
+        if (Erstfälligkeit ohne\nVorereignis zulässig?) then ([ja])
+          :Fälligkeitsdatum =\nDiagnose + Intervall\nbzw. Erreichen\nder Altersgrenze;
+        else ([nein])
+          :Ergebnis: Daten unvollständig;
+        endif
+      endif
+      if (Fälligkeitsdatum ermittelt?) then ([ja])
+        if (Fälligkeitsdatum ≤\nStichtag + Vorlauf?) then ([ja])
+          if (Mit geplantem künftigem\nTermin verknüpft?) then ([ja])
+            :Status „eingeplant“;
+          else ([nein])
+            if (Gilt eine Ablehnung\nder Maßnahme?) then ([ja])
+              :Status „abgelehnt“;
+            else ([nein])
+              :Status „offen“;
+            endif
+          endif
+          :Hinweis „fällig“ bzw. „überfällig“\nmit Begründung speichern;
+        else ([nein])
+        endif
+      else ([nein])
+        if (Daten unvollständig?) then ([ja])
+          :Hinweis „Daten unvollständig“\nmit Begründung speichern;
+        else ([nein])
+        endif
+      endif
+    else ([nein])
+    endif
+  endwhile ([nein])
+endwhile ([nein])
+:Nicht mehr zutreffende\noffene Hinweise schließen;
+:Hinweise nach Fälligkeit\nsortiert anzeigen;
+stop
+@enduml

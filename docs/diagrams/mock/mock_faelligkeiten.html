@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>mock_faelligkeiten</title><style>@font-face{font-family:'Plex';src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2');font-weight:400}@font-face{font-family:'Plex';src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format('woff2');font-weight:500}@font-face{font-family:'Plex';src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2');font-weight:600}@font-face{font-family:'PlexMono';src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2');font-weight:400}@font-face{font-family:'PlexMono';src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2');font-weight:500}@font-face{font-family:'PlexMono';src:url(fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2');font-weight:600}@font-face{font-family:'PlexSerif';src:url(fonts/ibm-plex-serif-latin-600-normal.woff2) format('woff2');font-weight:600}@font-face{font-family:'PlexSerif';src:url(fonts/ibm-plex-serif-latin-700-normal.woff2) format('woff2');font-weight:700}
+:root{
+  --page:#ECE6DA; --card:#FDFBF7; --border:#DAD2C3; --rule:#E8E2D6;
+  --ink:#1C2230; --muted:#5C574D;
+  --navy:#1B2640; --navy-active:#34446B; --gold:#D4AE68; --kbd-line:#5D6884; --kbd-ink:#B3BACB; --count:#B3362F;
+  --over:#8E1F1F; --over-bg:#F7DCD6; --due:#6A4A00; --due-bg:#F6E6B8; --plan:#1D4E6B; --plan-bg:#D9E9F2;
+  --gap:#3F4756; --gap-bg:#E4E7EC;
+  --allergy:#A3262A; --allergy-bg:#F5D8D1; --allergy-line:#D9A79E; --allergy-ink:#6B3A35;
+  --r:4px; --shadow:0 1px 2px rgba(40,30,10,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:400 15px/1.45 Plex,Arial,sans-serif}
+.mono{font-family:PlexMono,monospace}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+.rail{background:var(--navy);color:#E9ECF3;padding:26px 10px 20px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:12px;padding:0 12px 30px}
+.mark{width:28px;height:28px;border-radius:3px;background:#FDFBF7;color:var(--navy);display:grid;place-items:center;
+  font:700 16px PlexSerif,serif}
+.brand b{font:700 20px PlexSerif,serif;color:#fff}
+.nav a{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:4px;
+  border-radius:var(--r);color:#E9ECF3;font-size:15px;border-left:4px solid transparent}
+.nav a.on{background:var(--navy-active);border-left-color:var(--gold);color:#fff;font-weight:600}
+.nav .right{display:flex;gap:6px;align-items:center}
+.kbd{font:500 11px PlexMono,monospace;color:var(--kbd-ink);border:1px solid var(--kbd-line);border-radius:3px;padding:0 5px}
+.count{font:600 11.5px Plex;background:var(--count);color:#fff;border-radius:10px;padding:1px 7px}
+.sep{margin:26px 14px 10px;font:600 11px Plex;letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
+.who{margin-top:auto;padding:16px 14px 0;border-top:1px solid #2C3A5C;font-size:13px;color:var(--kbd-ink)}
+.who b{display:block;color:#fff;font-weight:600;font-size:15px;margin-bottom:2px}
+.main{padding:24px 36px 32px}
+.crumb{display:flex;justify-content:space-between;color:var(--muted);font-size:13.5px;margin-bottom:16px}
+h1{font:700 34px/1.15 PlexSerif,serif;margin:0 0 8px}
+.meta{color:var(--muted);font-size:14px}
+.meta .mono{font-size:13.5px}
+.dot{margin:0 8px;color:#9A9385}
+.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r);padding:8px 14px;
+  font:600 14px Plex;border:1px solid var(--navy);color:var(--navy);background:var(--card);white-space:nowrap}
+.btn.fill{background:var(--navy);color:#fff}
+.btn.quiet{border-color:var(--border);color:var(--ink);background:var(--card)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow)}
+.h2{font:600 13px Plex;letter-spacing:.11em;text-transform:uppercase;color:var(--ink);margin:0 0 12px}
+.th{font:600 11.5px Plex;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:5px;font:600 13px Plex;border-radius:10px;padding:2px 9px;white-space:nowrap}
+.chip.over{background:var(--over-bg);color:var(--over)} .chip.due{background:var(--due-bg);color:var(--due)}
+.chip.plan{background:var(--plan-bg);color:var(--plan)} .chip.gap{background:var(--gap-bg);color:var(--gap)}
+.rest{font-size:13px;margin-top:4px} .rest.over{color:var(--over)} .rest.due{color:var(--muted)}
+.sub{color:var(--muted);font-size:13.5px}
+.code{font:400 12.5px PlexMono,monospace;color:var(--muted);letter-spacing:.04em}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--border);margin:20px 0 22px}
+.tabs span{padding:10px 14px;color:var(--muted);font-size:15px;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs span.on{color:var(--ink);font-weight:600;border-bottom-color:var(--navy)}
+.row{display:grid;grid-template-columns:150px 1fr 150px;gap:16px;padding:14px 0;border-top:1px solid var(--rule)}
+.row:first-of-type{border-top:0}
+.date{font:500 14.5px PlexMono,monospace}
+.title{font-weight:600}
+.ico{display:inline-block;flex:none;width:.78em;height:.78em;vertical-align:-.08em;fill:currentColor}
+</style></head><body><div class="app"><aside class="rail"><div class="brand"><div class="mark">P</div><b>PraxisRecall</b></div><nav class="nav"><a class="">Heute<span class="right"><span class="kbd">H</span></span></a><a class="">Patient:innen<span class="right"><span class="kbd">P</span></span></a><a class="">Kalender<span class="right"><span class="kbd">K</span></span></a><a class="on">Fälligkeiten<span class="right"><span class="count">12</span><span class="kbd">F</span></span></a><div class="sep">Zuletzt geöffnet</div><a>Berger, Anna</a><a>Hoffmann, Klaus</a><a>Yilmaz, Murat</a></nav><div class="who"><b>Laura Weber</b>MFA · Abmelden</div></aside>
+<main class="main">
+  <div class="crumb"><span>Fälligkeiten</span><span>Freitag, 6. November 2026 · Empfang</span></div>
+  <div style="display:flex;flex-direction:column;align-items:flex-start;gap:16px">
+    <div><h1>Fälligkeiten</h1><div class="meta">Berechnet um <span class="mono">08:14</span><span class="dot">·</span>5 aktive Regeln<span class="dot">·</span>Vorlauf 30 Tage</div></div>
+    <div class="card" style="display:flex;padding:4px;gap:4px">
+      <span class="btn fill">Alle</span>
+      <span class="btn quiet" style="border-color:transparent">Überfällig <span class="mono" style="margin-left:6px;color:var(--over);font-weight:700">12</span></span>
+      <span class="btn quiet" style="border-color:transparent">Diese Woche <span class="mono" style="margin-left:6px">8</span></span>
+      <span class="btn quiet" style="border-color:transparent">Diesen Monat <span class="mono" style="margin-left:6px">21</span></span>
+      <span class="btn quiet" style="border-color:transparent">Daten unvollständig <span class="mono" style="margin-left:6px">5</span></span>
+      <span class="btn quiet" style="border-color:transparent">Eingeplant <span class="mono" style="margin-left:6px">9</span></span>
+    </div>
+  </div>
+  <section class="card" style="margin-top:22px;padding:18px 20px 6px">
+    <div style="display:grid;grid-template-columns:190px 120px 180px 1fr 150px;gap:16px;padding-bottom:8px">
+      <span class="th">Status</span><span class="th">Fällig am</span><span class="th">Patient:in</span><span class="th">Maßnahme und Begründung</span><span></span></div>
+<div style="display:grid;grid-template-columns:190px 120px 180px 1fr 150px;gap:16px;padding:14px 0;border-top:1px solid var(--rule)"><div><span class="chip over"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.1 11.2 10.4H.8Z"/></svg>überfällig</span><div class="rest over">seit 19 Monaten</div></div><div class="date">12.03.2025</div><div><div class="title">Berger, Anna</div><div class="sub">58 Jahre</div></div><div><div>Tetanus-Auffrischimpfung</div><div class="sub" style="margin-top:3px">Letzte Impfung <span class="mono">12.03.2015</span>, Intervall 120 Monate</div></div><div style="text-align:right"><span class="btn fill">Termin anlegen</span></div></div><div style="display:grid;grid-template-columns:190px 120px 180px 1fr 150px;gap:16px;padding:14px 0;border-top:1px solid var(--rule)"><div><span class="chip over"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.1 11.2 10.4H.8Z"/></svg>überfällig</span><div class="rest over">seit 4 Monaten</div></div><div class="date">15.06.2026</div><div><div class="title">Yilmaz, Murat</div><div class="sub">47 Jahre</div></div><div><div>Gesundheitsuntersuchung</div><div class="sub" style="margin-top:3px">Letzter Check-up <span class="mono">15.06.2023</span>, Intervall 36 Monate</div></div><div style="text-align:right"><span class="btn fill">Termin anlegen</span></div></div><div style="display:grid;grid-template-columns:190px 120px 180px 1fr 150px;gap:16px;padding:14px 0;border-top:1px solid var(--rule)"><div><span class="chip over"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.1 11.2 10.4H.8Z"/></svg>überfällig</span><div class="rest over">seit 36 Tagen</div></div><div class="date">01.10.2026</div><div><div class="title">Schulz, Petra</div><div class="sub">71 Jahre</div></div><div><div>Grippeschutzimpfung</div><div class="sub" style="margin-top:3px">Ab 60 Jahren jährlich; letzte Impfung <span class="mono">01.10.2025</span></div></div><div style="text-align:right"><span class="btn fill">Termin anlegen</span></div></div><div style="display:grid;grid-template-columns:190px 120px 180px 1fr 150px;gap:16px;padding:14px 0;border-top:1px solid var(--rule)"><div><span class="chip gap"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 .3 11.7 6 6 11.7.3 6Z"/></svg>Daten unvollständig</span></div><div class="date">–</div><div><div class="title">Krüger, Jonas</div><div class="sub">34 Jahre</div></div><div><div>Tetanus-Auffrischimpfung</div><div class="sub" style="margin-top:3px">Keine Tetanusimpfung dokumentiert. Impfpass prüfen und nachtragen.</div></div><div style="text-align:right"><span class="btn">Akte öffnen</span></div></div><div style="display:grid;grid-template-columns:190px 120px 180px 1fr 150px;gap:16px;padding:14px 0;border-top:1px solid var(--rule)"><div><span class="chip plan"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.7 6.4 4.7 9.3 10.3 2.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>eingeplant</span></div><div class="date">10.10.2026</div><div><div class="title">Hoffmann, Klaus</div><div class="sub">63 Jahre</div></div><div><div>Diabetes-Kontrolle</div><div class="sub" style="margin-top:3px">Letzte Kontrolle <span class="mono">10.07.2026</span>, Intervall 3 Monate</div></div><div style="text-align:right"><div class="sub">Termin</div><div class="date" style="margin-top:2px">18.11. · 09:00</div></div></div>
+  </section>
+  <p class="sub" style="margin-top:14px">Medizinische Einträge sind für MFA schreibgeschützt; Termine lassen sich direkt aus der Liste anlegen.</p>
+</main></div></body></html>

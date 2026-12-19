@@ -1,0 +1,134 @@
+@startuml
+' Klassen der Recall-Prüfung (Architekturdokument, Abbildung 4)
+' Layout mit Graphviz (dot), Gestaltung wie in Phase 1
+!include skin_basis.iuml
+skinparam ClassBorderColor #1D3155
+skinparam ClassBackgroundColor #FBF8F1
+skinparam ClassHeaderBackgroundColor #E2E7EF
+skinparam ClassAttributeIconSize 0
+skinparam PackageBorderColor #1D3155
+skinparam PackageBackgroundColor #FFFFFF
+skinparam defaultFontSize 11
+skinparam nodesep 30
+skinparam ranksep 40
+hide circle
+hide empty members
+
+package "services" {
+  class RecordServiceBase
+  class RecallService {
+    -_flight_lock : Lock
+    +check_all(today : date, now : datetime) : CheckResult
+    -_check_batches(today : date, now : datetime) : CheckResult
+    +due_list(user_id : int, category : DueFilter,
+    {method}      page : int) : DueList
+    +overdue_count() : int
+    +counts() : dict
+    +booking_hint(hint_id : int) : BookingHint [0..1]
+  }
+  class _Flight {
+    +done : Event
+    +result : CheckResult [0..1]
+  }
+  class CheckResult <<dataclass>> {
+    +checked_at : datetime
+    +active_rules : int
+  }
+  class recall_check <<utility>> {
+    +run_check(session : Session, today : date, now : datetime,
+    {method}      patient_ids : list [0..1]) : CheckResult
+    +rule_data(rule : RecallRule) : RuleData
+    +load_facts(session : Session, patient_ids : list [0..1]) : dict
+    +hint_views(session : Session, today : date,
+    {method}      patient_id : int [0..1]) : list
+    +booking_hint(session : Session, hint_id : int) : BookingHint [0..1]
+    +link_hint(session : Session, hint_id : int,
+    {method}      appointment : Appointment) : bool
+  }
+}
+
+package "domain" {
+  class recall <<utility>> {
+    +is_applicable(rule : RuleData, person : PersonFacts,
+    {method}      today : date) : bool
+    +assess(rule : RuleData, person : PersonFacts,
+    {method}      today : date) : Assessment [0..1]
+    +hint_status(kind : HintKind, planned : bool,
+    {method}      declined : bool) : HintStatus
+    +preview(rule : RuleData, persons : Iterable,
+    {method}      today : date) : Preview
+    +check_rule(entered : dict) : tuple
+  }
+  class RuleData <<dataclass>> {
+    +name : str
+    +measure_code : str
+    +min_age : int
+    +max_age : int [0..1]
+    +sex : Sex [0..1]
+    +icd10_prefix : str [0..1]
+    +interval_months : int [0..1]
+    +appointment_kind : AppointmentKind
+    …
+  }
+  class PersonFacts <<dataclass>> {
+    +birth_date : date
+    +sex : Sex
+    +diagnoses : tuple
+    +last_measures : dict
+  }
+  class Assessment <<dataclass>> {
+    +kind : HintKind [0..1]
+    +due_on : date [0..1]
+    +reason : str
+  }
+  enum HintKind <<enumeration>> {
+    DUE
+    OVERDUE
+    INCOMPLETE
+  }
+  enum HintStatus <<enumeration>> {
+    OPEN
+    PLANNED
+    DECLINED
+    CLOSED
+  }
+}
+
+package "persistence" {
+  class RecallRule {
+    +name : str
+    +measure_code : str
+    +interval_months : int [0..1]
+    +active : bool
+    …
+  }
+  class RecallHint {
+    +kind : HintKind
+    +status : HintStatus
+    +due_on : date [0..1]
+    +reason : str
+    +created_at : datetime
+    +closed_at : datetime [0..1]
+  }
+  class Patient
+  class Appointment
+  class MeasureRefusal
+}
+
+RecordServiceBase <|-down- RecallService
+RecallService -right-> "0..1" _Flight : -_flight
+RecallService .down.> recall_check : <<use>>
+recall_check .down.> recall : <<use>>
+recall_check .down.> RecallHint : <<use>>
+recall_check .right.> CheckResult : <<use>>
+recall .down.> RuleData : <<use>>
+recall .down.> PersonFacts : <<use>>
+recall .down.> Assessment : <<use>>
+Assessment -[hidden]down- HintKind
+HintKind -[hidden]right- HintStatus
+
+RecallHint "0..*" -down-> "1" RecallRule : +rule
+RecallHint "0..*" -down-> "1" Patient : +patient
+RecallHint "0..*" -down-> "0..1" Appointment : +appointment
+RecallHint "0..*" -down-> "0..1" MeasureRefusal : +refusal
+@enduml

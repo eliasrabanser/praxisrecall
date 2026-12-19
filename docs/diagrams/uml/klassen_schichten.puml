@@ -1,0 +1,108 @@
+@startuml
+' Serviceschicht und Transaktionssteuerung (Architekturdokument, Abbildung 3)
+' Layout mit Graphviz (dot), Gestaltung wie in Phase 1
+!include skin_basis.iuml
+skinparam ClassBorderColor #1D3155
+skinparam ClassBackgroundColor #FBF8F1
+skinparam ClassHeaderBackgroundColor #E2E7EF
+skinparam ClassAttributeIconSize 0
+skinparam PackageBorderColor #1D3155
+skinparam PackageBackgroundColor #FFFFFF
+skinparam defaultFontSize 11
+skinparam nodesep 45
+skinparam ranksep 40
+hide circle
+hide empty members
+
+package "web" {
+  class context <<utility>> {
+    +services() : AppServices
+  }
+  class AppServices <<dataclass>> {
+    +settings : Settings
+    +database : Database
+    +clock : Callable
+    +records : RecordService
+    +calendar : CalendarService
+    +recall : RecallService
+    …
+  }
+  note bottom of AppServices
+    von create_app() erzeugt und in
+    app.extensions abgelegt.
+    17 Services, davon drei gezeigt
+  end note
+}
+
+package "services" {
+  class RecordServiceBase {
+    #_clock : Callable
+    +today() : date
+    +now_local() : datetime
+    +header(user_id : int, patient_id : int,
+    {method}      view : AccessAction) : RecordHeader
+    #_open(session : Session, user_id : int,
+    {method}      patient_id : int, view : AccessAction) : Patient
+  }
+  class RecordService
+  class CalendarService
+  class RecallService
+  note bottom of RecallService
+    weitere Unterklassen:
+    ExportService, FamilyHistoryService,
+    HistoryService, MeasureService,
+    RiskFactorService, VitalsService
+  end note
+}
+
+package "persistence" {
+  class Database {
+    +path : Path
+    +engine : Engine
+    +unit_of_work(write : bool) : UnitOfWork
+    +exclusive(timeout : float) : ContextManager
+    +backup_to(target : Path)
+    +restore_from(source : Path)
+    +create_schema(metadata : MetaData)
+    +upgrade_schema() : list
+    +dispose()
+  }
+  class UnitOfWork {
+    +write : bool
+    +session : Session [0..1]
+    -_wait : float
+    +__enter__() : UnitOfWork
+    +__exit__(exc_type, exc_value, traceback)
+    -_leave()
+  }
+  class WriteQueue {
+    -_waiting : deque
+    -_taken : bool
+    +enter(timeout : float) : bool
+    +leave()
+  }
+  class MaintenanceGate {
+    -_inside : int
+    -_owner : int [0..1]
+    +enter()
+    +leave()
+    +passage() : Iterator
+    +held() : bool
+    +closed(timeout : float) : Iterator
+  }
+}
+
+context .down.> AppServices : <<use>>
+context -[hidden]right- RecordServiceBase
+RecordServiceBase <|-down- RecordService
+RecordServiceBase <|-down- CalendarService
+RecordServiceBase <|-down- RecallService
+RecordServiceBase -right-> "1" Database : #_database
+
+Database *-down- "1" WriteQueue : -_writers
+Database *-down- "1" MaintenanceGate : -_gate
+Database .right.> UnitOfWork : erzeugt
+UnitOfWork -down-> "0..1" WriteQueue : -_queue
+UnitOfWork -down-> "0..1" MaintenanceGate : -_gate
+
+@enduml

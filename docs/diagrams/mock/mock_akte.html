@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>mock_akte</title><style>@font-face{font-family:'Plex';src:url(fonts/ibm-plex-sans-latin-400-normal.woff2) format('woff2');font-weight:400}@font-face{font-family:'Plex';src:url(fonts/ibm-plex-sans-latin-500-normal.woff2) format('woff2');font-weight:500}@font-face{font-family:'Plex';src:url(fonts/ibm-plex-sans-latin-600-normal.woff2) format('woff2');font-weight:600}@font-face{font-family:'PlexMono';src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format('woff2');font-weight:400}@font-face{font-family:'PlexMono';src:url(fonts/ibm-plex-mono-latin-500-normal.woff2) format('woff2');font-weight:500}@font-face{font-family:'PlexMono';src:url(fonts/ibm-plex-mono-latin-600-normal.woff2) format('woff2');font-weight:600}@font-face{font-family:'PlexSerif';src:url(fonts/ibm-plex-serif-latin-600-normal.woff2) format('woff2');font-weight:600}@font-face{font-family:'PlexSerif';src:url(fonts/ibm-plex-serif-latin-700-normal.woff2) format('woff2');font-weight:700}
+:root{
+  --page:#ECE6DA; --card:#FDFBF7; --border:#DAD2C3; --rule:#E8E2D6;
+  --ink:#1C2230; --muted:#5C574D;
+  --navy:#1B2640; --navy-active:#34446B; --gold:#D4AE68; --kbd-line:#5D6884; --kbd-ink:#B3BACB; --count:#B3362F;
+  --over:#8E1F1F; --over-bg:#F7DCD6; --due:#6A4A00; --due-bg:#F6E6B8; --plan:#1D4E6B; --plan-bg:#D9E9F2;
+  --gap:#3F4756; --gap-bg:#E4E7EC;
+  --allergy:#A3262A; --allergy-bg:#F5D8D1; --allergy-line:#D9A79E; --allergy-ink:#6B3A35;
+  --r:4px; --shadow:0 1px 2px rgba(40,30,10,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:400 15px/1.45 Plex,Arial,sans-serif}
+.mono{font-family:PlexMono,monospace}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+.rail{background:var(--navy);color:#E9ECF3;padding:26px 10px 20px;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:12px;padding:0 12px 30px}
+.mark{width:28px;height:28px;border-radius:3px;background:#FDFBF7;color:var(--navy);display:grid;place-items:center;
+  font:700 16px PlexSerif,serif}
+.brand b{font:700 20px PlexSerif,serif;color:#fff}
+.nav a{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;margin-bottom:4px;
+  border-radius:var(--r);color:#E9ECF3;font-size:15px;border-left:4px solid transparent}
+.nav a.on{background:var(--navy-active);border-left-color:var(--gold);color:#fff;font-weight:600}
+.nav .right{display:flex;gap:6px;align-items:center}
+.kbd{font:500 11px PlexMono,monospace;color:var(--kbd-ink);border:1px solid var(--kbd-line);border-radius:3px;padding:0 5px}
+.count{font:600 11.5px Plex;background:var(--count);color:#fff;border-radius:10px;padding:1px 7px}
+.sep{margin:26px 14px 10px;font:600 11px Plex;letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
+.who{margin-top:auto;padding:16px 14px 0;border-top:1px solid #2C3A5C;font-size:13px;color:var(--kbd-ink)}
+.who b{display:block;color:#fff;font-weight:600;font-size:15px;margin-bottom:2px}
+.main{padding:24px 36px 32px}
+.crumb{display:flex;justify-content:space-between;color:var(--muted);font-size:13.5px;margin-bottom:16px}
+h1{font:700 34px/1.15 PlexSerif,serif;margin:0 0 8px}
+.meta{color:var(--muted);font-size:14px}
+.meta .mono{font-size:13.5px}
+.dot{margin:0 8px;color:#9A9385}
+.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r);padding:8px 14px;
+  font:600 14px Plex;border:1px solid var(--navy);color:var(--navy);background:var(--card);white-space:nowrap}
+.btn.fill{background:var(--navy);color:#fff}
+.btn.quiet{border-color:var(--border);color:var(--ink);background:var(--card)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow)}
+.h2{font:600 13px Plex;letter-spacing:.11em;text-transform:uppercase;color:var(--ink);margin:0 0 12px}
+.th{font:600 11.5px Plex;letter-spacing:.11em;text-transform:uppercase;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:5px;font:600 13px Plex;border-radius:10px;padding:2px 9px;white-space:nowrap}
+.chip.over{background:var(--over-bg);color:var(--over)} .chip.due{background:var(--due-bg);color:var(--due)}
+.chip.plan{background:var(--plan-bg);color:var(--plan)} .chip.gap{background:var(--gap-bg);color:var(--gap)}
+.rest{font-size:13px;margin-top:4px} .rest.over{color:var(--over)} .rest.due{color:var(--muted)}
+.sub{color:var(--muted);font-size:13.5px}
+.code{font:400 12.5px PlexMono,monospace;color:var(--muted);letter-spacing:.04em}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--border);margin:20px 0 22px}
+.tabs span{padding:10px 14px;color:var(--muted);font-size:15px;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs span.on{color:var(--ink);font-weight:600;border-bottom-color:var(--navy)}
+.row{display:grid;grid-template-columns:150px 1fr 150px;gap:16px;padding:14px 0;border-top:1px solid var(--rule)}
+.row:first-of-type{border-top:0}
+.date{font:500 14.5px PlexMono,monospace}
+.title{font-weight:600}
+.ico{display:inline-block;flex:none;width:.78em;height:.78em;vertical-align:-.08em;fill:currentColor}
+</style></head><body><div class="app"><aside class="rail"><div class="brand"><div class="mark">P</div><b>PraxisRecall</b></div><nav class="nav"><a class="">Heute<span class="right"><span class="kbd">H</span></span></a><a class="on">Patient:innen<span class="right"><span class="kbd">P</span></span></a><a class="">Kalender<span class="right"><span class="kbd">K</span></span></a><a class="">Fälligkeiten<span class="right"><span class="count">12</span><span class="kbd">F</span></span></a><div class="sep">Zuletzt geöffnet</div><a>Berger, Anna</a><a>Hoffmann, Klaus</a><a>Yilmaz, Murat</a></nav><div class="who"><b>Dr. Sabine Keller</b>Ärztin · Abmelden</div></aside>
+<main class="main">
+  <div class="crumb"><span>Patient:innen / Berger, Anna</span><span>Freitag, 6. November 2026 · Sprechzimmer 1</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px">
+    <div><h1>Anna Berger</h1>
+      <div class="meta">58 Jahre, weiblich<span class="dot">·</span>geb. <span class="mono">12.04.1968</span>
+        <span class="dot">·</span>gesetzlich <span class="mono">A123456789</span><span class="dot">·</span>Tel. <span class="mono">0151 2345678</span></div></div>
+    <div style="display:flex;gap:10px"><span class="btn quiet">Akte exportieren</span><span class="btn fill">Eintrag hinzufügen</span></div>
+  </div>
+  <div style="margin-top:20px;display:flex;align-items:center;gap:18px;padding:12px 16px;background:var(--allergy-bg);
+       border:1px solid var(--allergy-line);border-left:5px solid var(--allergy);border-radius:var(--r)">
+    <span style="display:inline-flex;align-items:center;gap:6px;background:var(--allergy);color:#fff;font:600 12px Plex;letter-spacing:.14em;padding:5px 10px;border-radius:2px"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.1 11.2 10.4H.8Z"/></svg>ALLERGIEN</span>
+    <span><b>Penicillin</b> <span style="color:var(--allergy-ink)">– Exanthem</span></span>
+    <span style="width:1px;height:20px;background:var(--allergy-line)"></span>
+    <span><b>Latex</b> <span style="color:var(--allergy-ink)">– Kontaktdermatitis</span></span>
+  </div>
+  <div class="tabs"><span class="on">Übersicht</span><span>Diagnosen</span><span>Medikation</span><span>Vitalwerte</span>
+    <span>Impfungen</span><span>Vorsorge</span><span>Termine</span><span>Änderungshistorie</span></div>
+  <div style="display:grid;grid-template-columns:1.8fr 1fr;gap:24px;align-items:start">
+    <section class="card" style="padding:20px 20px 8px">
+      <div class="h2">Fällige Maßnahmen</div>
+      <div style="display:grid;grid-template-columns:150px 1fr 150px;gap:16px;padding-bottom:8px;border-bottom:1px solid var(--rule)">
+        <span class="th">Fällig</span><span class="th">Maßnahme und Begründung</span><span></span></div>
+<div class="row"><div><div class="date">12.03.2025</div><div style="margin-top:6px"><span class="chip over"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.1 11.2 10.4H.8Z"/></svg>überfällig</span></div><div class="rest over">seit 19 Monaten</div></div><div><div class="title">Tetanus-Auffrischimpfung</div><div class="sub" style="margin-top:4px">Letzte Impfung <span class="mono">12.03.2015</span>, Intervall 120 Monate</div><div class="code" style="margin-top:4px">RR-03</div></div><div style="text-align:right"><span class="btn fill">Termin anlegen</span></div></div><div class="row"><div><div class="date">02.12.2026</div><div style="margin-top:6px"><span class="chip due"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.7"/></svg>fällig</span></div><div class="rest due">in 26 Tagen</div></div><div><div class="title">Gesundheitsuntersuchung</div><div class="sub" style="margin-top:4px">Letzter Check-up <span class="mono">02.12.2023</span>, Intervall 36 Monate</div><div class="code" style="margin-top:4px">RR-02</div></div><div style="text-align:right"><span class="btn">Termin anlegen</span></div></div><div class="row"><div><div class="date">20.11.2026</div><div style="margin-top:6px"><span class="chip plan"><svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.7 6.4 4.7 9.3 10.3 2.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>eingeplant</span></div></div><div><div class="title">Diabetes-Kontrolle</div><div class="sub" style="margin-top:4px">Letzte Kontrolle <span class="mono">20.08.2026</span>, Intervall 3 Monate</div><div class="code" style="margin-top:4px">RR-05</div></div><div style="text-align:right"><div class="sub">Termin</div><div class="date" style="margin-top:2px">19.11. · 08:40</div></div></div>
+    </section>
+    <div style="display:grid;gap:24px">
+      <section class="card" style="padding:20px">
+        <div class="h2">Aktuelle Diagnosen</div>
+        <div style="display:grid;grid-template-columns:80px 1fr;gap:4px 12px">
+          <span class="mono" style="padding:8px 0">E11.9</span><div style="padding:8px 0;border-bottom:1px solid var(--rule)">Diabetes mellitus Typ 2<div class="sub">chronisch · seit 03/2019</div></div>
+          <span class="mono" style="padding:8px 0">I10.90</span><div style="padding:8px 0">Essentielle Hypertonie<div class="sub">chronisch · seit 11/2017</div></div>
+        </div>
+      </section>
+      <section class="card" style="padding:20px">
+        <div class="h2">Medikation</div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--rule)">
+          <span>Metformin <span class="sub">1000 mg</span></span><span class="mono">1-0-1</span></div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0">
+          <span>Ramipril <span class="sub">5 mg</span></span><span class="mono">1-0-0</span></div>
+        <div class="sub" style="margin-top:8px;text-decoration:underline;text-underline-offset:3px">2 abgesetzte Medikamente in der Historie</div>
+      </section>
+      <section class="card" style="padding:20px">
+        <div class="h2">Vitalwerte · <span class="mono" style="letter-spacing:.04em">04.11.2026</span></div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+          <div><div class="sub">Größe</div><div class="date">168 cm</div></div>
+          <div><div class="sub">Gewicht</div><div class="date">81,5 kg</div></div>
+          <div><div class="sub">BMI</div><div class="date" style="color:var(--due)">28,9 <svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.7"/></svg></div><div style="color:var(--due);font-size:13px">Übergewicht</div></div>
+          <div><div class="sub">Blutdruck</div><div class="date" style="color:var(--due)">138/86 <svg class="ico" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.7"/></svg></div><div style="color:var(--due);font-size:13px">hochnormal</div></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main></div></body></html>

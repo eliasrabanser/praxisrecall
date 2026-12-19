@@ -1,0 +1,57 @@
+@startuml
+!include skin.iuml
+skinparam StateBorderColor #1D3155
+skinparam StateBackgroundColor #F6F1E7
+skinparam StateFontSize 15
+skinparam ArrowFontSize 12
+hide empty description
+state "D01 Anmeldung" as D01
+state "D02 Startseite" as D02
+state "D03 Patientensuche" as D03
+state "D04 Patientenakte" as D04
+state "D05 Eintrag erfassen\noder bearbeiten" as D05
+state "D06 Änderungshistorie" as D06
+state "D07 Kalender" as D07
+state "D08 Termin anlegen" as D08
+state "D09 Fälligkeitsübersicht" as D09
+state "D10 Patient:in anlegen" as D10
+state "D11 Benutzerverwaltung" as D11
+state "D12 Regelverwaltung" as D12
+state "D13 Zugriffsprotokoll" as D13
+state "D14 Datensicherung" as D14
+state "D15 Medikationsplan" as D15
+state "D16 Tastenkürzel" as D16
+
+[*] --> D01
+D01 --> D02 : Anmeldung erfolgreich
+D01 --> D01 : Anmeldung fehlgeschlagen
+D02 --> D03 : Patient:in suchen\n[Ärzt:in, MFA]
+D02 --> D07 : Kalender\n[Ärzt:in, MFA]
+D02 --> D09 : Fälligkeiten\n[Ärzt:in, MFA]
+D02 --> D11 : Benutzer verwalten\n[Administration]
+D02 --> D12 : Regeln verwalten\n[Administration]
+D02 --> D13 : Protokoll anzeigen\n[Administration]
+D02 --> D14 : Daten sichern\n[Administration]
+D02 --> D16 : Tastenkürzel
+D11 -[hidden]-> D12
+D12 -[hidden]-> D13
+D13 -[hidden]-> D14
+D03 --> D04 : Treffer auswählen
+D03 --> D10 : Neu anlegen
+D10 --> D04 : Speichern
+D04 --> D05 : Hinzufügen, Bearbeiten
+D05 --> D04 : Speichern, Abbrechen
+D04 --> D06 : Historie [Ärzt:in]
+D06 --> D04 : Zurück
+D04 --> D15 : Medikationsplan\ndrucken
+D15 --> D04 : Zurück
+D04 --> D08 : Termin aus Hinweis
+D07 --> D08 : Zeitfenster wählen
+D07 --> D07 : Termin absagen,\nabschließen
+D09 --> D08 : Termin anlegen
+D09 --> D04 : Akte öffnen
+D08 --> D07 : Termin gespeichert
+D08 --> D09 : Termin aus Hinweis\ngespeichert
+D08 --> D08 : Konflikt gemeldet
+D02 --> [*] : Abmelden,\nZeitüberschreitung
+@enduml

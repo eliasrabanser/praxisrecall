@@ -50,7 +50,15 @@ fail_under = 80
 [tool.ruff]
 # PEP 8 limits lines to 79 characters (NFA-23).
 line-length = 79
-extend-exclude = ["build", "dist"]
+# The figure scripts of phase 1 are documentation, not part of the
+# application; anhang_schichten.py (Architekturdokument) stays checked.
+extend-exclude = [
+    "build",
+    "dist",
+    "docs/diagrams/figs_projektdoku.py",
+    "docs/diagrams/mockups.py",
+    "docs/diagrams/recall_example.py",
+]
 
 [tool.ruff.lint]
 # pycodestyle, Pyflakes, isort, pep8-naming, pydocstyle, pyupgrade,

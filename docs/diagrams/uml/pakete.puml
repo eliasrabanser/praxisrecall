@@ -1,0 +1,56 @@
+@startuml
+' Pakete von PraxisRecall und ihre Abhängigkeiten (Architekturdokument, Abbildung 1)
+!include skin_basis.iuml
+skinparam PackageBorderColor #1D3155
+skinparam PackageBackgroundColor #FFFFFF
+skinparam PackageFontSize 13
+skinparam ClassBorderColor #1D3155
+skinparam ClassBackgroundColor #E2E7EF
+skinparam ClassFontSize 12
+skinparam ClassStereotypeFontSize 11
+skinparam ArrowFontSize 10
+skinparam nodesep 40
+skinparam ranksep 50
+hide circle
+hide empty members
+
+package "Flask\n(mit Jinja2)" as flask <<Bibliothek>> {
+}
+package "Werkzeug" as wz <<Bibliothek>> {
+}
+package "praxisrecall" as root {
+  class "launcher" as launcher <<utility>>
+  class "logging_config" as logcfg <<utility>>
+  class "config" as config <<utility>>
+  package "web" as web <<Darstellung>> {
+  }
+  package "services" as services <<Serviceschicht>> {
+  }
+  package "domain" as domain <<Domäne>> {
+  }
+  package "persistence" as persistence <<Datenquelle>> {
+  }
+}
+package "Waitress" as waitress <<Bibliothek>> {
+}
+package "SQLAlchemy" as sqla <<Bibliothek>> {
+}
+
+launcher .right.> logcfg : <<use>>
+launcher .up.> waitress : <<use>>
+launcher .down.> web : <<use>>
+launcher .down.> config : <<use>>
+web .up.> flask : <<use>>
+web .right.> config : <<use>>
+web .down.> services : <<use>>
+web .down.> domain : <<use>>
+web .down.> persistence : <<use>>\nnur Database
+services .up.> config : <<use>>
+services .left.> wz : <<use>>
+web .left.> wz : <<use>>
+services .down.> domain : <<use>>
+services .down.> persistence : <<use>>
+services .right.> sqla : <<use>>
+persistence .left.> domain : <<use>>
+persistence .right.> sqla : <<use>>
+@enduml

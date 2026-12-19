@@ -1,0 +1,61 @@
+@startuml
+' Verarbeitung einer Anfrage auf dem Server (Architekturdokument, Abbildung 9)
+!include skin.iuml
+skinparam ActivityBorderColor #1D3155
+skinparam ActivityBackgroundColor #F6F1E7
+skinparam ActivityDiamondBorderColor #1D3155
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam ActivityFontSize 12
+skinparam ActivityDiamondFontSize 11
+start
+:Anfrage in einem Thread
+von Waitress annehmen;
+if (Ändernde Anfrage ohne\ngültiges CSRF-Token?) then ([ja])
+  :Fehlerseite 400
+  erzeugen;
+else ([nein])
+  :Sitzung prüfen und
+  Benutzer laden;
+  note right
+    Sitzung leeren bei neuem Schlüssel
+    oder nach 15 Minuten ohne Aktivität
+    (Eintrag SESSION_EXPIRED). Sonst
+    letzte Aktivität aktualisieren,
+    außer bei passiven Abrufen
+  end note
+  :Zugriff nach der Deklaration
+  des Views prüfen;
+  switch (Ergebnis der Prüfung?)
+  case ([nicht\nangemeldet])
+    :Weiterleitung
+    zur Anmeldung;
+  case ([Passwortwechsel\nerforderlich])
+    :Weiterleitung zum
+    Passwortwechsel;
+  case ([kein Recht])
+    :Fehlerseite 403
+    erzeugen;
+  case ([öffentlich, statisch\noder Recht vorhanden])
+    :View ausführen,
+    Service-Operation in
+    einer Unit of Work;
+    switch (Ergebnis?)
+    case ([fachlicher\nFehler])
+      :Formular mit
+      Meldung erneut
+      darstellen;
+    case ([unerwarteter\nFehler])
+      :Fehlerseite 500,
+      Eintrag in der
+      Protokolldatei;
+    case ([Erfolg])
+      :Seite erzeugen
+      oder weiterleiten;
+    endswitch
+  endswitch
+endif
+:Sicherheitsheader und
+Cache-Control setzen;
+:Antwort senden;
+stop
+@enduml

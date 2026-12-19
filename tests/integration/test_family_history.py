@@ -21,6 +21,7 @@ from praxisrecall.persistence.models import (
     FamilyHistoryEntry,
     UserAccount,
 )
+from tests.integration.test_conflicts import comparison
 from tests.integration.test_history_export import new_record, page
 
 
@@ -188,13 +189,17 @@ def test_stale_form_is_rejected(web, services):
     response = web.post(
         f"{url}/anamnese/familie/{stored.id}",
         {
-            "relative": "father",
+            "relative": "mother",
             "condition": "stroke",
             "onset_age": "72",
             "version": stored.version + 1,
         },
     )
     assert "zwischenzeitlich" in text_of(response)
+    assert comparison(response) == [
+        ("Verwandtschaft", "Vater", "Mutter"),
+        ("Erkrankungsalter", "70", "72"),
+    ]
     assert entries(services)[0].onset_age == 70
 
 

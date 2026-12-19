@@ -21,6 +21,7 @@ from praxisrecall.persistence.models import (
     RiskFactor,
     UserAccount,
 )
+from tests.integration.test_conflicts import comparison
 from tests.integration.test_history_export import new_record, page
 
 
@@ -134,6 +135,7 @@ def test_stale_form_is_rejected(web, services):
         {"amount": "12", "since": "2015", "version": stored.version + 1},
     )
     assert "zwischenzeitlich" in response.get_data(as_text=True)
+    assert comparison(response) == [("Zigaretten pro Tag", "10", "12")]
     assert entries(services)[0].amount == 10
 
 

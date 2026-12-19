@@ -175,7 +175,7 @@ def _save(kind, patient_id, entry_id, fields, values, title, version):
     )
     describe = _vaccination_fields if kind == "vaccination" else _exam_fields
     measures = services().measures
-    errors, error = {}, None
+    errors, error, own_input = {}, None, None
     if request.method == "POST":
         entered = submitted(fields)
         try:
@@ -193,12 +193,12 @@ def _save(kind, patient_id, entry_id, fields, values, title, version):
             values, errors = entered, failure.field_errors
             version = request.form.get("version", "") if entry_id else None
         except ConcurrentModificationError as failure:
-            error = failure.message
+            error, own_input = failure.message, entered
         else:
             return confirm(
                 register, patient_id, "Der Eintrag wurde gespeichert."
             )
-    extra = {"error": error}
+    extra = {"error": error, "own_input": own_input}
     if version is not None:
         extra["version"] = version
     view = (
@@ -539,7 +539,7 @@ def refusal_edit(patient_id: int, entry_id: int) -> str | Response:
         if stored.withdrawn_on
         else "",
     }
-    errors, error, version = {}, None, stored.version
+    errors, error, version, own_input = {}, None, stored.version, None
     if request.method == "POST":
         entered = submitted((*REFUSAL_FIELDS, "withdrawn_on"))
         try:
@@ -550,7 +550,7 @@ def refusal_edit(patient_id: int, entry_id: int) -> str | Response:
             values, errors = entered, failure.field_errors
             version = request.form.get("version", "")
         except ConcurrentModificationError as failure:
-            error = failure.message
+            error, own_input = failure.message, entered
         else:
             return confirm(
                 register, patient_id, "Die Ablehnung wurde gespeichert."
@@ -565,6 +565,7 @@ def refusal_edit(patient_id: int, entry_id: int) -> str | Response:
         url_for(register, patient_id=patient_id),
         version=version,
         error=error,
+        own_input=own_input,
         refusal=stored,
         template="refusal_form.html",
     )

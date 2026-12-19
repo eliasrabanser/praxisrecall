@@ -234,7 +234,7 @@ def edit(patient_id: int, entry_id: int) -> str | Response:
         abort(404)
     kind = stored.kind
     values = {"amount": str(stored.amount), "since": since_text(stored.since)}
-    errors, error, version = {}, None, stored.version
+    errors, error, version, own_input = {}, None, stored.version, None
     if request.method == "POST":
         entered = submitted(FIELDS)
         try:
@@ -245,7 +245,7 @@ def edit(patient_id: int, entry_id: int) -> str | Response:
             values, errors = entered, failure.field_errors
             version = request.form.get("version", "")
         except ConcurrentModificationError as failure:
-            error = failure.message
+            error, own_input = failure.message, entered
         else:
             return confirm("anamnesis.register", patient_id, _message(kind))
     return entry_form(
@@ -260,6 +260,7 @@ def edit(patient_id: int, entry_id: int) -> str | Response:
         kind=kind,
         version=version,
         error=error,
+        own_input=own_input,
     )
 
 
@@ -328,7 +329,7 @@ def family_edit(patient_id: int, entry_id: int) -> str | Response:
         "designation": stored.designation or "",
         "onset_age": "" if stored.onset_age is None else str(stored.onset_age),
     }
-    errors, error, version = {}, None, stored.version
+    errors, error, version, own_input = {}, None, stored.version, None
     if request.method == "POST":
         entered = submitted(FAMILY_FIELDS)
         try:
@@ -339,7 +340,7 @@ def family_edit(patient_id: int, entry_id: int) -> str | Response:
             values, errors = entered, failure.field_errors
             version = request.form.get("version", "")
         except ConcurrentModificationError as failure:
-            error = failure.message
+            error, own_input = failure.message, entered
         except ConflictError as failure:
             return rejected("anamnesis.register", patient_id, failure)
         else:
@@ -361,6 +362,7 @@ def family_edit(patient_id: int, entry_id: int) -> str | Response:
         template="family_history_form.html",
         version=version,
         error=error,
+        own_input=own_input,
     )
 
 

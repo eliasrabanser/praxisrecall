@@ -18,6 +18,7 @@ from praxisrecall.persistence.models import (
 )
 from praxisrecall.services import recall_service
 from tests.conftest import WebSession
+from tests.integration.test_conflicts import comparison
 
 ANNA = {
     "first_name": "Anna",
@@ -465,10 +466,15 @@ def test_rule_validation_and_concurrent_change(web, services):
     ).get_data(as_text=True)
     assert "Bitte die Altersgrenzen bzw. das Intervall prüfen." in invalid
     web.post("/verwaltung/regeln/3", rule_form(interval_months="60"))
-    outdated = web.post(
-        "/verwaltung/regeln/3", rule_form(interval_months="90")
-    ).get_data(as_text=True)
+    response = web.post(
+        "/verwaltung/regeln/3", rule_form(interval_months="90", active="")
+    )
+    outdated = response.get_data(as_text=True)
     assert "zwischenzeitlich" in outdated
+    assert comparison(response) == [
+        ("Intervall in Monaten", "60", "90"),
+        ("Regel aktiv", "ja", "nein"),
+    ]
     with services.database.unit_of_work() as uow:
         assert uow.session.get(RecallRule, 3).interval_months == 60
 

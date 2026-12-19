@@ -26,6 +26,7 @@ from praxisrecall.persistence.models import (
 )
 from praxisrecall.services.export_service import FORMAT_VERSION
 from praxisrecall.services.measure_service import MSG_HINT_NOT_OPEN
+from tests.integration.test_conflicts import SAME, comparison
 from tests.integration.test_recall import (
     ANNA,
     hint,
@@ -360,6 +361,20 @@ def test_corrections_are_checked_and_unchanged_saves_add_nothing(
     assert "zwischenzeitlich von einer anderen Person" in response.get_data(
         as_text=True
     )
+    assert SAME in response.get_data(as_text=True)
+    assert comparison(response) == []
+    changed = web.post(
+        url,
+        {
+            **values,
+            "version": "0",
+            "follow_up_on": "01.06.2027",
+            "withdrawn_on": "",
+        },
+    )
+    assert comparison(changed) == [
+        ("Wiedervorlage am", "01.12.2027", "01.06.2027")
+    ]
     missing = web.client.get(f"/patienten/{anna}/ablehnungen/999")
     assert missing.status_code == 404
 

@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import select, text
 
 from praxisrecall.persistence.models import ChangeRecord, UserAccount
+from tests.integration.test_conflicts import comparison
 
 NEW_ACCOUNT = {
     "title": "",
@@ -248,8 +249,14 @@ def test_outdated_form_is_rejected(web, services):
     web.login("thomas.brandt")
     opened = account(services, "laura.weber")
     edit(web, opened, last_name="Weber-Schulz")
-    page = edit(web, opened, last_name="Wagner").get_data(as_text=True)
+    response = edit(web, opened, last_name="Wagner", role="doctor")
+    page = response.get_data(as_text=True)
     assert "zwischenzeitlich von einer anderen Person geändert" in page
+    assert comparison(response) == [
+        ("Nachname", "Weber-Schulz", "Wagner"),
+        ("Rolle", "MFA", "Ärzt:in"),
+    ]
+    assert "data-unsaved-warning data-unsaved>" in page
     assert account_by_id(services, opened.id).last_name == "Weber-Schulz"
 
 

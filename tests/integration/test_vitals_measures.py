@@ -9,8 +9,10 @@ from praxisrecall.persistence.models import (
     Patient,
     PerformedMeasure,
     UserAccount,
+    Vaccination,
     VitalSign,
 )
+from tests.integration.test_conflicts import comparison
 
 ANNA = {
     "first_name": "Anna",
@@ -158,6 +160,7 @@ def test_vitals_correction_is_versioned(web, services):
     assert json.loads(record.old_content)["weight_kg"] == 81.5
     stale = web.post(edit, {**form, "weight_kg": "79"})
     assert CONFLICT in stale.get_data(as_text=True)
+    assert comparison(stale) == [("Gewicht in kg", "80", "79")]
 
 
 def test_mfa_documents_a_practice_vaccination(web, services):
@@ -311,6 +314,54 @@ def test_examination_result_is_a_multi_line_text(web, services):
         'class="cell-text">Allgemeinzustand gut.\nLabor ohne Befund.'
         in register
     )
+
+
+def test_outdated_vaccination_form_shows_both_states(web, services):
+    """The comparison names the responsible doctor (GR-08, AE-24)."""
+    url = new_record(web, services)
+    web.post(f"{url}/impfungen/neu", vaccination(services))
+    opened = stored(services, PerformedMeasure)[0]
+    edit = f"{url}/impfungen/{opened.id}"
+    form = {**vaccination(services), "version": str(opened.version)}
+    assert web.post(edit, {**form, "batch_number": "CD5678"}).status_code == (
+        302
+    )
+    stale = web.post(
+        edit,
+        {
+            **form,
+            "batch_number": "",
+            "vaccinated_by": "",
+            "external_source": "Impfpass, Praxis Dr. Huber",
+        },
+    )
+    assert CONFLICT in stale.get_data(as_text=True)
+    assert comparison(stale) == [
+        ("Chargennummer", "CD5678", "–"),
+        ("Impfverantwortliche Ärzt:in", "Dr. Sabine Keller", "–"),
+        ("Externe Stelle", "–", "Impfpass, Praxis Dr. Huber"),
+    ]
+    assert stored(services, Vaccination)[0].batch_number == "CD5678"
+
+
+def test_outdated_examination_ignores_line_break_format(web, services):
+    """Browser line breaks (CR LF) do not count as a difference."""
+    url = new_record(web, services, "sabine.keller")
+    result = "Allgemeinzustand gut.\r\nLabor ohne Befund."
+    exam = {
+        "measure_code": "VORS_CHECKUP",
+        "performed_on": "01.12.2026",
+        "result": result,
+    }
+    web.post(f"{url}/vorsorge/neu", exam)
+    opened = stored(services, PerformedMeasure)[0]
+    edit = f"{url}/vorsorge/{opened.id}"
+    form = {**exam, "version": str(opened.version)}
+    assert web.post(
+        edit, {**form, "performed_on": "30.11.2026"}
+    ).status_code == (302)
+    stale = web.post(edit, form)
+    assert comparison(stale) == [("Datum", "30.11.2026", "01.12.2026")]
 
 
 def test_marks_and_badges_begin_with_a_capital_letter(web, services):

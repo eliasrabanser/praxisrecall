@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_forms.html" import input_field, select_field %}
+{% from "_forms.html" import conflict_comparison, input_field, select_field %}
 
 {% block title %}{{ "Patient:in anlegen" if creating else "Stammdaten bearbeiten" }}{% endblock %}
 
@@ -15,8 +15,9 @@
 {% if error %}
 <p class="message message-error" role="alert">{{ error }}</p>
 {% endif %}
+{% if conflict is defined and conflict is not none %}{{ conflict_comparison(conflict) }}{% endif %}
 
-<form class="form panel form-wide" method="post" action="{{ url_for('patients.create') if creating else url_for('patients.edit', patient_id=patient.id) }}" data-unsaved-warning{% if errors or duplicates %} data-unsaved{% endif %}>
+<form class="form panel form-wide" method="post" action="{{ url_for('patients.create') if creating else url_for('patients.edit', patient_id=patient.id) }}" data-unsaved-warning{% if errors or duplicates or conflict %} data-unsaved{% endif %}>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if not creating %}<input type="hidden" name="version" value="{{ version }}">{% endif %}
 

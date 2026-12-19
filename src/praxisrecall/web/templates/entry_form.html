@@ -1,11 +1,12 @@
 {% extends "record_base.html" %}
-{% from "_forms.html" import input_field, select_field, textarea_field %}
+{% from "_forms.html" import conflict_comparison, input_field, select_field, textarea_field %}
 
 {% block record_content %}
 {% if error %}
 <p class="message message-error" role="alert">{{ error }}</p>
 {% endif %}
-<form class="form panel form-wide" method="post" data-unsaved-warning{% if errors %} data-unsaved{% endif %}>
+{% if conflict is defined and conflict is not none %}{{ conflict_comparison(conflict) }}{% endif %}
+<form class="form panel form-wide" method="post" data-unsaved-warning{% if errors or conflict %} data-unsaved{% endif %}>
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if version is defined %}<input type="hidden" name="version" value="{{ version }}">{% endif %}
   <h2 class="panel-title">{{ title }}</h2>

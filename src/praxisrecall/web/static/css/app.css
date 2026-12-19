@@ -814,6 +814,30 @@ a {
   padding-left: 1.25rem;
 }
 
+/* Saving rejected after a change by another person: current state and
+   own input side by side (specification 3.3, GR-08) */
+
+.conflict-compare {
+  max-width: 52rem;
+  margin: 0 0 1.25rem;
+}
+
+.conflict-compare .panel-text {
+  margin-bottom: 0.75rem;
+}
+
+.conflict-compare tbody th {
+  font-size: inherit;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+  vertical-align: top;
+}
+
+.conflict-compare tbody tr:last-child th {
+  border-bottom: 0;
+}
+
 /* Medical record (D04, D05) */
 
 .allergy-banner {

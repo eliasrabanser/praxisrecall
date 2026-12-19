@@ -34,7 +34,9 @@ from praxisrecall.domain.recall import (
     interval_text,
     rule_sentence,
 )
+from praxisrecall.services.rule_service import RULE_FIELDS
 from praxisrecall.web.access import requires
+from praxisrecall.web.conflicts import differences
 from praxisrecall.web.context import services
 
 bp = Blueprint("rules", __name__, url_prefix="/verwaltung/regeln")
@@ -99,7 +101,38 @@ def _entered() -> dict[str, str]:
     return values
 
 
-def _page(rule, form, errors=None, data=None, error=None) -> str:
+def _compared_fields() -> list[dict]:
+    """
+    Describe the fields of D12 for the comparison after a conflict.
+
+    input arguments:
+    - none
+    dependencies:
+    - RULE_FIELDS of the change history of rules, FLAGS
+    output arguments:
+    Field descriptions with name, label, the options of the selection
+    fields and check for the check boxes (list of dict)
+    """
+    options = {
+        "sex": [(item.value, item.label) for item in Sex],
+        "appointment_kind": [
+            (item.value, item.label) for item in AppointmentKind
+        ],
+    }
+    return [
+        {
+            "name": name,
+            "label": label,
+            "options": options.get(name),
+            "check": name in FLAGS,
+        }
+        for name, label in RULE_FIELDS.items()
+    ]
+
+
+def _page(
+    rule, form, errors=None, data=None, error=None, conflict=None
+) -> str:
     """
     Render the form of a rule with sentence and preview (D12).
 
@@ -109,6 +142,8 @@ def _page(rule, form, errors=None, data=None, error=None) -> str:
     - errors: messages per field, or None
     - data: checked content for sentence and preview, or None
     - error: message above the form, or None
+    - conflict: fields in which the current state differs from the
+      own input after a rejected save (GR-08), or None
     dependencies:
     - RuleService.preview, RuleService.code_suggestions, rule_sentence
     output arguments:
@@ -120,6 +155,7 @@ def _page(rule, form, errors=None, data=None, error=None) -> str:
         form=form,
         errors=errors or {},
         error=error,
+        conflict=conflict,
         sentence=rule_sentence(data) if data else None,
         preview=services().rules.preview(data) if data else None,
         entered=request.method == "POST",
@@ -178,11 +214,13 @@ def _submit(rule, save) -> str | Response:
         return _page(rule, form, failure.field_errors)
     except ConcurrentModificationError as failure:
         current = services().rules.rule(rule.id)
+        stored = _form_of(current.data)
         return _page(
             current,
-            _form_of(current.data),
+            stored,
             data=current.data,
             error=failure.message,
+            conflict=differences(_compared_fields(), stored, form),
         )
     flash(f"Die Regel „{data.name}“ wurde gespeichert.", "info")
     return redirect(url_for("rules.overview"))

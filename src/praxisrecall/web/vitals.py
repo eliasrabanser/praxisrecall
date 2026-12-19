@@ -181,7 +181,7 @@ def edit(patient_id: int, entry_id: int) -> str | Response:
         "systolic": str(stored.systolic or ""),
         "diastolic": str(stored.diastolic or ""),
     }
-    errors, error, version = {}, None, stored.version
+    errors, error, version, own_input = {}, None, stored.version, None
     if request.method == "POST":
         entered = submitted(FIELDS)
         try:
@@ -192,7 +192,7 @@ def edit(patient_id: int, entry_id: int) -> str | Response:
             values, errors = entered, failure.field_errors
             version = request.form.get("version", "")
         except ConcurrentModificationError as failure:
-            error = failure.message
+            error, own_input = failure.message, entered
         else:
             return confirm(
                 "vitals.register",
@@ -209,4 +209,5 @@ def edit(patient_id: int, entry_id: int) -> str | Response:
         url_for("vitals.register", patient_id=patient_id),
         version=version,
         error=error,
+        own_input=own_input,
     )

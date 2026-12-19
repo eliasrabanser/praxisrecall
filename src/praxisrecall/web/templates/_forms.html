@@ -49,3 +49,28 @@
   {% endif %}
 </div>
 {% endmacro %}
+
+{# Saving rejected because another person changed the entry (GR-08): the
+   form holds the current state, the table the fields in which it differs
+   from the own input (specification 3.3). #}
+{% macro conflict_comparison(differences) %}
+<section class="conflict-compare" aria-labelledby="konflikt-titel">
+  <h2 class="section-title" id="konflikt-titel">Aktueller Stand und eigene Eingaben</h2>
+  {% if differences %}
+  <p class="panel-text">Das Formular enthält jetzt den aktuellen Stand. Eigene Eingaben, die gelten sollen, dort übernehmen oder anpassen und erneut speichern.</p>
+  <div class="table-wrap">
+    <table class="data-table">
+      <caption class="visually-hidden">Felder, in denen der aktuelle Stand von den eigenen Eingaben abweicht</caption>
+      <thead><tr><th scope="col">Feld</th><th scope="col">Aktueller Stand</th><th scope="col">Eigene Eingabe</th></tr></thead>
+      <tbody>
+        {% for row in differences %}
+        <tr><th scope="row">{{ row.label }}</th><td class="cell-text">{{ row.current }}</td><td class="cell-text">{{ row.entered }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="panel-text">Der aktuelle Stand stimmt mit den eigenen Eingaben überein.</p>
+  {% endif %}
+</section>
+{% endmacro %}

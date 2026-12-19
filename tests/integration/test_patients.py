@@ -13,6 +13,7 @@ from praxisrecall.persistence.models import (
     ChangeRecord,
     Patient,
 )
+from tests.integration.test_conflicts import comparison
 
 ANNA = {
     "first_name": "Anna",
@@ -170,6 +171,7 @@ def test_outdated_master_data_form_is_rejected(web, services):
     web.post(url, {**form, "phone": "0151 1111111"})
     page = web.post(url, {**form, "phone": "0151 2222222"})
     assert CONFLICT in page.get_data(as_text=True)
+    assert comparison(page) == [("Telefon", "0151 1111111", "0151 2222222")]
     assert stored(services).phone == "0151 1111111"
 
 

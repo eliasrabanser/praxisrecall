@@ -194,7 +194,7 @@ def diagnosis_edit(patient_id: int, entry_id: int) -> str | Response:
         "kind": stored.kind.value,
         "diagnosed_on": stored.diagnosed_on.strftime("%d.%m.%Y"),
     }
-    errors, error, version = {}, None, stored.version
+    errors, error, version, own_input = {}, None, stored.version, None
     if request.method == "POST":
         entered = submitted(DIAGNOSIS_FIELDS)
         try:
@@ -205,7 +205,7 @@ def diagnosis_edit(patient_id: int, entry_id: int) -> str | Response:
             values, errors = entered, failure.field_errors
             version = request.form.get("version", "")
         except ConcurrentModificationError as failure:
-            error = failure.message
+            error, own_input = failure.message, entered
         else:
             return confirm(
                 "record.diagnoses",
@@ -222,6 +222,7 @@ def diagnosis_edit(patient_id: int, entry_id: int) -> str | Response:
         url_for("record.diagnoses", patient_id=patient_id),
         version=version,
         error=error,
+        own_input=own_input,
     )
 
 
@@ -536,7 +537,7 @@ def medication_edit(patient_id: int, entry_id: int) -> str | Response:
         "prescribed_by": str(stored.prescribed_by_id or ""),
         "external_source": stored.external_source or "",
     }
-    errors, error, version = {}, None, stored.version
+    errors, error, version, own_input = {}, None, stored.version, None
     if request.method == "POST":
         entered = submitted(MEDICATION_FIELDS)
         try:
@@ -547,7 +548,7 @@ def medication_edit(patient_id: int, entry_id: int) -> str | Response:
             values, errors = entered, failure.field_errors
             version = request.form.get("version", "")
         except ConcurrentModificationError as failure:
-            error = failure.message
+            error, own_input = failure.message, entered
         else:
             return confirm(
                 "record.medications",
@@ -564,6 +565,7 @@ def medication_edit(patient_id: int, entry_id: int) -> str | Response:
         url_for("record.medications", patient_id=patient_id),
         version=version,
         error=error,
+        own_input=own_input,
     )
 
 

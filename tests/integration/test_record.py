@@ -13,6 +13,7 @@ from praxisrecall.persistence.models import (
     Patient,
     UserAccount,
 )
+from tests.integration.test_conflicts import comparison
 
 ANNA = {
     "first_name": "Anna",
@@ -229,6 +230,9 @@ def test_diagnosis_correction_is_recorded_and_versioned(web, services):
     assert json.loads(record.new_content)["icd10_code"] == "E11.90"
     stale = web.post(edit, {**form, "icd10_code": "E11.91"})
     assert CONFLICT in stale.get_data(as_text=True)
+    assert comparison(stale) == [("ICD-10-Code", "E11.90", "E11.91")]
+    assert 'value="E11.90"' in stale.get_data(as_text=True)
+    assert stored(services, Diagnosis)[0].icd10_code == "E11.90"
 
 
 def test_allergy_header_shows_not_recorded_and_none_known(web, services):
@@ -310,6 +314,28 @@ def test_external_prescription_names_the_place(web, services):
         ),
     )
     assert "extern: Klinik am See" in page(web, f"{url}/medikation")
+
+
+def test_outdated_medication_form_shows_both_states(web, services):
+    """Selections appear with their labels in the comparison (GR-08)."""
+    url, _ = new_patient(web, services)
+    web.post(f"{url}/medikation/neu", medication(services))
+    opened = stored(services, Medication)[0]
+    edit = f"{url}/medikation/{opened.id}"
+    form = {**medication(services), "version": str(opened.version)}
+    assert web.post(edit, {**form, "dosage": "500 mg"}).status_code == 302
+    stale = web.post(
+        edit, {**form, "prescribed_by": "", "external_source": "Klinik am See"}
+    )
+    assert CONFLICT in stale.get_data(as_text=True)
+    assert comparison(stale) == [
+        ("Dosierung", "500 mg", "1000 mg"),
+        ("Verordnet von", "Dr. Sabine Keller", "–"),
+        ("Externe Stelle", "–", "Klinik am See"),
+    ]
+    assert "data-unsaved-warning data-unsaved>" in stale.get_data(as_text=True)
+    current = stored(services, Medication)[0]
+    assert (current.dosage, current.external_source) == ("500 mg", None)
 
 
 def test_medication_dates_are_checked(web, services):

@@ -9,6 +9,7 @@ from flask import abort, flash, g, redirect, render_template, request, url_for
 from werkzeug.wrappers import Response
 
 from praxisrecall.domain.errors import NotFoundError
+from praxisrecall.web.conflicts import differences
 from praxisrecall.web.context import services
 
 
@@ -78,6 +79,7 @@ def entry_form(
     errors,
     cancel,
     template="entry_form.html",
+    own_input=None,
     **extra,
 ):
     """
@@ -93,11 +95,16 @@ def entry_form(
     - cancel: address of the register to return to
     - template: template that extends entry_form.html, e.g. with an
       introduction above the fields
+    - own_input: values per field of a save that was rejected because
+      another person changed the entry in the meantime (GR-08), or
+      None; values then hold the current state
     - extra: version, error message and further values of the template
     dependencies:
-    - RecordService.header (records the access, NFA-03)
+    - RecordService.header (records the access, NFA-03), differences
     output arguments:
-    The rendered form (HTML)
+    The rendered form (HTML); after a rejected save with the fields in
+    which the current state differs from the own input
+    (specification 3.3)
     """
     try:
         header = services().records.header(g.user.id, patient_id, view)
@@ -111,6 +118,9 @@ def entry_form(
         values=values,
         errors=errors,
         cancel=cancel,
+        conflict=None
+        if own_input is None
+        else differences(fields, values, own_input),
         **extra,
     )
 

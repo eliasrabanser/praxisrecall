@@ -32,6 +32,7 @@ from praxisrecall.domain.roles import Role
 from praxisrecall.services.audit_service import AccessLogPage
 from praxisrecall.services.user_admin_service import AccountView
 from praxisrecall.web.access import requires
+from praxisrecall.web.conflicts import differences
 from praxisrecall.web.context import services
 
 bp = Blueprint("admin", __name__, url_prefix="/verwaltung")
@@ -142,6 +143,26 @@ def _form_of(account: AccountView) -> dict:
     }
 
 
+def _compared_fields() -> list[dict]:
+    """
+    Describe the fields of an account for the comparison after a conflict.
+
+    input arguments:
+    - none
+    dependencies:
+    - _title_options, _role_options
+    output arguments:
+    Field descriptions in the order of the edit form (list of dict)
+    """
+    return [
+        {"name": "title", "label": "Titel", "options": _title_options()},
+        {"name": "first_name", "label": "Vorname"},
+        {"name": "last_name", "label": "Nachname"},
+        {"name": "role", "label": "Rolle", "options": _role_options()},
+        {"name": "active", "label": "Konto aktiv", "check": True},
+    ]
+
+
 def _parse_version(value: str) -> int:
     """
     Read the version field of a form; invalid values cause a conflict.
@@ -156,7 +177,9 @@ def _parse_version(value: str) -> int:
     return int(value) if value.isdigit() else -1
 
 
-def _edit_page(account, form, errors=None, error=None, reset_errors=None):
+def _edit_page(
+    account, form, errors=None, error=None, reset_errors=None, conflict=None
+):
     """
     Render the edit dialog of an account.
 
@@ -166,6 +189,8 @@ def _edit_page(account, form, errors=None, error=None, reset_errors=None):
     - errors: message per field of the edit form
     - error: message of a conflict, or None
     - reset_errors: message per field of the password form
+    - conflict: fields in which the current state differs from the
+      own input after a rejected save (GR-08), or None
     dependencies:
     - template user_form.html
     output arguments:
@@ -178,6 +203,7 @@ def _edit_page(account, form, errors=None, error=None, reset_errors=None):
         form=form,
         errors=errors or {},
         error=error,
+        conflict=conflict,
         reset_errors=reset_errors or {},
         roles=_role_options(),
         titles=_title_options(),
@@ -286,7 +312,13 @@ def user_edit(user_id: int) -> str | Response:
         return _edit_page(account, form, errors=failure.field_errors)
     except ConcurrentModificationError as failure:
         current = _load_account(user_id)
-        return _edit_page(current, _form_of(current), error=failure.message)
+        stored = _form_of(current)
+        return _edit_page(
+            current,
+            stored,
+            error=failure.message,
+            conflict=differences(_compared_fields(), stored, form),
+        )
     except ConflictError as failure:
         return _edit_page(account, form, error=failure.message)
     message = "Die Änderungen wurden gespeichert."

@@ -35,7 +35,9 @@ from praxisrecall.services.patient_service import (
     PatientView,
     PossibleDuplicateError,
 )
+from praxisrecall.services.record_history import FIELD_LABELS
 from praxisrecall.web.access import requires
+from praxisrecall.web.conflicts import differences
 from praxisrecall.web.context import services
 
 bp = Blueprint("patients", __name__, url_prefix="/patienten")
@@ -108,6 +110,25 @@ def _form_of(patient: PatientView) -> dict[str, str]:
     }
 
 
+def _compared_fields() -> list[dict]:
+    """
+    Describe the master data fields for the comparison after a conflict.
+
+    input arguments:
+    - none
+    dependencies:
+    - FIELD_LABELS of the change history, _options
+    output arguments:
+    Field descriptions with name, label and the options of the
+    selection fields (list of dict)
+    """
+    options = {"sex": _options(Sex), "insurance_type": _options(InsuranceType)}
+    return [
+        {"name": name, "label": label, "options": options.get(name)}
+        for name, label in FIELD_LABELS["patient"].items()
+    ]
+
+
 def _render_form(form, errors=None, **context) -> str:
     """
     Render the master data form for creating or editing.
@@ -115,7 +136,8 @@ def _render_form(form, errors=None, **context) -> str:
     input arguments:
     - form: values per field
     - errors: German message per invalid field
-    - context: further template values (patient, duplicates, error)
+    - context: further template values (patient, duplicates, error,
+      conflict)
     dependencies:
     - template patient_form.html
     output arguments:
@@ -295,11 +317,13 @@ def edit(patient_id: int) -> str | Response:
             form, failure.field_errors, patient=patient, version=version
         )
     except ConcurrentModificationError as failure:
+        current = _form_of(patient)
         return _render_form(
-            _form_of(patient),
+            current,
             patient=patient,
             version=patient.version,
             error=failure.message,
+            conflict=differences(_compared_fields(), current, form),
         )
     flash("Die Stammdaten wurden gespeichert.", "info")
     return redirect(url_for("patients.master_data", patient_id=patient_id))

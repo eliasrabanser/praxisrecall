@@ -49,10 +49,13 @@ def gantt():
     ax.invert_yaxis()
     for mid, name, d in MILESTONES:
         x = mdates.date2num(D(d) + dt.timedelta(days=1))
-        ax.axvline(x, color='black', linewidth=0.8, linestyle='--')
-        ax.text(x, -1.1, f'{mid}\n{d}.', ha='center', va='bottom', fontsize=8, fontweight='bold')
+        # the line ends below its label
+        ax.plot([x, x], [len(rows) - 0.4, -0.95], color='black', linewidth=0.8, linestyle='--')
+        ax.text(x, -1.1, f'{mid}\n{d}.', ha='center', va='bottom', fontsize=8, fontweight='bold',
+                bbox=dict(facecolor='white', edgecolor='none', pad=1.5))
     x = mdates.date2num(D('16.01'))
-    ax.axvspan(x, x + 2, color='#F2E7CC', zorder=0)
+    # the band ends below the label of M3, like the milestone lines
+    ax.axvspan(x, x + 2, ymax=(len(rows) + 0.55) / (len(rows) + 1.2), color='#F2E7CC', zorder=0)
     ax.text(x + 1, 8, 'Puffer 16.–17.01.', ha='center', va='center', fontsize=7, rotation=90)
     ax.xaxis.set_major_locator(mdates.WeekdayLocator(byweekday=mdates.MO))
     ax.xaxis.set_minor_locator(mdates.DayLocator())

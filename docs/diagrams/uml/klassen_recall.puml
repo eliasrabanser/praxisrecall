@@ -2,6 +2,8 @@
 ' Klassen der Recall-Prüfung (Architekturdokument, Abbildung 4)
 ' Layout mit Graphviz (dot), Gestaltung wie in Phase 1
 !include skin_basis.iuml
+!include labels.iuml
+' $sp, $above und $below rücken Beschriftungen von den Linien ab, siehe labels.iuml
 skinparam ClassBorderColor #1D3155
 skinparam ClassBackgroundColor #FBF8F1
 skinparam ClassHeaderBackgroundColor #E2E7EF
@@ -116,10 +118,10 @@ package "persistence" {
 }
 
 RecordServiceBase <|-down- RecallService
-RecallService -right-> "0..1" _Flight : -_flight
+RecallService -right-> "$sp(2)0..1$below(3)" _Flight : -_flight
 RecallService .down.> recall_check : <<use>>
 recall_check .down.> recall : <<use>>
-recall_check .down.> RecallHint : <<use>>
+recall_check .down.> RecallHint : $sp(1)<<use>>
 recall_check .right.> CheckResult : <<use>>
 recall .down.> RuleData : <<use>>
 recall .down.> PersonFacts : <<use>>
@@ -127,8 +129,8 @@ recall .down.> Assessment : <<use>>
 Assessment -[hidden]down- HintKind
 HintKind -[hidden]right- HintStatus
 
-RecallHint "0..*" -down-> "1" RecallRule : +rule
-RecallHint "0..*" -down-> "1" Patient : +patient
-RecallHint "0..*" -down-> "0..1" Appointment : +appointment
-RecallHint "0..*" -down-> "0..1" MeasureRefusal : +refusal
+RecallHint "0..*$sp(3)$below(4)" -down-> "1$sp(1)" RecallRule : +rule
+RecallHint "0..*" -down-> "$sp(4)1" Patient : +patient
+RecallHint "0..*" -down-> "$sp(2)0..1" Appointment : $above(2)+appointment
+RecallHint "0..*" -down-> "$sp(2)0..1" MeasureRefusal : +refusal
 @enduml

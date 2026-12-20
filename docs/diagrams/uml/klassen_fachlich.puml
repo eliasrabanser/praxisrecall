@@ -1,5 +1,7 @@
 @startuml
 !include skin.iuml
+!include labels.iuml
+' $sp, $above und $below rücken Beschriftungen von den Linien ab, siehe labels.iuml
 skinparam ClassBorderColor #1D3155
 skinparam ClassBackgroundColor #FBF8F1
 skinparam ClassHeaderBackgroundColor #E2E7EF
@@ -142,28 +144,28 @@ class Zugriffsprotokolleintrag {
   aktion : String
 }
 
-Patient "1" *-- "0..*" Einwilligung
-Patient "1" *-- "0..*" Diagnose
-Patient "1" *-- "0..*" Allergie
-Patient "1" *-- "0..*" Medikation
-Patient "1" *-- "0..*" Vitalwert
-Patient "1" *-- "0..*" Risikofaktor
-Patient "1" *-- "0..*" Familienanamnese
-Patient "1" *-- "0..*" DurchgefuehrteMassnahme
-Patient "1" *-- "0..*" Ablehnung
+Einwilligung "$above(1)0..*" --* "1" Patient
+Diagnose "0..*" --* "1$sp(3)" Patient
+Allergie "0..*" --* "$above(1)1" Patient
+Patient "1" *-- "$above(1)0..*" Medikation
+Patient "$sp(3)1" *-- "0..*" Vitalwert
+Risikofaktor "0..*" --* "1$sp(5)$below(4)" Patient
+Familienanamnese "0..*" --* "1" Patient
+Patient "$above(1)1" *-- "0..*" DurchgefuehrteMassnahme
+Patient "1" *-- "0..*$sp(6)" Ablehnung
 DurchgefuehrteMassnahme <|-- Impfung
 DurchgefuehrteMassnahme <|-- Vorsorgeuntersuchung
-Patient "1" -- "0..*" Termin : hat >
-Termin "0..*" -- "1" Benutzer : behandelnd >
-Benutzer "1" *-- "0..*" Sprechzeit
-Medikation "0..*" -- "0..1" Benutzer : verordnet von >
-Faelligkeitshinweis "0..*" -- "1" Patient : betrifft >
+Patient "1" -- "$above(2)0..*" Termin : hat >
+Termin "$above(2)0..*" -- "1" Benutzer : behandelnd >
+Benutzer "1" *-- "$above(1)0..*" Sprechzeit
+Medikation "0..*" -- "$above(1)0..1" Benutzer : verordnet von >
+Faelligkeitshinweis "$above(5)0..*$sp(6)" -- "1$sp(3)" Patient : betrifft >
 RecallRegel "1" -- "0..*" Faelligkeitshinweis : erzeugt >
-Faelligkeitshinweis "0..1" -- "0..1" Termin : eingeplant durch >
+Faelligkeitshinweis "0..1$below(1)" -- "0..1" Termin : eingeplant durch >
 Faelligkeitshinweis "0..*" -- "0..1" Ablehnung : abgelehnt durch >
-Ablehnung "0..*" -- "1" Benutzer : aufgeklärt von >
+Ablehnung "$above(1)0..*" -- "1" Benutzer : aufgeklärt von >
 Aenderungseintrag "0..*" -up- "1" Benutzer : geändert von >
-Zugriffsprotokolleintrag "0..*" -up- "1" Benutzer : ausgeführt von >
-Zugriffsprotokolleintrag "0..*" -- "0..1" Patient : betrifft >
-Impfung "0..*" -left- "0..1" Benutzer : verantwortet von >
+Zugriffsprotokolleintrag "0..*$sp(6)" -up- "$above(1)1" Benutzer : ausgeführt von >
+Zugriffsprotokolleintrag "$above(1)0..*" -- "$above(1)0..1" Patient : betrifft >
+Impfung "0..*" -left- "0..1" Benutzer : verantwortet von$sp(28) >
 @enduml

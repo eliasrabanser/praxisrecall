@@ -36,6 +36,11 @@ D02 --> D16 : Tastenkürzel
 D11 -[hidden]-> D12
 D12 -[hidden]-> D13
 D13 -[hidden]-> D14
+' Unsichtbare Verbindungen ordnen die Übergänge an D04 so an, dass die Pfeilspitzen
+' von D09, D15 und D06 jeweils an einer eigenen Stelle von D04 enden.
+D04 -[hidden]-> D15
+D15 -[hidden]-> D04
+D06 -[hidden]-> D04
 D03 --> D04 : Treffer auswählen
 D03 --> D10 : Neu anlegen
 D10 --> D04 : Speichern

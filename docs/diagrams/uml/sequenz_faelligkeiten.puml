@@ -1,6 +1,7 @@
 @startuml
 ' Fälligkeitsübersicht mit Recall-Prüfung in Teilschritten (Architekturdokument, Abbildung 8)
 !include skin_basis.iuml
+!include labels.iuml
 skinparam ParticipantBorderColor #1D3155
 skinparam ParticipantBackgroundColor #F6F1E7
 skinparam ParticipantFontSize 12
@@ -9,6 +10,9 @@ skinparam SequenceLifeLineBackgroundColor #FBF8F1
 skinparam SequenceGroupBorderColor #1D3155
 skinparam SequenceGroupHeaderFontStyle bold
 skinparam SequenceGroupBackgroundColor #E2E7EF
+' Die Bedingungen der Operanden schreibt $guard schwarz und eingerückt (labels.iuml).
+' Die Klammern, die PlantUML selbst am linken Rand setzt, bleiben weiß.
+skinparam SequenceGroupFontColor #FFFFFF
 skinparam ArrowFontSize 11
 skinparam defaultFontSize 12
 skinparam responseMessageBelowArrow true
@@ -29,14 +33,14 @@ V -> RS : due_list(user_id, category, page)
 activate RS
 RS -> RS : check_all(today, now)
 activate RS
-alt keine Prüfung aktiv
+alt $guard("keine Prüfung aktiv")
   RS -> RS : _check_batches(today, now)
   activate RS
   RS -> UOW : ~__enter__() lesend
   note right of UOW : BEGIN DEFERRED
   RS -> UOW : Kennungen aller Personen laden
   RS -> UOW : ~__exit__()
-  loop je 500 Personen
+  loop $guard("je 500 Personen")
     RS -> UOW : ~__enter__() schreibend
     activate UOW
     UOW -> WQ : enter(timeout)
@@ -54,7 +58,8 @@ alt keine Prüfung aktiv
   end
   RS -> RS : flight.done.set()
   deactivate RS
-else Prüfung läuft bereits
+  ||8||
+else $guard("Prüfung läuft bereits", 22)
   RS -> RS : flight.done.wait()
   note right of RS : Ergebnis der laufenden\nPrüfung übernehmen
 end

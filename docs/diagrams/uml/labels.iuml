@@ -1,0 +1,50 @@
+' Hilfen, mit denen eine Beschriftung von einer Linie abgerückt wird
+' (siehe README.md, Abschnitt 1).
+'
+' PlantUML setzt eine Beschriftung neben den Endpunkt oder die Mitte ihrer Linie.
+' Liegt sie dort auf einer Linie, verschieben geschützte Leerzeichen und niedrige
+' Leerzeilen den sichtbaren Text. Sie selbst zeichnen nichts.
+'
+' $sp(n)     n geschützte Leerzeichen vor oder hinter dem Text
+' $above(n)  n niedrige Leerzeilen über dem Text
+' $below(n)  n niedrige Leerzeilen unter dem Text
+!function $sp($n)
+!$out = ""
+!$i = 0
+!while $i < $n
+!$out = $out + "<U+00A0>"
+!$i = $i + 1
+!endwhile
+!return $out
+!endfunction
+!function $above($n)
+!$out = ""
+!$i = 0
+!while $i < $n
+!$out = $out + "<size:3><U+00A0></size>\n"
+!$i = $i + 1
+!endwhile
+!return $out
+!endfunction
+!function $below($n)
+!$out = ""
+!$i = 0
+!while $i < $n
+!$out = $out + "\n<size:3><U+00A0></size>"
+!$i = $i + 1
+!endwhile
+!return $out
+!endfunction
+
+' Bedingung eines Operanden im Sequenzdiagramm. PlantUML setzt die eckigen Klammern
+' selbst und beginnt am linken Rand des Rahmens, wo meist eine Lebenslinie verläuft.
+' Die Sequenzdiagramme stellen deshalb die Schriftfarbe der Rahmen auf Weiß
+' (SequenceGroupFontColor), und $guard schreibt die Bedingung schwarz mit eigenen
+' Klammern. $indent rückt sie um so viele geschützte Leerzeichen ein.
+!function $guard($text, $indent=0)
+!return $sp($indent) + "<color:#000000>[" + $text + "]</color>"
+!endfunction
+' Bedingung über zwei Zeilen
+!function $guard2($first, $second, $indent=0)
+!return $sp($indent) + "<color:#000000>[" + $first + "</color>\n" + $sp($indent + 1) + "<color:#000000>" + $second + "]</color>"
+!endfunction

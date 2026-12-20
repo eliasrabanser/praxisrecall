@@ -1,6 +1,8 @@
 @startuml
 ' Layout mit Graphviz (dot): Linien enden exakt an den Ellipsen
 !include skin_basis.iuml
+!include labels.iuml
+' $below rückt eine Beschriftung von ihrer Linie ab, siehe labels.iuml
 left to right direction
 skinparam ranksep 60
 skinparam nodesep 14
@@ -46,7 +48,7 @@ UC07 ..> UC08 : <<include>>
 UC10 <.. UC12 : <<extend>>
 UC04 <.. UC12 : <<extend>>
 UC07 <.. UC12 : <<include>>
-UC10 ..> UC11 : <<include>>
+UC10 ..> UC11 : <<include>>$below(1)
 UC04 ..> UC11 : <<include>>
 UC01 -- AD
 UC15 -- AD

@@ -24,6 +24,8 @@ PLAN_COLOR = "#A9BBD3"
 ACTUAL_COLOR = "#1D3155"
 EXTRA_COLOR = "#B8945A"
 WAIT_COLOR = "#E3DACA"
+# white background of a label above the bars, so no grid line shows through
+LABEL_BOX = {"facecolor": "white", "edgecolor": "none", "pad": 1.5}
 
 # label, planned periods, actual periods, kind of the actual bar
 ROWS = [
@@ -160,7 +162,14 @@ def planned_and_actual() -> None:
     ax.invert_yaxis()
     for label, text in (("M1\n26.11.", "26.11"), ("M2\n23.12.", "23.12")):
         x = mdates.date2num(day(text) + dt.timedelta(days=1))
-        ax.axvline(x, color="black", linewidth=0.8, linestyle="--")
+        # the line ends below its label
+        ax.plot(
+            [x, x],
+            [len(ROWS) - 0.4, -0.85],
+            color="black",
+            linewidth=0.8,
+            linestyle="--",
+        )
         ax.text(
             x,
             -1.0,
@@ -169,9 +178,16 @@ def planned_and_actual() -> None:
             va="bottom",
             fontsize=8,
             fontweight="bold",
+            bbox=LABEL_BOX,
         )
     x = mdates.date2num(day("30.11") + dt.timedelta(days=1))
-    ax.axvline(x, color=EXTRA_COLOR, linewidth=0.8, linestyle=":")
+    ax.plot(
+        [x, x],
+        [len(ROWS) - 0.4, -0.85],
+        color=EXTRA_COLOR,
+        linewidth=0.8,
+        linestyle=":",
+    )
     ax.text(
         x,
         -1.0,
@@ -180,6 +196,7 @@ def planned_and_actual() -> None:
         va="bottom",
         fontsize=8,
         color="#7A5E2E",
+        bbox=LABEL_BOX,
     )
     ax.xaxis.set_major_locator(mdates.WeekdayLocator(byweekday=mdates.MO))
     ax.xaxis.set_minor_locator(mdates.DayLocator())

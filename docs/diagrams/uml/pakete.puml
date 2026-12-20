@@ -1,6 +1,8 @@
 @startuml
 ' Pakete von PraxisRecall und ihre Abhängigkeiten (Architekturdokument, Abbildung 1)
 !include skin_basis.iuml
+!include labels.iuml
+' $sp, $above und $below rücken Beschriftungen von den Linien ab, siehe labels.iuml
 skinparam PackageBorderColor #1D3155
 skinparam PackageBackgroundColor #FFFFFF
 skinparam PackageFontSize 13
@@ -39,10 +41,10 @@ package "SQLAlchemy" as sqla <<Bibliothek>> {
 launcher .right.> logcfg : <<use>>
 launcher .up.> waitress : <<use>>
 launcher .down.> web : <<use>>
-launcher .down.> config : <<use>>
+launcher .down.> config : $sp(1)<<use>>
 web .up.> flask : <<use>>
 web .right.> config : <<use>>
-web .down.> services : <<use>>
+web .down.> services : $above(3)<<use>>
 web .down.> domain : <<use>>
 web .down.> persistence : <<use>>\nnur Database
 services .up.> config : <<use>>

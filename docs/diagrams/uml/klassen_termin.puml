@@ -2,6 +2,8 @@
 ' Klassen der Terminvergabe (Architekturdokument, Abbildung 5)
 ' Layout mit Graphviz (dot), Gestaltung wie in Phase 1
 !include skin_basis.iuml
+!include labels.iuml
+' $sp, $above und $below rücken Beschriftungen von den Linien ab, siehe labels.iuml
 skinparam ClassBorderColor #1D3155
 skinparam ClassBackgroundColor #FBF8F1
 skinparam ClassHeaderBackgroundColor #E2E7EF
@@ -94,14 +96,14 @@ package "persistence" {
 
 calendar .down.> CalendarService : <<use>>
 CalendarService .right.> AppointmentConflictError : <<use>>
-CalendarService .down.> appointments : <<use>>
-CalendarService .down.> Appointment : <<use>>
+CalendarService .down.> appointments : $sp(1)<<use>>
+CalendarService .down.> Appointment : $above(1)<<use>>
 CalendarService .down.> OfficeHour : <<use>>
 AppointmentConflictError -up-|> DomainError
-AppointmentConflictError -down-> "1" AppointmentTime : +requested
+AppointmentConflictError -down-> "$above(1)1$sp(1)" AppointmentTime : +requested
 appointments .down.> TimeSlot : <<use>>
 appointments .down.> AppointmentTime : <<use>>
-Appointment "0..*" -down-> "1" Patient : +patient
-Appointment "0..*" -down-> "1" UserAccount : +doctor
+Appointment "0..*" -down-> "$above(2)$sp(10)1" Patient : +patient
+Appointment "0..*$sp(3)$below(5)" -down-> "$sp(2)1" UserAccount : +doctor
 Appointment -[hidden]down- OfficeHour
 @enduml

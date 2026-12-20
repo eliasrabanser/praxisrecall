@@ -1,6 +1,8 @@
 @startuml
 ' Layout mit Graphviz (dot): Linien enden exakt an den Ellipsen
 !include skin_basis.iuml
+!include labels.iuml
+' $sp rückt eine Beschriftung von ihrer Linie ab, siehe labels.iuml
 left to right direction
 skinparam FileBackgroundColor #FBF8F1
 skinparam FileBorderColor #1D3155
@@ -31,6 +33,6 @@ P ..> M : vereinbart Termine\n(indirekt, kein\nSystemzugang)
 S --> J : erzeugt
 S ..> TI : nicht angebunden
 S ..> KVS : nicht angebunden
-S ..> LAB : nicht angebunden
+S ..> LAB : $sp(1)nicht angebunden
 S ..> SMS : nicht angebunden
 @enduml

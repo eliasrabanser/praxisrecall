@@ -2,6 +2,8 @@
 ' Technische Verteilung des Prototyps (Architekturdokument, Abbildung 2)
 ' Layout mit Graphviz (dot), Gestaltung wie in Phase 1
 !include skin_basis.iuml
+!include labels.iuml
+' $sp, $above und $below rücken Beschriftungen von den Linien ab, siehe labels.iuml
 skinparam ComponentBorderColor #1D3155
 skinparam ComponentBackgroundColor #FFFFFF
 skinparam ArrowFontSize 11
@@ -36,7 +38,7 @@ APP ..> DB : <<liest/schreibt>>
 APP ..> KEY : <<liest>>
 APP ..> BF : <<liest/schreibt>>
 APP ..> LOG : <<schreibt>>
-APP ..> BAK : <<schreibt/liest>>
+APP ..> BAK : $above(1)$sp(2)<<schreibt/liest>>
 SRV -- USB : <<USB>>
 
 legend bottom

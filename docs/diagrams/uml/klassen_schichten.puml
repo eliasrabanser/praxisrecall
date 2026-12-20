@@ -2,6 +2,8 @@
 ' Serviceschicht und Transaktionssteuerung (Architekturdokument, Abbildung 3)
 ' Layout mit Graphviz (dot), Gestaltung wie in Phase 1
 !include skin_basis.iuml
+!include labels.iuml
+' $sp, $above und $below rücken Beschriftungen von den Linien ab, siehe labels.iuml
 skinparam ClassBorderColor #1D3155
 skinparam ClassBackgroundColor #FBF8F1
 skinparam ClassHeaderBackgroundColor #E2E7EF
@@ -97,12 +99,12 @@ context -[hidden]right- RecordServiceBase
 RecordServiceBase <|-down- RecordService
 RecordServiceBase <|-down- CalendarService
 RecordServiceBase <|-down- RecallService
-RecordServiceBase -right-> "1" Database : #_database
+RecordServiceBase -right-> "1$sp(3)$below(2)" Database : $sp(23)#_database
 
-Database *-down- "1" WriteQueue : -_writers
-Database *-down- "1" MaintenanceGate : -_gate
+Database *-down- "1$sp(1)" WriteQueue : -_writers
+Database *-down- "$sp(16)1$below(1)" MaintenanceGate : -_gate
 Database .right.> UnitOfWork : erzeugt
-UnitOfWork -down-> "0..1" WriteQueue : -_queue
-UnitOfWork -down-> "0..1" MaintenanceGate : -_gate
+UnitOfWork -down-> "$above(2)0..1$sp(1)" WriteQueue : -_queue
+UnitOfWork -down-> "0..1$sp(2)" MaintenanceGate : -_gate
 
 @enduml

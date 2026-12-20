@@ -1,6 +1,7 @@
 @startuml
 ' Termin aus einem Fälligkeitshinweis anlegen (Architekturdokument, Abbildung 7)
 !include skin_basis.iuml
+!include labels.iuml
 skinparam ParticipantBorderColor #1D3155
 skinparam ParticipantBackgroundColor #F6F1E7
 skinparam ParticipantFontSize 12
@@ -9,11 +10,15 @@ skinparam SequenceLifeLineBackgroundColor #FBF8F1
 skinparam SequenceGroupBorderColor #1D3155
 skinparam SequenceGroupHeaderFontStyle bold
 skinparam SequenceGroupBackgroundColor #E2E7EF
+' Die Bedingungen der Operanden schreibt $guard schwarz und eingerückt (labels.iuml).
+' Die Klammern, die PlantUML selbst am linken Rand setzt, bleiben weiß.
+skinparam SequenceGroupFontColor #FFFFFF
 skinparam ArrowFontSize 11
 skinparam defaultFontSize 12
 skinparam responseMessageBelowArrow true
 hide footbox
 
+' Lange Nachrichten sind umbrochen, damit sie vor der nächsten Lebenslinie enden.
 actor "MFA" as U
 participant ":Browser" as B
 participant "calendar" as V <<utility>>
@@ -28,7 +33,7 @@ B -> V : POST /kalender/termin/neu\n(Formular, Hinweis, Token)
 activate V
 V -> CS : book(user_id, entered)
 activate CS
-CS -> AP : check_appointment_time(entered, now)
+CS -> AP : check_appointment_time(\nentered, now)
 CS <-- AP : (timing, errors)
 CS -> DB : unit_of_work(write=True)
 CS <-- DB : uow
@@ -38,23 +43,23 @@ critical
   CS -> CS : Person, Ärzt:in, Sprechzeiten\nund Termine des Tages laden
   CS -> CS : _problem(timing, day_slots,\nbusy, doctor)
   activate CS
-  CS -> AP : fits_office_hours(...), overlaps(...)
+  CS -> AP : fits_office_hours(...),\noverlaps(...)
   CS <-- AP : bool
   deactivate CS
-  alt Eingaben ungültig
+  alt $guard("Eingaben ungültig")
     CS -> UOW : ~__exit__(ValidationError)
     note right of UOW : ROLLBACK
     V <-- CS : ValidationError
     B <-- V : D08 mit Meldungen\nan den Feldern
-  else Zeitraum belegt oder außerhalb der Sprechzeit
+  else $guard2("Zeitraum belegt oder", "außerhalb der Sprechzeit", 14)
     CS -> AP : next_free_start(day, minutes,\nslots, busy, start)
     CS <-- AP : suggestion
-    CS -> UOW : ~__exit__(AppointmentConflictError)
+    CS -> UOW : ~__exit__(\nAppointmentConflictError)
     note right of UOW : ROLLBACK
     V <-- CS : AppointmentConflictError
     B <-- V : D08 mit Meldung,\nVorschlag und Tagesbelegung
-  else Zeitraum frei
-    CS -> UOW : session.add(Appointment), flush()
+  else $guard("Zeitraum frei", 14)
+    CS -> UOW : session.add(Appointment),\nflush()
     CS -> CS : _log(...): Änderungseintrag\nund Zugriffsprotokoll
     CS -> RC : link_hint(session, hint_id, entry)
     note right of RC : Hinweis\n„eingeplant“

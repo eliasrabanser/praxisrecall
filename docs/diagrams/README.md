@@ -1,6 +1,6 @@
 # Abbildungen von PraxisRecall – Quellen und Reproduktion
 
-Stand: 19.12.2026 (Phase 2: neun Abbildungen und Anhang A des Architekturdokuments ergänzt, siehe Übersicht und Abschnitt 5; Soll-Ist-Vergleich der Projektdokumentation ergänzt, siehe Abschnitt 6; Klassendiagramm, Aktivitätsdiagramm und Dialogflüsse des Spezifikationsdokuments fortgeschrieben, siehe Abschnitt 7; Bildschirmfotos der Anwendung, siehe Abschnitt 8).
+Stand: 20.12.2026 (Phase 2: neun Abbildungen und Anhang A des Architekturdokuments ergänzt, siehe Übersicht und Abschnitt 5; Beschriftungen dieser neun Abbildungen sowie des Kontext-, des Use-Case- und des fachlichen Klassendiagramms von den Linien abgerückt, siehe Abschnitt 1; Pfeilspitzen im Dialogfluss an D04 getrennt, siehe Abschnitt 7; Linien im Gantt-Diagramm und im Soll-Ist-Vergleich enden unter den Beschriftungen der Meilensteine, siehe Abschnitte 2 und 6; Soll-Ist-Vergleich der Projektdokumentation ergänzt, siehe Abschnitt 6; Klassendiagramm, Aktivitätsdiagramm und Dialogflüsse des Spezifikationsdokuments fortgeschrieben, siehe Abschnitt 7; Bildschirmfotos der Anwendung, siehe Abschnitt 8).
 
 Phase 1, Stand 26.11.2026 (Abgabefassung; Bezeichnung „Ärzt:in“ vereinheitlicht in `kontext.puml`, `usecases.puml`, `dialogfluss.puml` und im Mock-up D08 (`mockups.py`); abstrakter Akteur „Praxisteam“ im Use-Case-Diagramm kursiv; Attribut `adresse` im Klassendiagramm optional ([0..1]) wie in US-02/GR-01; Feinschliff: Leerzeilen nach den Klassen-Docstrings in `recall_example.py` gemäß PEP 257, Spalte „Fällig am“ in D09 und präzisierte Checkbox in D12; Übergabe Phase 1 auf 26.11.2026 verschoben, Zeitplan und Gantt-Diagramm angepasst; Risiko R12 zur Datenhaltung ergänzt; Review-Korrekturen: «extend» von UC-12 auch an UC-04 im Use-Case-Diagramm, Assoziation „geimpft von“ zwischen Impfung und Benutzer im Klassendiagramm, Pflichtfeld-Kennzeichnung in den Mock-ups D08 und D12, explizite Merge-Knoten im Aktivitätsdiagramm, Gegenmaßnahme zu R07 in `figs_projektdoku.py` präzisiert)
 
@@ -87,6 +87,15 @@ weil Smetana diese größeren Diagramme deutlich breiter anordnet; Sequenzdiagra
 ohne Layout-Engine. Das Aktivitätsdiagramm `aktivitaet_anfrage.puml` verwendet wie in Phase 1
 `skin.iuml` und damit Smetana.
 
+Die neun Abbildungen des Architekturdokuments sowie das Kontext-, das Use-Case- und das fachliche
+Klassendiagramm binden zusätzlich `labels.iuml` ein. PlantUML setzt Multiplizitäten und andere
+Beschriftungen neben den Endpunkt oder die Mitte ihrer Linie und berücksichtigt dabei keine
+benachbarten Linien. Wo eine Beschriftung deshalb auf einer Linie lag, rücken die Funktionen `$sp`,
+`$above` und `$below` sie mit geschützten Leerzeichen und niedrigen Leerzeilen ab. In den
+Sequenzdiagrammen schreibt `$guard` die Bedingung eines Operanden eingerückt neben die Lebenslinien.
+Die Werte sind auf das Layout der oben genannten Versionen von PlantUML und Graphviz abgestimmt. Mit
+anderen Versionen kann sich das Layout verschieben, sodass einzelne Werte anzupassen wären.
+
 ## 2 Gantt-Diagramm, Risikomatrix, Vorgehensmodell (Matplotlib)
 
 ```
@@ -97,6 +106,9 @@ python figs_projektdoku.py
 Die Daten der Arbeitspakete, Meilensteine und Risiken stehen in den Listen `WORK`, `MILESTONES` und
 `RISKS` am Anfang des Skripts. Dieselben Daten werden für die Tabellen 4 bis 6 der
 Projektdokumentation verwendet (in der Fassung für Phase 2 die Tabellen 7 bis 9). Ergebnis: Ordner `fig`.
+
+Im Gantt-Diagramm enden die Linien der Meilensteine und das Band der Puffertage seit Phase 2 unter
+den Beschriftungen der Meilensteine. Zeitplan und Daten sind unverändert.
 
 ## 3 Mock-ups (HTML/CSS)
 
@@ -150,6 +162,8 @@ Das Skript zeichnet den geplanten und den tatsächlichen Verlauf der Arbeitspake
 am Anfang des Skripts und entsprechen Tabelle 12 der Projektdokumentation. Ergebnis:
 `fig/soll_ist_phase2.png`.
 
+Die Linien der Meilensteine und des Feedbacks enden unter ihren Beschriftungen.
+
 ## 7 Fortschreibung der Diagramme des Spezifikationsdokuments in Phase 2
 
 Drei Diagramme der Phase 1 wurden für die Fassung der Phase 2 an den Stand der Implementierung
@@ -157,11 +171,18 @@ angepasst. Die Nummern der Abbildungen bleiben gleich.
 
 - `uml/klassen_fachlich.puml`: neue Klassen Risikofaktor, Familienanamnese und Ablehnung (US-24, US-25,
   US-31), ergänzte Attribute des Benutzers, Assoziation „verantwortet von“ zwischen Impfung und
-  Benutzer (Ä-16).
+  Benutzer (Ä-16). Familienanamnese, Einwilligung, Diagnose, Allergie und Risikofaktor stehen links
+  von der Klasse Patient, damit jede Komposition an einer eigenen Stelle der Klasse endet.
 - `uml/aktivitaet_recall.puml`: Auslöser der Prüfung in der ersten Aktion und die Entscheidung, ob eine
   Ablehnung der Maßnahme gilt (US-31).
 - `uml/dialogfluss.puml`: Dialoge D14 Datensicherung, D15 Medikationsplan und D16 Tastenkürzel mit
-  ihren Übergängen.
+  ihren Übergängen. Drei unsichtbare Verbindungen (`-[hidden]->`) zwischen D04, D06 und D15 legen
+  fest, wie die Übergänge an D04 angeordnet sind. Dadurch endet jede Pfeilspitze an einer eigenen
+  Stelle der Patientenakte.
+
+Im fachlichen Klassendiagramm, im Kontextdiagramm und im Use-Case-Diagramm wurden außerdem
+Beschriftungen von den Linien abgerückt (Abschnitt 1). Der Inhalt der beiden Diagramme des
+Anforderungsdokuments ist gegenüber Phase 1 unverändert.
 
 ## 8 Bildschirmfotos der Anwendung (Phase 2)
 

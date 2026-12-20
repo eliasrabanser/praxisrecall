@@ -1,6 +1,7 @@
 @startuml
 ' Verarbeitung einer Anfrage auf dem Server (Architekturdokument, Abbildung 9)
 !include skin.iuml
+!include labels.iuml
 skinparam ActivityBorderColor #1D3155
 skinparam ActivityBackgroundColor #F6F1E7
 skinparam ActivityDiamondBorderColor #1D3155
@@ -32,7 +33,8 @@ else ([nein])
   case ([Passwortwechsel\nerforderlich])
     :Weiterleitung zum
     Passwortwechsel;
-  case ([kein Recht])
+  ' Die Leerzeile setzt die Bedingung unter den Knick der Linie.
+  case ($sp(1)\n[kein Recht])
     :Fehlerseite 403
     erzeugen;
   case ([öffentlich, statisch\noder Recht vorhanden])
@@ -44,7 +46,7 @@ else ([nein])
       :Formular mit
       Meldung erneut
       darstellen;
-    case ([unerwarteter\nFehler])
+    case ($sp(1)\n[unerwarteter\nFehler])
       :Fehlerseite 500,
       Eintrag in der
       Protokolldatei;

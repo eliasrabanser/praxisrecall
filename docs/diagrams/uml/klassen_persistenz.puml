@@ -74,11 +74,11 @@ PerformedMeasure <|-- PreventiveExam
 Patient "1$sp(2)$below(2)" *-- "$above(1)0..*$sp(4)" MeasureRefusal
 Patient "1" -- "0..*" Appointment
 Patient "1" -- "0..*" RecallHint
-RecallHint "$sp(12)0..*" -- "$sp(16)1$below(2)" RecallRule
-RecallHint "$above(1)0..*$sp(16)" -- "$above(5)0..1$sp(5)" Appointment
+RecallHint "$sp(12)0..*" -- "1$sp(3)" RecallRule
+RecallHint "$above(1)0..1$sp(16)" -- "$above(5)0..1$sp(5)" Appointment
 RecallHint "0..*$sp(3)$below(1)" -- "0..1" MeasureRefusal
 Medication "0..*" -- "$above(5)0..1$sp(5)" UserAccount : verordnet\nvon
-Vaccination "0..*" -- "0..1" UserAccount : geimpft\nvon
+Vaccination "0..*" -- "0..1" UserAccount : verantwortet\nvon
 MeasureRefusal "0..*$below(3)" -- "1" UserAccount : aufgeklärt\nvon
 Appointment "0..*" -- "$above(1)$sp(8)1" UserAccount : $sp(1)behandelnd
 OfficeHour "0..*" --* "$sp(1)1$below(1)" UserAccount

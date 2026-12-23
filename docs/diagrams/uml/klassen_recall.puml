@@ -131,6 +131,6 @@ HintKind -[hidden]right- HintStatus
 
 RecallHint "0..*$sp(3)$below(4)" -down-> "1$sp(1)" RecallRule : +rule
 RecallHint "0..*" -down-> "$sp(4)1" Patient : +patient
-RecallHint "0..*" -down-> "$sp(2)0..1" Appointment : $above(2)+appointment
+RecallHint "0..1" -down-> "$sp(2)0..1" Appointment : $above(2)+appointment
 RecallHint "0..*" -down-> "$sp(2)0..1" MeasureRefusal : +refusal
 @enduml
